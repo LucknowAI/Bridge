@@ -1,0 +1,56 @@
+# Mr. Bridge
+
+Multi-event networking and matchmaking app for Lucknow AI events. Organizers create events and import attendee rosters; attendees claim their invited entry, complete a profile, get ranked matches and request introductions. Contact details show only after the other person accepts.
+
+Current state and what is next: [docs/PROGRESS.md](docs/PROGRESS.md). Read it at the start of a session.
+
+## Stack
+
+npm-workspace monorepo run by Turborepo. Node 22 (`.nvmrc`). Next.js 15 and React 19 in `apps/web`, PostgreSQL with pgvector, Keycloak (OIDC) plus on-site passwordless codes, Gemini or local BGE for embeddings and reranking, a PostgreSQL-backed job queue with a worker, Docker Compose locally, AWS ECS and RDS through Terraform.
+
+## Layout
+
+| Path | Holds |
+| --- | --- |
+| `apps/web/app` | Pages, route handlers, server actions. Actions call use cases. |
+| `apps/web/src/domain` | Framework-free entities and matching rules |
+| `apps/web/src/application` | Use cases and ports |
+| `apps/web/src/infrastructure` | PostgreSQL, model, cache and e-mail adapters |
+| `apps/web/src/composition` | Wires adapters into use cases |
+| `packages/db` | Pool, migrations, repositories, seed, workers |
+| `packages/auth`, `packages/email` | Keycloak/OIDC and login e-mail |
+| `tools/` | CLIs: roster import, Keycloak sync, account and job management |
+| `tests/unit`, `tests/integration`, `tests/e2e` | Vitest and Playwright |
+| `infra/`, `keycloak/` | Docker images, Terraform, realm config |
+
+Dependencies point `app → application → domain`. Infrastructure implements application ports and is connected only in `composition`.
+
+## Commands
+
+```bash
+npm run docker:up      # full local stack (needs .env copied from .env.example)
+npm run dev            # dev servers
+npm run typecheck
+npm run lint
+npm test               # vitest
+npm run test:e2e       # playwright, needs the stack running
+npm run db:migrate
+```
+
+## Rules
+
+- **Branches**: work on `feature/<name>` or `fix/<name>` cut from `develop`. Pull requests target `develop`, which is the UAT/SIT branch. `main` is production (a push to it deploys) and changes only through a release pull request from `develop`.
+- **Migrations**: add a new file in `packages/db/migrations`; never edit a released one, and new ones only add. CI enforces this with `tools/check-migrations.ts`.
+- **Attendee data is personal data**: never commit, log or paste roster files (`*.csv`, `*.xlsx`) or their contents. Use the demo seed for tests.
+- **Secrets** stay in `.env`, which is not committed. `.env.example` lists the names.
+- Every route handler and server action checks event membership and role before it reads or writes.
+- Run typecheck, lint and tests before opening a pull request.
+
+## Docs to open when needed
+
+- [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md): architecture boundaries, runtime topology, product routes
+- [docs/END_TO_END_FLOW.md](docs/END_TO_END_FLOW.md): organizer and attendee journeys
+- [docs/BRIDGE_ENGINE_PIPELINE.md](docs/BRIDGE_ENGINE_PIPELINE.md): the matching pipeline
+- [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md): authentication findings and remaining production work
+- [docs/OPERATIONS.md](docs/OPERATIONS.md): releases, staging, rollback, restore, secret rotation
+- `docs/specs/`: one spec per feature
