@@ -162,6 +162,14 @@ docker build -f infra/docker/worker.Dockerfile .
 
 The GitHub workflows type-check the workspace, build the container images, apply database migrations, and deploy the web and worker services to ECS. Terraform configuration is under `infra/terraform`; deployment secrets are injected through AWS Secrets Manager.
 
+## Contributing
+
+- Branch from `develop` and name the branch `feature/<name>` or `fix/<name>`.
+- Open your pull request against `develop`. Pull requests against `main` will be asked to retarget.
+- `develop` is where changes are tested together. `main` is the released version and deploys to production; it only changes through a release pull request from `develop`.
+- Before opening a pull request, run `npm run typecheck`, `npm run lint` and `npm test`.
+- Never commit attendee data (rosters, CSV or Excel exports) or `.env` files.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

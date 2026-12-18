@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, develop]
   # Every pull request, whatever branch it targets.
   pull_request:
   # deploy.yml runs these same checks before it builds anything, so there is
