@@ -1,6 +1,6 @@
-# Mr. Bridge
+# Bridge
 
-Multi-event networking and matchmaking app for Lucknow AI events. Organizers create events and import attendee rosters; attendees claim their invited entry, complete a profile, get ranked matches and request introductions. Contact details show only after the other person accepts.
+Multi-event networking and matchmaking app by UPAI Labs. The product name is Bridge ("Mr. Bridge" is the old name). Organizers create events and import attendee rosters; attendees claim their invited entry, complete a profile, get ranked matches and request introductions. E-mail and phone show only after both accept and only if their owner shares them.
 
 Current state and what is next: [docs/PROGRESS.md](docs/PROGRESS.md). Read it at the start of a session.
 
@@ -53,4 +53,5 @@ npm run db:migrate
 - [docs/BRIDGE_ENGINE_PIPELINE.md](docs/BRIDGE_ENGINE_PIPELINE.md): the matching pipeline
 - [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md): authentication findings and remaining production work
 - [docs/OPERATIONS.md](docs/OPERATIONS.md): releases, staging, rollback, restore, secret rotation
-- `docs/specs/`: one spec per feature
+- `docs/specs/`: one spec per feature; [bridge-v2.md](docs/specs/bridge-v2.md) is the product plan
+- [DESIGN.md](DESIGN.md): colours, type and wording. Read before changing any page

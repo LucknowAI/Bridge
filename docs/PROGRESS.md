@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-12-19, after PR #56 (latest merge to `develop`).
+**Last updated:** 2026-12-23, after PR #57 (latest merge to `develop`).
 
 ## Features
 
@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | V1.0: monorepo, Keycloak login, event lifecycle, roster import, matching pipeline, introductions, notifications, CI and browser tests, operations readiness | shipped | PRs #1–#28, released in #34 |
 | Landing page and public policy pages (v1.1) | changes requested | #38 |
+| v2 slice 1: attendee redesign, Bridge brand, ice-breakers, LinkedIn/GitHub links, contact sharing | in review | [spec](specs/bridge-v2.md) |
+| v2 slices 2 to 6: organizer redesign, people who have not joined, super admin, GitHub skills, pilot | planned | [spec](specs/bridge-v2.md) |
 | Claude context files and contributing rules | on develop | #55, #56 |
 
 ## On develop, not yet released
@@ -23,13 +25,15 @@ Both are docs and CI only; no app change to test yet.
 
 ## Next
 
-1. Re-review #38 when the contributor pushes fixes.
-2. Walk the full app locally (`/check-ui`) to confirm what works end to end.
-3. Set real credentials (Gemini, Google sign-in, email sender) and deploy to staging.
-4. Plan the next features with the user. Most roadmap items (R01–R25 in [roadmap_revised.md](roadmap_revised.md)) map to merged PRs #1–#28 but have not been checked one by one.
+1. v2 slice 2: organizer pages in the new design (they stay in the old dark look until then).
+2. Decide what to keep from #38: its landing page and policies use the old name, logo and colours.
+3. Rewrite issues #36 to #54 to match the v2 plan, after the maintainer approves the edits.
+4. Set real credentials (Gemini, Google sign-in, email sender) and deploy to staging.
+5. Later features. Most roadmap items (R01–R25 in [roadmap_revised.md](roadmap_revised.md)) map to merged PRs #1–#28 but have not been checked one by one.
 
 ## Decisions
 
+- 2026-12-23: the product is "Bridge" by UPAI Labs. Keep the V1 engine and rebuild the interface; no rewrite. E-mail code, no passwords. Event organizers are the first customers. LinkedIn is shared by default, e-mail and phone only by choice.
 - 2026-12-18: feature pull requests merge into `develop` for UAT/SIT; `main` changes only through a release pull request from `develop`, because a push to `main` deploys to production.
 - The old `dev` branch is unused (far behind `main`); `develop` replaces it.
 - 2026-12-19: anything posted to pull requests carries no AI attribution and is written plainly; contributor comments are shown to the maintainer before posting.
