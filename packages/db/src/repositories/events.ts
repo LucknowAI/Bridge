@@ -53,6 +53,28 @@ export async function listForOrganization(orgSlug: string, viewerId?: string): P
   return rows;
 }
 
+/**
+ * Where a signed-in person starts: their organization's events if they run
+ * any, otherwise the event they attend, an open one first. Null when neither.
+ */
+export async function startingPoint(attendeeId: string): Promise<{ organizationSlug: string } | { eventSlug: string } | null> {
+  const { rows: [organizes] } = await query<{ slug: string }>(
+    `select o.slug from organizations o
+      where exists (select 1 from organization_members m where m.organization_id = o.id and m.attendee_id = $1)
+         or exists (select 1 from event_organizers eo join events e on e.id = eo.event_id where e.organization_id = o.id and eo.attendee_id = $1)
+      order by o.slug limit 1`,
+    [attendeeId]
+  );
+  if (organizes) return { organizationSlug: organizes.slug };
+  const { rows: [attends] } = await query<{ slug: string }>(
+    `select e.slug from event_participants p join events e on e.id = p.event_id
+      where p.attendee_id = $1 and p.revoked_at is null
+      order by array_position(array['open', 'closed', 'draft'], e.status), e.created_at desc limit 1`,
+    [attendeeId]
+  );
+  return attends ? { eventSlug: attends.slug } : null;
+}
+
 export type OrganizerRole = "owner" | "admin" | "organizer";
 
 /** The attendee's role on the event and in its organization (null when none). */

@@ -33,7 +33,7 @@ Both are docs and CI only; no app change to test yet.
 
 ## Decisions
 
-- 2026-12-23: the product is "Bridge" by UPAI Labs. Keep the V1 engine and rebuild the interface; no rewrite. E-mail code, no passwords. Event organizers are the first customers. LinkedIn is shared by default, e-mail and phone only by choice.
+- 2026-12-23: the product is "Bridge" by UPAI Labs Foundation. Keep the V1 engine and rebuild the interface; no rewrite. E-mail code, no passwords. Event organizers are the first customers. LinkedIn is shared by default, e-mail and phone only by choice.
 - 2026-12-18: feature pull requests merge into `develop` for UAT/SIT; `main` changes only through a release pull request from `develop`, because a push to `main` deploys to production.
 - The old `dev` branch is unused (far behind `main`); `develop` replaces it.
 - 2026-12-19: anything posted to pull requests carries no AI attribution and is written plainly; contributor comments are shown to the maintainer before posting.

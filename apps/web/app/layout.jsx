@@ -6,7 +6,7 @@ const body = Manrope({ subsets: ["latin"], variable: "--font-body", display: "sw
 
 export const metadata = {
   title: "Bridge · Meet the right people at your event",
-  description: "Bridge shows you who is worth meeting at your event, why, and how to start the conversation. By UPAI Labs.",
+  description: "Bridge shows you who is worth meeting at your event, why, and how to start the conversation. Powered by UPAI Labs Foundation.",
 };
 
 export const viewport = {

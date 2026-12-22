@@ -1,6 +1,6 @@
 # Bridge
 
-Multi-event networking and matchmaking app by UPAI Labs. The product name is Bridge ("Mr. Bridge" is the old name). Organizers create events and import attendee rosters; attendees claim their invited entry, complete a profile, get ranked matches and request introductions. E-mail and phone show only after both accept and only if their owner shares them.
+Multi-event networking and matchmaking app by UPAI Labs Foundation. The product name is Bridge ("Mr. Bridge" is the old name). Organizers create events and import attendee rosters; attendees claim their invited entry, complete a profile, get ranked matches and request introductions. E-mail and phone show only after both accept and only if their owner shares them.
 
 Current state and what is next: [docs/PROGRESS.md](docs/PROGRESS.md). Read it at the start of a session.
 

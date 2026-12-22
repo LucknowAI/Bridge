@@ -58,6 +58,6 @@ function Door({ title, children }: { title: string; children: ReactNode }) {
     <Brand />
     <h1>{title}</h1>
     {children}
-    <p className="door-foot">Bridge, by UPAI Labs</p>
+    <p className="door-foot">Powered by UPAI Labs Foundation</p>
   </main>;
 }

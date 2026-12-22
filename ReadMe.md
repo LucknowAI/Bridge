@@ -1,6 +1,6 @@
 # Bridge
 
-Bridge, by UPAI Labs, is a multi event networking and matchmaking app. Organizers create events, import attendee rosters, configure intents and venue zones, and open registration. Attendees claim an invited roster entry, complete a profile, discover ranked matches, and request introductions. E-mail and phone appear only after both accept, and only if their owner shares them.
+Bridge, by UPAI Labs Foundation, is a multi event networking and matchmaking app. Organizers create events, import attendee rosters, configure intents and venue zones, and open registration. Attendees claim an invited roster entry, complete a profile, discover ranked matches, and request introductions. E-mail and phone appear only after both accept, and only if their owner shares them.
 
 The implementation follows the architecture described in [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md). The [end-to-end flow](docs/END_TO_END_FLOW.md) and [matching pipeline](docs/BRIDGE_ENGINE_PIPELINE.md) docs show the product journeys.
 

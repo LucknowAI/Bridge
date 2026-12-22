@@ -37,6 +37,10 @@ A 4px scale. Cards have a 16px radius, controls 10px, chips are round. Borders s
 - **Tabs**: bottom bar on phones, top row on wider screens.
 - **Buttons**: one primary per card. Secondary has a border. Quiet is a text link.
 
+## Name
+
+The product is Bridge. "Powered by UPAI Labs Foundation" appears once, small, at the foot of the first page, the event page and e-mails. An event carries its own organizer's name, never ours.
+
 ## Words
 
 Plain and short. "Want to meet", not "Request introduction". Say what happens next: "They will get an e-mail." Never show a match percentage.

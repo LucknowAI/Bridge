@@ -55,7 +55,7 @@ export function renderLoginEmail(input: LoginEmailInput): {
             If you didn't request this, you can ignore this e-mail. Nobody can sign in without it.
           </div>
         </td></tr>
-        <tr><td style="padding-top:20px;${FONT}font-size:13px;color:${MUTED};">Bridge, by UPAI Labs</td></tr>
+        <tr><td style="padding-top:20px;${FONT}font-size:13px;color:${MUTED};">Bridge, powered by UPAI Labs Foundation</td></tr>
       </table>
     </td></tr>
   </table>
@@ -75,7 +75,7 @@ export function renderLoginEmail(input: LoginEmailInput): {
     `Both expire in ${input.expiresInMinutes} minutes.`,
     "If you didn't request this, you can safely ignore this e-mail.",
     "",
-    "Bridge, by UPAI Labs",
+    "Bridge, powered by UPAI Labs Foundation",
   ].join("\n");
 
   return { subject, html, text };

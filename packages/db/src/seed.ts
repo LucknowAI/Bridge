@@ -97,14 +97,14 @@ const SEED_ATTENDEES = [
 export async function seed(): Promise<number> {
   const written = await upsertMany(SEED_ATTENDEES);
   const { rows: organizationRows } = await query<{ id: string }>(
-    `insert into organizations (name, slug) values ('UPAI Labs', 'ai-community-lucknow')
+    `insert into organizations (name, slug) values ('Demo Community', 'ai-community-lucknow')
      on conflict (slug) do update set name = excluded.name returning id`
   );
   const organizationId = organizationRows[0]?.id;
   if (!organizationId) throw new Error("Could not seed the demo organization");
   const { rows: eventRows } = await query<{ id: string }>(
     `insert into events (organization_id, name, slug, description, status, zones)
-     values ($1, 'UPAI Labs Meetup', 'demo', 'A local demo event for Bridge.', 'open', '["Main hall","Workshop room","Registration desk"]'::jsonb)
+     values ($1, 'Builders Meetup', 'demo', 'A local demo event for Bridge.', 'open', '["Main hall","Workshop room","Registration desk"]'::jsonb)
      on conflict (organization_id, slug) do update set status = 'open', name = excluded.name, description = excluded.description returning id`,
     [organizationId]
   );
