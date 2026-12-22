@@ -31,14 +31,11 @@ async function saveProfile(eventSlug: string, formData: FormData) {
   if (!event.intents.includes(intentValue) || !Object.values(Intent).includes(intentValue as Intent)) {
     throw new ValidationError("intent", "Choose an intent configured for this event");
   }
-  const venueZone = nullable(formData.get("venueZone"));
-  if (venueZone && !event.zones.includes(venueZone)) throw new ValidationError("venueZone", "Choose a venue zone configured for this event");
   await upsertParticipant({
     eventId: event.id,
     attendeeId: session.attendeeId,
     intent: intentValue as Intent,
     interests: String(formData.get("interests") || "").split(","),
-    venueZone,
     aboutMe: nullable(formData.get("aboutMe")),
     designation: nullable(formData.get("designation")),
     domain: nullable(formData.get("domain")),

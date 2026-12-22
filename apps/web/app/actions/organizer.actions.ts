@@ -5,6 +5,7 @@ import { configureProfileForm, createEvent, importEventRoster, queueEventMatches
 import { PROFILE_FIELD_KEYS, type ProfileFieldKey, type ProfileFieldSetting } from "../../src/domain/participant/profile-form";
 import { getContainer } from "../../src/composition/container";
 import { assertEventAllows } from "../../src/domain/shared/event-lifecycle";
+import { Intent } from "../../src/domain/participant/intent";
 import { LIMITS, ValidationError } from "../../src/domain/shared/validation";
 import { runFormAction, type FormState } from "../../lib/form-state";
 import { parseRosterWorkbook } from "../../src/lib/excel-importer";
@@ -63,7 +64,7 @@ async function saveEvent(organizationSlug: string, eventSlug: string, formData: 
   if (!event) throw new Error("Event not found");
   const status = String(formData.get("status") || event.status);
   if (!["draft", "open", "closed"].includes(status)) throw new ValidationError("status", "Choose a valid event status");
-  const intents = String(formData.get("intents") ?? "").split(",");
+  const intents = Object.values(Intent).filter((intent) => formData.get(`intent.${intent}`) === "on");
   const zones = String(formData.get("zones") ?? "").split(",");
   await updateEvent({
     eventId: event.id,

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import SignOutButton from "@/components/ui/SignOutButton";
-import { updateEventAction, updateProfileFormAction } from "../../../../../actions/organizer.actions";
+import { EventSetupForm } from "@/components/organizer/EventForms";
+import OrganizerShell, { Stats } from "@/components/organizer/OrganizerShell";
 import ProfileFormSettings from "@/components/organizer/ProfileFormSettings";
 import { readProfileForm } from "@/src/domain/participant/profile-form";
 import { requireOrganizerEvent } from "@/src/lib/auth";
-import { EventSetupForm } from "@/components/organizer/EventForms";
+import { updateEventAction, updateProfileFormAction } from "../../../../../actions/organizer.actions";
 
 export default async function EventDashboardPage({ params, searchParams }: {
   params: Promise<{ orgSlug: string; eventSlug: string }>;
@@ -14,43 +14,40 @@ export default async function EventDashboardPage({ params, searchParams }: {
   const notice = await searchParams;
   const { event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug);
   const analytics = await container.events.analytics(event.id);
-  const action = updateEventAction.bind(null, orgSlug, eventSlug);
-  return <main style={shell}>
-    <span style={{ color: "#f59e0b", fontSize: 12, letterSpacing: 2 }}>ORGANIZER · {event.organization_name}</span>
+  const base = `/orgs/${orgSlug}/events/${eventSlug}`;
+  const step = nextStep(event.status, analytics, base);
+
+  return <OrganizerShell orgSlug={orgSlug} orgName={event.organization_name} eventSlug={eventSlug} active="">
     <h1>{event.name}</h1>
-    <p>{event.description}</p>
-    <nav>
-      <Link href={`/orgs/${orgSlug}/events/${eventSlug}/roster`}>Roster</Link>
-      <Link href={`/orgs/${orgSlug}/events/${eventSlug}/matching`}>Matching</Link>
-      <Link href={`/orgs/${orgSlug}/events/${eventSlug}/analytics`}>Analytics</Link>
-      <Link href={`/orgs/${orgSlug}/events/new`}>Create event</Link>
-    <SignOutButton /></nav>
-    <section style={stats}>
-      <Stat label="Registered" value={analytics.roster} />
-      <Stat label="Profiles" value={analytics.profiles} />
-      <Stat label="Ranked matches" value={analytics.matches} />
-      <Stat label="Accepted intros" value={analytics.acceptedIntros} />
+    <p className="lede">{event.description}</p>
+    {step && <section className="next-step" aria-label="Next step">
+      <div><h2>{step.title}</h2><p>{step.body}</p></div>
+      <Link className="btn" href={step.href}>{step.action}</Link>
+    </section>}
+    <Stats items={[["On the list", analytics.roster], ["Signed in", analytics.claimed], ["Profiles ready", analytics.profiles], ["Agreed to meet", analytics.acceptedIntros]]} />
+
+    <section className="panel" id="settings">
+      <h2>Event settings</h2>
+      {notice.saved && <p role="status" className="notice">Event settings saved.</p>}
+      {can("configure") ? <EventSetupForm action={updateEventAction.bind(null, orgSlug, eventSlug)} event={{
+        name: event.name, description: event.description ?? null, status: event.status, intents: event.intents, zones: event.zones,
+      }} /> : <p>Only event owners and admins can change these.</p>}
     </section>
-    <h2>Event setup</h2>
-    {notice.saved && <p role="status" className="notice">Event configuration saved.</p>}
-    {can("configure") ? <EventSetupForm action={action} event={{
-      name: event.name, description: event.description ?? null, status: event.status, intents: event.intents, zones: event.zones,
-    }} /> : <p className="empty-state">
-      Registration is {event.status}. Only event owners and admins can change this event&apos;s settings.
-    </p>}
-    {can("configure") && <>
-      <h2>Profile form</h2>
-      <p>Choose which questions attendees answer, what they are called, and which are required.</p>
-      {notice.form && <p role="status" className="notice">Profile form saved. Attendees missing a newly required answer are asked for it next time they open their profile.</p>}
+    {can("configure") && <section className="panel">
+      <h2>Questions attendees answer</h2>
+      <p className="lede">Turn off what you do not need. Shorter forms get finished more often.</p>
+      {notice.form && <p role="status" className="notice">Questions saved. People missing a newly required answer are asked next time they open their profile.</p>}
       <ProfileFormSettings action={updateProfileFormAction.bind(null, orgSlug, eventSlug)} form={readProfileForm(event.form_config)} />
-    </>}
-  </main>;
+    </section>}
+  </OrganizerShell>;
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
-  return <div style={stat}><strong>{value}</strong><span>{label}</span></div>;
+/** The one thing worth doing now; null when attendees are on their way. */
+function nextStep(status: string, counts: { roster: number; invited: number; claimed: number }, base: string) {
+  if (status === "closed") return null;
+  // The organizer is usually on their own list, so one person is not a list yet.
+  if (counts.roster <= 1) return { title: "Add your attendees", body: "Upload the list from your registration tool.", href: `${base}/roster`, action: "Add attendees" };
+  if (status === "draft") return { title: "Open the event", body: "Attendees can sign in once it is open.", href: "#settings", action: "Go to settings" };
+  if (!counts.invited && counts.claimed <= 1) return { title: "Tell your attendees", body: "Send invitations, or share the event link yourself.", href: `${base}/roster`, action: "Go to attendees" };
+  return null;
 }
-
-const shell = { minHeight: "100vh", maxWidth: 1040, margin: "0 auto", padding: "36px 24px 80px", color: "#f4f4f5" } as const;
-const stats = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, margin: "28px 0" } as const;
-const stat = { display: "grid", gap: 6, background: "#151519", borderRadius: 12, padding: 18, border: "1px solid #333" } as const;

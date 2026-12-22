@@ -4,11 +4,11 @@ import { IntentCompatibleSpecification } from "../specifications/intent-compatib
 import { VisibleSpecification } from "../specifications/visible.spec";
 
 export class IntentFilterStage {
-  execute(viewer: ParticipantProfile, candidates: ParticipantProfile[]): ParticipantProfile[] {
+  execute(viewer: ParticipantProfile, candidates: ParticipantProfile[], options: { anyIntent?: boolean } = {}): ParticipantProfile[] {
     const intent = new IntentCompatibleSpecification(viewer.intent);
     const visible = new VisibleSpecification();
     const complete = new CompleteProfileSpecification();
     return candidates.filter((candidate) =>
-      intent.isSatisfiedBy(candidate) && visible.isSatisfiedBy(candidate) && complete.isSatisfiedBy(candidate));
+      (options.anyIntent || intent.isSatisfiedBy(candidate)) && visible.isSatisfiedBy(candidate) && complete.isSatisfiedBy(candidate));
   }
 }

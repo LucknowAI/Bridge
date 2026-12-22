@@ -70,7 +70,7 @@ function eventIntents(values: string[]) {
   const intents = boundedItems(values.map((value) => value.toUpperCase()), "intents", "intents",
     { count: Object.keys(Intent).length, length: 40 });
   if (!intents.length || intents.some((intent) => !Object.values(Intent).includes(intent as Intent))) {
-    throw new ValidationError("intents", `Use supported intents separated by commas: ${Object.values(Intent).join(", ")}`);
+    throw new ValidationError("intents", "Choose at least one thing people can come for");
   }
   return intents;
 }

@@ -53,6 +53,17 @@ export async function listForOrganization(orgSlug: string, viewerId?: string): P
   return rows;
 }
 
+/** The events someone attends, open ones first. */
+export async function listForAttendee(attendeeId: string): Promise<Array<Pick<EventRecord, "name" | "slug" | "status">>> {
+  const { rows } = await query<Pick<EventRecord, "name" | "slug" | "status">>(
+    `select e.name, e.slug, e.status from event_participants p join events e on e.id = p.event_id
+      where p.attendee_id = $1 and p.revoked_at is null
+      order by array_position(array['open', 'closed', 'draft'], e.status), e.created_at desc`,
+    [attendeeId]
+  );
+  return rows;
+}
+
 /**
  * Where a signed-in person starts: their organization's events if they run
  * any, otherwise the event they attend, an open one first. Null when neither.
@@ -66,12 +77,7 @@ export async function startingPoint(attendeeId: string): Promise<{ organizationS
     [attendeeId]
   );
   if (organizes) return { organizationSlug: organizes.slug };
-  const { rows: [attends] } = await query<{ slug: string }>(
-    `select e.slug from event_participants p join events e on e.id = p.event_id
-      where p.attendee_id = $1 and p.revoked_at is null
-      order by array_position(array['open', 'closed', 'draft'], e.status), e.created_at desc limit 1`,
-    [attendeeId]
-  );
+  const [attends] = await listForAttendee(attendeeId);
   return attends ? { eventSlug: attends.slug } : null;
 }
 

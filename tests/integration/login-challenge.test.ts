@@ -23,6 +23,8 @@ describeDb("login challenge lifecycle", () => {
   let attendeeId: string;
 
   beforeAll(async () => {
+    // A developer's .env may set one; these tests need random codes.
+    delete process.env.TEST_LOGIN_CODE;
     process.env.SESSION_SECRET ||= "integration-test-secret-long-enough-value";
     await migrate();
 

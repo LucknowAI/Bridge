@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { toPersonCard } from "@/src/application/person-card";
 import { getMyMatches } from "@/src/application/use-cases/get-my-matches";
@@ -32,11 +33,11 @@ export default async function MatchesPage({ params, searchParams }: {
     <h1>People to meet</h1>
     <p className="lede">Best fit first. Ask to meet, and they get an e-mail.</p>
     {notice.saved && <p role="status" className="notice">Profile saved. Your list updates by itself.</p>}
+    {!viewer.visible && event.status === "open" && <p className="notice">Your profile is hidden, so nobody new can find you. <Link href={`/e/${eventSlug}/profile`}>Show it again</Link></p>}
     {event.status === "closed" && <p className="notice">This event has closed. Your list stays here, but you can no longer ask to meet someone new.</p>}
     <MatchStatus state={state} hasMatches={matches.length > 0} refresh={canRefresh ? refreshParticipantMatches.bind(null, eventSlug) : undefined} />
     {matches.length > 0 && <div className="card-list">
-      {matches.map((match) => <PersonCard key={match.participant.attendeeId} person={toPersonCard(viewer, match, intros)}
-        viewerName={viewer.name} eventSlug={eventSlug} ask={ask} />)}
+      {matches.map((match) => <PersonCard key={match.participant.attendeeId} person={toPersonCard(viewer, match, intros)} eventSlug={eventSlug} ask={ask} />)}
     </div>}
   </AttendeeShell>;
 }

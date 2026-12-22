@@ -25,7 +25,7 @@ test.describe("sign-in edges and phone layout", () => {
       { Name: "Dana Edge", Email: dana.email, Phone: dana.phone },
       { Name: "Eli Edge", Email: eli.email, Phone: eli.phone },
     ]));
-    await organizer.getByRole("button", { name: "Import roster" }).click();
+    await organizer.getByRole("button", { name: "Add people" }).click();
     await expect(organizer.getByRole("status").first()).toContainText("Added 2 attendee");
   });
 
@@ -45,7 +45,7 @@ test.describe("sign-in edges and phone layout", () => {
     await page.locator('input[type="tel"]').fill(dana.phone);
     const since = logOffset();
     await page.getByRole("button", { name: "Send sign-in code" }).click();
-    await expect(page.getByText("Check your inbox")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Check your inbox|Enter your code/ })).toBeVisible();
     await expect(page.locator("body")).not.toContainText(dana.email);
     await enterCode(page, dana.email, since, returnTo);
 

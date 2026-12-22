@@ -42,6 +42,7 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
   const [input, setInput] = useState("");
   const [resolvedEmail, setResolvedEmail] = useState("");
   const [code, setCode] = useState("");
+  const [delivered, setDelivered] = useState(true);
   const [verifying, setVerifying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null);
@@ -77,6 +78,7 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
       if (!data.registered) { setStep("error-unregistered"); setLoading(false); return; }
 
       setResolvedEmail(data.email);
+      setDelivered(data.delivered !== false);
       setCode("");
       setStep("code");
       setResendTimer(30);
@@ -157,8 +159,10 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
 
       {step === "code" && <form onSubmit={(event) => { event.preventDefault(); handleCodeSubmit(); }}>
         {back(() => setStep("identify"))}
-        <h1>Check your inbox</h1>
-        <p>We sent a 6-digit code to <strong>{resolvedEmail}</strong>. Type it here, or press the button in the e-mail.</p>
+        <h1>{delivered ? "Check your inbox" : "Enter your code"}</h1>
+        {delivered
+          ? <p>We sent a 6-digit code to <strong>{resolvedEmail}</strong>. Type it here, or press the button in the e-mail.</p>
+          : <p>This test copy of Bridge does not send e-mail. Use your test code for <strong>{resolvedEmail}</strong>, or find the code in the server log.</p>}
         <div className="field">
           <input className="code-input" aria-label="Six-digit email verification code" inputMode="numeric" autoComplete="one-time-code" autoFocus
             maxLength={CODE_LENGTH} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))} />

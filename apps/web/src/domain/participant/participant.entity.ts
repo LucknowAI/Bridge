@@ -48,7 +48,6 @@ export type ParticipantProfileInput = Pick<
   | "mostImpressiveBuild"
   | "intent"
   | "interests"
-  | "venueZone"
   | "formVersion"
 > & Partial<Pick<ParticipantProfile, "visible" | "linkedinUrl" | "githubUrl" | "shareEmail" | "sharePhone">>;
 
@@ -90,7 +89,6 @@ export function validateProfile(input: ParticipantProfileInput, form: ProfileFor
     aboutMe: text("aboutMe", input.aboutMe, LIMITS.aboutMe),
     selfDescription: text("selfDescription", input.selfDescription, LIMITS.selfDescription),
     mostImpressiveBuild: text("mostImpressiveBuild", input.mostImpressiveBuild, LIMITS.mostImpressiveBuild),
-    venueZone: boundedText(input.venueZone, "venueZone", "Venue zone", LIMITS.zoneLength),
     linkedinUrl: validateProfileLink("linkedinUrl", input.linkedinUrl),
     githubUrl: validateProfileLink("githubUrl", input.githubUrl),
     interests,

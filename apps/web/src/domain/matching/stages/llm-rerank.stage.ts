@@ -91,8 +91,11 @@ export class LlmRerankStage {
   }
 }
 
+/** Stored when there is nothing more specific to say. */
+export const FALLBACK_REASON = "They fit what you are looking for.";
+
 /** Every match keeps a reason. Without a model it says only what the intent filter and scores already established. */
 function addFallbackReason(candidate: MatchCandidate): MatchCandidate {
   if (candidate.reason) return candidate;
-  return { ...candidate, reason: candidate.mutualInterest ? "You each fit what the other is looking for." : "They fit what you are looking for." };
+  return { ...candidate, reason: candidate.mutualInterest ? "You each fit what the other is looking for." : FALLBACK_REASON };
 }

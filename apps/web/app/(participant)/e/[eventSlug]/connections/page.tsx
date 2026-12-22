@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AttendeeShell from "@/components/participant/AttendeeShell";
-import { ProfileLinks } from "@/components/participant/PersonCard";
+import { PersonHeading, ProfileLinks } from "@/components/participant/PersonCard";
 import { ActionForm } from "@/components/ui/form";
 import { eventAllows } from "@/src/domain/shared/event-lifecycle";
 import { requireParticipantEvent } from "@/src/lib/auth";
@@ -69,8 +69,7 @@ function Group({ title, items, children }: { title: string; items: Connection[];
 
 function Person({ item, children }: { item: Connection; children?: ReactNode }) {
   return <article id={`intro-${item.id}`} className="card">
-    <h2>{item.participant.name}</h2>
-    <p className="card-role">{[item.participant.designation, item.participant.domain].filter(Boolean).join(" · ")}</p>
+    <PersonHeading {...item.participant} />
     {item.message && <p className="card-about">“{item.message}”</p>}
     {children}
   </article>;
@@ -128,7 +127,7 @@ function Whereabouts({ item, eventSlug, zones }: { item: Connection; eventSlug: 
 
 function ZoneSelect({ id, zones }: { id: string; zones: string[] }) {
   return <>
-    <label className="visually-hidden" htmlFor={id}>Your venue zone</label>
+    <label className="visually-hidden" htmlFor={id}>Where you are</label>
     <select id={id} name="venueZone" required defaultValue="">
       <option value="" disabled>Where are you?</option>{zones.map((zone) => <option key={zone}>{zone}</option>)}
     </select>

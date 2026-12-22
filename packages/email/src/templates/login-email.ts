@@ -13,9 +13,9 @@ export interface LoginEmailInput {
 }
 
 const FONT = "font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-const TEXT = "#0f2a2e";
-const MUTED = "#47615f";
-const PRIMARY = "#0b5f63";
+const TEXT = "#13163a";
+const MUTED = "#535a7c";
+const PRIMARY = "#2b3fe0";
 
 export function renderLoginEmail(input: LoginEmailInput): {
   subject: string;
@@ -35,21 +35,21 @@ export function renderLoginEmail(input: LoginEmailInput): {
 <meta name="color-scheme" content="light">
 <title>${subject}</title>
 </head>
-<body style="margin:0;padding:0;background:#eef4f3;">
+<body style="margin:0;padding:0;background:#f5f6fc;">
   <!-- Preheader: shown in the inbox list, hidden in the body. -->
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
     Your login code is ${input.code}. It expires in ${input.expiresInMinutes} minutes.
   </div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef4f3;padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6fc;padding:32px 16px;">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;">
         <tr><td style="padding-bottom:20px;${FONT}font-size:20px;font-weight:800;color:${TEXT};">Bridge</td></tr>
-        <tr><td style="background:#ffffff;border:1px solid #c3d3d1;border-radius:16px;padding:32px 28px;${FONT}color:${TEXT};">
+        <tr><td style="background:#ffffff;border:1px solid #dce0f0;border-radius:16px;padding:32px 28px;${FONT}color:${TEXT};">
           <div style="font-size:22px;font-weight:800;margin-bottom:8px;">Sign in to Bridge</div>
           <div style="font-size:15px;color:${MUTED};line-height:1.6;margin-bottom:24px;">
             ${greeting} type this code, or press the button. Both expire in ${input.expiresInMinutes} minutes.
           </div>
-          <div style="background:#e0ebe9;border-radius:10px;padding:18px 0;text-align:center;font-size:32px;font-weight:800;letter-spacing:6px;">${spacedCode}</div>
+          <div style="background:#eceffb;border-radius:10px;padding:18px 0;text-align:center;font-size:32px;font-weight:800;letter-spacing:6px;">${spacedCode}</div>
           <a href="${input.magicLinkUrl}" style="display:block;margin-top:16px;padding:14px 0;background:${PRIMARY};border-radius:10px;color:#ffffff;font-size:16px;font-weight:700;text-align:center;text-decoration:none;">Log In</a>
           <div style="font-size:13px;color:${MUTED};line-height:1.6;margin-top:24px;">
             If you didn't request this, you can ignore this e-mail. Nobody can sign in without it.

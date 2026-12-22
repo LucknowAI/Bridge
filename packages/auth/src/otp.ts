@@ -9,6 +9,21 @@ export function generateCode(): string {
   return String(randomInt(0, 10 ** CODE_LENGTH)).padStart(CODE_LENGTH, "0");
 }
 
+/**
+ * A fixed code for made-up accounts, so a local copy can be tried by many
+ * people without reading each code from the log. Applies only when
+ * TEST_LOGIN_CODE is set, the app is served from this machine, and the address
+ * is on example.com or listed in TEST_LOGIN_EMAILS. checkEnv refuses to start
+ * anywhere else with it set.
+ */
+export function testCodeFor(email: string, env: Record<string, string | undefined> = process.env): string | null {
+  const code = env.TEST_LOGIN_CODE?.trim();
+  if (!code || !/^\d{6}$/.test(code) || !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(env.APP_BASE_URL?.trim() ?? "")) return null;
+  const address = email.trim().toLowerCase();
+  const listed = (env.TEST_LOGIN_EMAILS ?? "").toLowerCase().split(",").map((item) => item.trim()).filter(Boolean);
+  return address.endsWith("@example.com") || listed.includes(address) ? code : null;
+}
+
 /** Opaque magic-link token. 32 bytes is well beyond guessable. */
 export function generateToken(): string {
   return randomBytes(32).toString("base64url");
@@ -59,10 +74,12 @@ export async function issueChallenge(input: {
 }): Promise<IssuedChallenge> {
   const config = getOtpConfig();
 
-  const code = generateCode();
+  const testCode = testCodeFor(input.email);
+  const code = testCode ?? generateCode();
   const token = generateToken();
   const expiresAt = new Date(Date.now() + config.ttlSeconds * 1000);
 
+  // The limit protects inboxes; a test code sends nothing.
   const created = await loginChallenges.createWithinLimit({
     email: input.email,
     attendeeId: input.attendeeId,
@@ -70,7 +87,7 @@ export async function issueChallenge(input: {
     tokenHash: hashSecret(token),
     expiresAt,
     ipAddress: input.ipAddress,
-  }, { maxPerWindow: config.maxPerWindow, windowSeconds: config.rateLimitWindowSeconds });
+  }, { maxPerWindow: testCode ? 1000 : config.maxPerWindow, windowSeconds: config.rateLimitWindowSeconds });
   if (!created) throw new RateLimitError(config.rateLimitWindowSeconds);
 
   return { code, token, expiresAt };

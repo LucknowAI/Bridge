@@ -1,0 +1,67 @@
+# Test plan
+
+How we check Bridge before a release. Each check is done as a person with a goal, on a phone first, and asks two things: does it work, and does it make sense at a real event?
+
+## Set up
+
+1. In `.env` set `TEST_LOGIN_CODE=123456`, and put your own address in `TEST_LOGIN_EMAILS`.
+2. `npm run docker:up`, then `npm run db:simulate`. This fills "Bridge Test Event" with 24 made-up people. Run it again to start over.
+3. Sign in at http://localhost:3000 with any address below and the code `123456`.
+
+| Role | Address |
+| --- | --- |
+| Bridge Builder (organizer) | `builder@example.com` |
+| Participant, hiring | `sana.test@example.com` |
+| Participant, looking for work | `rohit.test@example.com` |
+| Participant, looking for a co-founder | `arjun.test@example.com` |
+| Participant who never signed in before | `shreya.test@example.com` |
+| Bridge Keeper (super admin) | not built yet |
+
+The code works only on this machine, and never for real attendees. Do not test with a real attendee list.
+
+## Participant
+
+| # | Check |
+| --- | --- |
+| P1 | Sign in from the first page and land in your own event |
+| P2 | An address that is not on the list is told so, and what to do |
+| P3 | A wrong code is refused, and the right one still works |
+| P4 | First profile: every question can be answered before the event, and a missing answer is pointed out without losing the rest |
+| P5 | People to meet: each card says what they came for, what you share, and how to start |
+| P6 | Search in your own words, with filters, and with no result |
+| P7 | Ask to meet. The card then shows that you are waiting |
+| P8 | Someone asks you: accept, and decline |
+| P9 | E-mail and phone stay hidden until their owner shares them |
+| P10 | Ask where someone is, and answer |
+| P11 | Hide your profile, and disappear from other people's lists |
+| P12 | Switch between two events, and sign out |
+
+## Bridge Builder
+
+| # | Check |
+| --- | --- |
+| B1 | Create an event, and be told the next step |
+| B2 | Add people from Excel and from CSV. A bad file is explained |
+| B3 | Choose what people can come for, the places, and the questions |
+| B4 | Find one person in a long list |
+| B5 | Remove someone, see them lose access, and let them back in |
+| B6 | Invitations cannot be sent by accident |
+| B7 | Results match what happened |
+| B8 | Finish the event: people keep their connections, nothing new starts |
+
+## Nobody gets in who should not
+
+| # | Check |
+| --- | --- |
+| S1 | A participant cannot open Bridge Builder pages |
+| S2 | A Bridge Builder cannot open another community's event |
+| S3 | Someone from one event cannot open another event's people |
+| S4 | Signed out, every inner page asks you to sign in |
+
+## Bridge Keeper
+
+Not built. These become checks when it is: onboard a community, suspend it and see its people locked out, see platform numbers, read the audit log, and be refused without a second sign-in factor.
+
+## Every page
+
+Phone and desktop, light and dark: no sideways scrolling, no console errors, no accessibility findings from axe, no broken links, and someone looks at each screenshot.

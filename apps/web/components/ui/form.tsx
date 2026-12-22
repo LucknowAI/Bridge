@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { initialFormState, type FormState } from "@/lib/form-state";
 
@@ -14,8 +14,11 @@ export function SubmitButton({ children, pendingLabel, secondary }: { children: 
   </button>;
 }
 
-/** Form-level error, announced to screen readers when it appears. */
+/** Form-level error, announced when it appears. Moves to the first wrong field, which may be off screen. */
 export function FormAlert({ state }: { state: FormState }) {
+  useEffect(() => {
+    if (Object.keys(state.fieldErrors).length) document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [state]);
   return state.error ? <p role="alert" className="form-alert">{state.error}</p> : null;
 }
 
@@ -68,8 +71,10 @@ export function SelectField({ label, name, state, defaultValue, hint, required, 
   placeholder?: string;
 }) {
   const { error, props } = fieldAria(name, state, hint);
+  const value = state.values[name] ?? String(defaultValue ?? "");
   return <FieldShell label={label} name={name} hint={hint} error={error} required={required}>
-    <select {...props} defaultValue={state.values[name] ?? String(defaultValue ?? "")} required={required}>
+    {/* React resets a select to its first default after a rejected save; a new key keeps the choice. */}
+    <select {...props} key={value} defaultValue={value} required={required}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>

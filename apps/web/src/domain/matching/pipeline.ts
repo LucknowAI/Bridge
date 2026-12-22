@@ -153,10 +153,11 @@ export class MatchingPipeline {
       terms,
       filters: input.filters ?? NO_FILTERS,
       embeddingSpace: this.embeddings.id,
-      welcomedIntents: welcomedIntents(viewer.intent),
+      // Someone who searches has said who they want; what each came for only affects the order.
+      welcomedIntents: null,
       limit: 50,
     });
-    const compatible = this.filter.execute(viewer, retrieved);
+    const compatible = this.filter.execute(viewer, retrieved, { anyIntent: true });
     const scored = this.score.execute(viewer, compatible).map((candidate) => {
       const relevance = queryRelevance(terms, queryEmbedding, candidate.participant, this.embeddings.id);
       return {

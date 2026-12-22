@@ -40,7 +40,7 @@ Not building: a feed, public chat, points and leaderboards, session agendas, or 
 | LinkedIn, GitHub | Shown when filled in | Same people. Clear the field to remove it |
 | E-mail, phone | Not shared | Accepted connections, only if the person switched it on |
 | E-mail, phone to one person | Not shared | One accepted connection, by pressing "Share my e-mail" or "Share my phone" |
-| Venue zone | Not shared | As today: accepted connections, for 15 minutes |
+| Where someone is in the venue | Not shared, and never asked in advance | Accepted connections, for 15 minutes, when the person answers on the day |
 
 Contacts from introductions accepted before this change stay visible, because those people accepted under the old rule.
 
@@ -48,8 +48,8 @@ LinkedIn does not give apps a person's skills or work history, and scraping it b
 
 ## Slices
 
-1. **Attendee experience** (this slice): new design in light and dark, sign-in, profile, matches, search and connections; ice-breakers; LinkedIn and GitHub links; the sharing rules above.
-2. **Organizer experience**: same design, setup steps, a roster that works on a phone, LinkedIn and GitHub columns explained.
+1. **Attendee experience** (in review): new design in light and dark, sign-in, profile, matches, search and connections; ice-breakers; LinkedIn and GitHub links; the sharing rules above.
+2. **Organizer experience** (in review): same design, a next step on the overview, a list that works on a phone, plain words.
 3. **People who have not joined**: show name, role, company and LinkedIn once the organizer confirms consent. "Want to meet" sends an invitation.
 4. **Bridge Keepers**: super admin panel. Onboard and suspend organizations, platform numbers, audit log. Needs a second sign-in factor.
 5. **GitHub skills in matching**, read from the public profile when the person agrees.
@@ -60,6 +60,7 @@ LinkedIn does not give apps a person's skills or work history, and scraping it b
 - Keep the V1 engine (matching, roster, introductions, jobs) and rebuild the interface. A rewrite would spend weeks returning to the same behaviour.
 - E-mail code instead of a password.
 - Event organizers are the first customers.
+- Recommendations keep to people whose goals fit. Search can find anyone in the event.
 - Hosting (AWS as today, or Vercel and Supabase as in #40) is still open. Nothing here depends on it.
 
 ## Slice 1 checks

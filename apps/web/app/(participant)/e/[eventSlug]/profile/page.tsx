@@ -28,10 +28,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ eventS
     {missing.length > 0 && <p role="status" className="notice">
       The organizer now asks for: {missing.map((key) => form.fields[key].label).join(", ")}. Your matches keep working meanwhile.
     </p>}
-    <ProfileForm action={saveParticipantProfile.bind(null, eventSlug)} intents={intents} zones={event.zones ?? []} form={form} profile={{
+    <ProfileForm action={saveParticipantProfile.bind(null, eventSlug)} intents={intents} form={form} profile={{
       name: profile.name, designation: profile.designation, domain: profile.domain, aboutMe: profile.aboutMe,
       selfDescription: profile.selfDescription, mostImpressiveBuild: profile.mostImpressiveBuild,
-      yearsOfExperience: profile.yearsOfExperience, interests: profile.interests, intent: profile.intent, venueZone: profile.venueZone, visible: profile.visible,
+      yearsOfExperience: profile.yearsOfExperience, interests: profile.interests, intent: profile.intent, visible: profile.visible,
       linkedinUrl: links.linkedinUrl ?? null, githubUrl: links.githubUrl ?? null,
       email: profile.email ?? null, phone: profile.phone ?? null, shareEmail: profile.shareEmail ?? false, sharePhone: profile.sharePhone ?? false,
     }} />
