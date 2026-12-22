@@ -11,7 +11,7 @@ function getClient(): Resend | null {
 }
 
 function getFromAddress(): string {
-  return process.env.EMAIL_FROM || "Mr. Bridge <onboarding@resend.dev>";
+  return process.env.EMAIL_FROM || "Bridge <onboarding@resend.dev>";
 }
 
 export interface SendResult {

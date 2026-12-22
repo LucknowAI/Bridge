@@ -2,7 +2,7 @@
  * The documented journey, in order: an organizer sets up an event and
  * imports the roster; invited attendees sign in and complete profiles; the
  * worker matches them; search finds people; an intro is requested and
- * accepted; contacts appear only then; a venue question is asked and
+ * accepted; contacts appear only then, if shared; a venue question is asked and
  * answered; a third attendee sees none of it; closing the event freezes it.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -51,6 +51,7 @@ test.describe("organizer to meeting", () => {
       await page.getByLabel("Interests").fill(person.interests);
       await page.getByLabel("What are you looking for?").selectOption(person.intent);
       await page.getByLabel("Where can people find you?").selectOption("Main hall");
+      await page.getByLabel("LinkedIn").fill(`linkedin.com/in/${key}-e2e?utm=x`);
       await page.getByRole("button", { name: /Save profile/ }).click();
       await page.waitForURL(/\/matches\?saved=1/);
     }
@@ -60,7 +61,7 @@ test.describe("organizer to meeting", () => {
     const alice = pages.alice;
     await expect(async () => {
       await alice.goto(`/e/${SLUG}/matches`);
-      await expect(alice.locator("article", { hasText: people.bob.name }).getByRole("button", { name: "Request intro" })).toBeVisible({ timeout: 1000 });
+      await expect(alice.locator("article", { hasText: people.bob.name }).getByRole("button", { name: "Want to meet" })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 45_000, intervals: [1500] });
   });
 
@@ -74,18 +75,26 @@ test.describe("organizer to meeting", () => {
     await expect(results.filter({ hasText: people.alice.name })).toHaveCount(0);
   });
 
-  test("an intro reveals contacts only after the recipient accepts", async () => {
+  test("contacts appear only after acceptance, and only when their owner shares them", async () => {
     const { alice, bob } = pages;
     await alice.goto(`/e/${SLUG}/matches`);
-    await alice.locator("article", { hasText: people.bob.name }).getByRole("button", { name: "Request intro" }).click();
+    await alice.locator("article", { hasText: people.bob.name }).getByRole("button", { name: "Want to meet" }).click();
     await alice.waitForURL(/connections\?requested=1/);
     await expect(alice.locator("main")).not.toContainText(email("bob"));
 
     await bob.goto(`/e/${SLUG}/connections`);
     await bob.getByRole("button", { name: "Accept" }).first().click();
     await bob.waitForLoadState("networkidle");
+    // Accepting alone shares nothing: Bob left both switches off.
     await alice.goto(`/e/${SLUG}/connections`);
+    await expect(alice.locator("main")).toContainText("have not shared");
+    await expect(alice.locator("main")).not.toContainText(email("bob"));
+
+    await bob.getByRole("button", { name: "Share my e-mail" }).click();
+    await bob.waitForURL(/shared=email/);
+    await alice.reload();
     await expect(alice.locator("main")).toContainText(email("bob"));
+    await expect(alice.getByRole("link", { name: /LinkedIn of Bob E2E/ })).toHaveAttribute("href", "https://www.linkedin.com/in/bob-e2e");
   });
 
   test("a venue question is answered voluntarily and only the asker sees the zone", async () => {
@@ -122,7 +131,7 @@ test.describe("organizer to meeting", () => {
     await alice.goto(`/e/${SLUG}/matches`);
     await expect(alice.locator("main")).toContainText("has closed");
     await expect(alice.locator("main")).toContainText(people.bob.name);
-    await expect(alice.getByRole("button", { name: "Request intro" })).toHaveCount(0);
+    await expect(alice.getByRole("button", { name: "Want to meet" })).toHaveCount(0);
     await alice.goto(`/e/${SLUG}/profile`);
     await expect(alice).toHaveURL(new RegExp(`/e/${SLUG}$`));
   });

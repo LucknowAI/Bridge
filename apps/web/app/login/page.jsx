@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default function LoginPage() {
   // `useSearchParams` (used for the ?error= handling) needs a Suspense boundary.
   return (
-    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#0a0a0e" }} />}>
+    <Suspense fallback={<main className="door" />}>
       <LoginRoute googleEnabled={isGoogleSignInEnabled()} />
     </Suspense>
   );

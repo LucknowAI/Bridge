@@ -3,12 +3,12 @@ import { ActionForm, type FormAction } from "../ui/form";
 import AutoRefresh from "./AutoRefresh";
 
 const EMPTY: Record<QueueState, { title: string; body: string; button?: string }> = {
-  none: { title: "Your matches have not been computed yet.", body: "Start matching to rank attendees for your profile.", button: "Find my matches" },
-  queued: { title: "Your matches are queued.", body: "Attendees are ranked in the background. This page updates on its own." },
-  running: { title: "Ranking attendees for you…", body: "This usually takes under a minute. This page updates on its own." },
-  stuck: { title: "Matching is taking longer than expected.", body: "Something may have interrupted it.", button: "Try again" },
-  failed: { title: "We could not compute your matches.", body: "Matching failed after several attempts. Try again, or tell the organizer if it keeps failing.", button: "Try again" },
-  done: { title: "No matches yet.", body: "Nobody compatible has completed a profile yet. Check back as more attendees join.", button: "Check again" },
+  none: { title: "Your list is not ready yet", body: "Start matching to see who fits your profile.", button: "Find people" },
+  queued: { title: "Finding your people", body: "This page updates by itself." },
+  running: { title: "Finding your people", body: "This usually takes under a minute. The page updates by itself." },
+  stuck: { title: "This is taking longer than usual", body: "Something may have interrupted it.", button: "Try again" },
+  failed: { title: "We could not build your list", body: "Try again, or tell the organizer if it keeps happening.", button: "Try again" },
+  done: { title: "You are early", body: "Nobody who fits has saved a profile yet. New people show up here as they join.", button: "Check again" },
 };
 
 /**
@@ -21,10 +21,10 @@ export default function MatchStatus({ state, hasMatches, refresh }: { state: Que
   const retry = (label: string) => refresh && <ActionForm action={refresh} label={label} pendingLabel="Queuing…" />;
 
   if (hasMatches) {
-    if (isInProgress(state)) return <p role="status" className="notice">Updating your matches…{working}</p>;
+    if (isInProgress(state)) return <p role="status" className="notice">Updating your list…{working}</p>;
     if (state === "stuck" || state === "failed") {
       return <div role="status" className="form-alert">
-        <p style={{ marginTop: 0 }}>The last update did not finish. These are your previous matches.</p>
+        <p style={{ marginTop: 0 }}>The last update did not finish. This is your previous list.</p>
         {retry("Try again")}
       </div>;
     }
@@ -32,7 +32,7 @@ export default function MatchStatus({ state, hasMatches, refresh }: { state: Que
   }
 
   if (!refresh && !isInProgress(state)) {
-    return <section className="empty-state"><h2>No matches were saved for you.</h2><p>This event has closed.</p></section>;
+    return <section className="empty-state"><h2>No list was saved for you</h2><p>This event has closed.</p></section>;
   }
   const copy = EMPTY[state];
   return <section className="empty-state" role="status">

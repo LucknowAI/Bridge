@@ -41,7 +41,7 @@ test.describe("sign-in edges and phone layout", () => {
     const page = await (await browser.newContext(PHONE)).newPage();
     const returnTo = `/e/${SLUG}/connections`;
     await page.goto(`/login?returnTo=${encodeURIComponent(returnTo)}`);
-    await page.getByRole("button", { name: /Phone Number/ }).click();
+    await page.getByRole("button", { name: "Continue with phone" }).click();
     await page.locator('input[type="tel"]').fill(dana.phone);
     const since = logOffset();
     await page.getByRole("button", { name: "Send sign-in code" }).click();
@@ -84,6 +84,6 @@ test.describe("sign-in edges and phone layout", () => {
     const page = await context.newPage();
     await page.goto(`/e/${SLUG}/matches`);
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByRole("button", { name: /Email Address/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with e-mail" })).toBeVisible();
   });
 });

@@ -16,7 +16,7 @@ import { isMainModule } from "./is-main";
 
 const SEED_ATTENDEES = [
   {
-    name: "Mr. Bridge Organizer",
+    name: "Bridge Organizer",
     email: "organizer@example.com",
     phone: "+919876543209",
     designation: "Event Organizer",
@@ -97,15 +97,15 @@ const SEED_ATTENDEES = [
 export async function seed(): Promise<number> {
   const written = await upsertMany(SEED_ATTENDEES);
   const { rows: organizationRows } = await query<{ id: string }>(
-    `insert into organizations (name, slug) values ('AI Community Lucknow', 'ai-community-lucknow')
+    `insert into organizations (name, slug) values ('UPAI Labs', 'ai-community-lucknow')
      on conflict (slug) do update set name = excluded.name returning id`
   );
   const organizationId = organizationRows[0]?.id;
   if (!organizationId) throw new Error("Could not seed the demo organization");
   const { rows: eventRows } = await query<{ id: string }>(
     `insert into events (organization_id, name, slug, description, status, zones)
-     values ($1, 'AI Community Lucknow Meetup', 'demo', 'A local demo event for the Mr. Bridge networking flow.', 'open', '["Main hall","Workshop room","Registration desk"]'::jsonb)
-     on conflict (organization_id, slug) do update set status = 'open' returning id`,
+     values ($1, 'UPAI Labs Meetup', 'demo', 'A local demo event for Bridge.', 'open', '["Main hall","Workshop room","Registration desk"]'::jsonb)
+     on conflict (organization_id, slug) do update set status = 'open', name = excluded.name, description = excluded.description returning id`,
     [organizationId]
   );
   const eventId = eventRows[0]?.id;
