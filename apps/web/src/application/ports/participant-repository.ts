@@ -3,6 +3,8 @@ import type { SearchFilters } from "../../domain/matching/search-query";
 
 export interface ParticipantRepository {
   findProfile(eventId: string, attendeeId: string): Promise<ParticipantProfile | null>;
+  /** Links from the organizer's roster, used only to pre-fill the person's own form. */
+  rosterLinks(attendeeId: string): Promise<{ linkedinUrl: string | null; githubUrl: string | null }>;
   /** Saves the profile and durably queues the work that reflects it. */
   saveProfile(input: ParticipantProfileInput): Promise<ParticipantProfile>;
   listCandidates(input: {

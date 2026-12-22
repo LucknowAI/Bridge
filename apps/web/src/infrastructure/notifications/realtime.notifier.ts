@@ -7,11 +7,11 @@ export class RealtimeNotifier implements NotificationPort {
   }
 
   introRequested(input: NotificationTarget): Promise<void> {
-    return send(input, `${input.otherName} would like to meet at ${input.eventName}`, `${input.otherName} requested an introduction. Accept to share contact details.`, "Respond");
+    return send(input, `${input.otherName} would like to meet at ${input.eventName}`, `${input.otherName} would like to meet you. Accept if you would like to meet them too.`, "Respond");
   }
 
   introAccepted(input: NotificationTarget): Promise<void> {
-    return send(input, `${input.otherName} accepted your introduction`, `${input.otherName} accepted your introduction request. Their contact details are now on your Connections page.`, "See contact");
+    return send(input, `${input.otherName} accepted your introduction`, `${input.otherName} said yes. Open Connections to find each other at the venue.`, "Open Connections");
   }
 
   locationRequested(input: NotificationTarget): Promise<void> {
@@ -26,9 +26,9 @@ export class RealtimeNotifier implements NotificationPort {
 
 async function send(input: NotificationTarget, subject: string, line: string, action: string): Promise<void> {
   const text = `Hi ${input.recipientName},\n\n${line}\n\n${action}: ${input.link}`;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#18181b"><h2>Mr. Bridge</h2>`
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#18181b"><h2>Bridge</h2>`
     + `<p>Hi ${escapeHtml(input.recipientName)},</p><p>${escapeHtml(line)}</p><p>Event: ${escapeHtml(input.eventName)}</p>`
-    + `<p><a href="${escapeHtml(input.link)}" style="display:inline-block;padding:12px 18px;background:#f59e0b;color:#0a0a0e;border-radius:8px;text-decoration:none;font-weight:bold">${escapeHtml(action)}</a></p></div>`;
+    + `<p><a href="${escapeHtml(input.link)}" style="display:inline-block;padding:12px 18px;background:#0b5f63;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:bold">${escapeHtml(action)}</a></p></div>`;
   await sendNotificationEmail({ to: input.recipientEmail, subject, text, html });
 }
 

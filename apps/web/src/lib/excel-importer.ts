@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { attendees } from "@match-maker/db";
 import type { RosterAttendeeInput } from "../application/ports/event-repository";
 import { LIMITS, ValidationError } from "../domain/shared/validation";
+import { parseProfileLink } from "../domain/participant/profile-links";
 
 const COLUMN_NAMES = {
   name: ["name", "full name"],
@@ -13,6 +14,8 @@ const COLUMN_NAMES = {
   self_description: ["which describes you best right now", "self description", "describes you", "i am", "self_description"],
   years_of_experience: ["years of experience", "years_of_experience", "experience", "yoe"],
   most_impressive_build: ["what most impressive thing you have built with ai", "most impressive build", "impressive build", "built with ai", "most_impressive_build"],
+  linkedin_url: ["linkedin", "linkedin url", "linkedin profile", "linkedin link", "linkedin_url"],
+  github_url: ["github", "github url", "github profile", "github username", "github_url"],
 } as const;
 
 export interface RosterParseResult {
@@ -57,6 +60,9 @@ export function parseRosterWorkbook(bytes: ArrayBuffer): RosterParseResult {
       self_description: pick(row, COLUMN_NAMES.self_description),
       years_of_experience: Number.isInteger(years) && years >= 0 && years <= 80 ? years : null,
       most_impressive_build: pick(row, COLUMN_NAMES.most_impressive_build),
+      // A link that is not a real profile is left out; the row still imports.
+      linkedin_url: parseProfileLink("linkedinUrl", pick(row, COLUMN_NAMES.linkedin_url) ?? ""),
+      github_url: parseProfileLink("githubUrl", pick(row, COLUMN_NAMES.github_url) ?? ""),
     });
     seenEmails.add(email);
     if (phone) seenPhones.add(phone);

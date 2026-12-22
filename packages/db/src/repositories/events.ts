@@ -280,6 +280,8 @@ export interface RosterRow {
   self_description: string | null;
   years_of_experience: number | null;
   most_impressive_build: string | null;
+  linkedin_url?: string | null;
+  github_url?: string | null;
 }
 
 export interface RosterImportResult {
@@ -295,7 +297,7 @@ export interface RosterImportResult {
   phoneConflicts: number;
 }
 
-const DETAIL_COLUMNS = ["name", "phone", "about_me", "designation", "domain", "self_description", "years_of_experience", "most_impressive_build"] as const;
+const DETAIL_COLUMNS = ["name", "phone", "about_me", "designation", "domain", "self_description", "years_of_experience", "most_impressive_build", "linkedin_url", "github_url"] as const;
 
 /**
  * Imports a validated roster in one transaction, so a failure leaves nothing

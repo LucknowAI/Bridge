@@ -25,6 +25,8 @@ export interface RosterAttendeeInput {
   self_description: string | null;
   years_of_experience: number | null;
   most_impressive_build: string | null;
+  linkedin_url?: string | null;
+  github_url?: string | null;
 }
 
 export interface RosterImportResult {

@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { requestIntro } from "../../src/application/use-cases/request-intro";
 import { respondToIntro } from "../../src/application/use-cases/respond-to-intro";
 import { shareVenueZone } from "../../src/application/use-cases/share-venue-zone";
+import { shareContact } from "../../src/application/use-cases/share-contact";
+import type { ContactKind } from "../../src/domain/connection/connection.rules";
 import { getContainer } from "../../src/composition/container";
 import { assertEventAllows } from "../../src/domain/shared/event-lifecycle";
 import { answerLocation, requestLocation } from "../../src/application/use-cases/location-requests";
@@ -76,12 +78,14 @@ export async function getParticipantConnections(eventSlug: string) {
   const event = await container.events.findByEventSlug(eventSlug);
   if (!event || !(await container.participants.hasEventAccess(event.id, session.attendeeId))) throw new Error("You are not registered for this event");
   assertEventAllows(event.status, "viewMatches");
-  const [requests, revealed, locationRequests] = await Promise.all([
+  const [requests, revealed, locationRequests, me] = await Promise.all([
     container.intros.listForParticipant(event.id, session.attendeeId),
     container.intros.getRevealedContacts(event.id, session.attendeeId),
     container.locations.forParticipant(event.id, session.attendeeId),
+    container.participants.findProfile(event.id, session.attendeeId),
   ]);
-  const contacts = new Map(revealed.map(({ intro, contact }) => [intro.id, contact]));
+  const canShare = { email: Boolean(me?.email), phone: Boolean(me?.phone) };
+  const contacts = new Map(revealed.map(({ intro, contact, mine }) => [intro.id, { ...contact, mine, canShare }]));
   return Promise.all(requests.map(async (intro) => {
     const otherId = intro.requesterId === session.attendeeId ? intro.recipientId : intro.requesterId;
     const other = await container.participants.findProfile(event.id, otherId);
@@ -91,7 +95,7 @@ export async function getParticipantConnections(eventSlug: string) {
       message: intro.message,
       createdAt: intro.createdAt.toISOString(),
       incoming: intro.recipientId === session.attendeeId,
-      participant: { id: otherId, name: other?.name ?? "Participant", designation: other?.designation, domain: other?.domain },
+      participant: { id: otherId, name: other?.name ?? "Participant", designation: other?.designation, domain: other?.domain, linkedinUrl: other?.visible ? other.linkedinUrl ?? null : null, githubUrl: other?.visible ? other.githubUrl ?? null : null },
       contact: contacts.get(intro.id) ?? null,
       locationAsked: locationRequests.find((request) => request.introId === intro.id && request.direction === "outgoing") ?? null,
       locationIncoming: locationRequests.find((request) => request.introId === intro.id && request.direction === "incoming" && request.status === "pending") ?? null,
@@ -99,7 +103,7 @@ export async function getParticipantConnections(eventSlug: string) {
   }));
 }
 
-async function participantContext(eventSlug: string, action: "shareZone") {
+async function participantContext(eventSlug: string, action: "shareZone" | "viewMatches") {
   const session = await getSession();
   if (!session) throw new Error("Sign in first");
   const container = getContainer();
@@ -123,5 +127,14 @@ export async function answerLocationAction(eventSlug: string, introId: string, r
     const zone = share ? String(formData.get("venueZone") ?? "") : null;
     await answerLocation({ eventId: event.id, requestId, recipientId: session.attendeeId, zone, allowedZones: event.zones }, container);
     redirect(`/e/${eventSlug}/connections?${share ? "replied=1" : "declined=1"}#intro-${introId}`);
+  });
+}
+
+export async function shareContactAction(eventSlug: string, introId: string, kind: ContactKind, _state: FormState, formData: FormData): Promise<FormState> {
+  return runFormAction(formData, async () => {
+    if (kind !== "email" && kind !== "phone") throw new Error("Choose what to share");
+    const { session, container, event } = await participantContext(eventSlug, "viewMatches");
+    await shareContact({ eventId: event.id, introId, actorId: session.attendeeId, kind }, container);
+    redirect(`/e/${eventSlug}/connections?shared=${kind}#intro-${introId}`);
   });
 }

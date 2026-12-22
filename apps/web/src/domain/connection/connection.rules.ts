@@ -1,6 +1,12 @@
 import type { IntroRequest } from "./intro-request.entity";
 
-/** Contact details are disclosed only after both sides accepted. */
+/** The details a person may share. Their links are on the profile already. */
+export type ContactKind = "email" | "phone";
+
+/**
+ * Contact details are disclosed only after both sides accepted, and then only
+ * those their owner chose to share.
+ */
 export function mayRevealContact(request: IntroRequest): boolean {
   return request.status === "accepted";
 }
