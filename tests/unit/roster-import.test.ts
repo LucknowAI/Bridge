@@ -22,7 +22,7 @@ function fileError(action: () => unknown): ValidationError {
 
 describe("parseRosterWorkbook", () => {
   it("imports valid rows and counts the ones it skips", () => {
-    const { records, skipped } = parseRosterWorkbook(workbook([
+    const { records, skipped, repeatedPhones } = parseRosterWorkbook(workbook([
       { Name: "Asha", Email: "Asha@Example.com", Phone: "9876543210" },
       { Name: "No mail", Email: "" },
       { Name: "Bad mail", Email: "not-an-email" },
@@ -30,8 +30,9 @@ describe("parseRosterWorkbook", () => {
       { Name: "Same phone", Email: "other@example.com", Phone: "+91 98765 43210" },
       { Name: "Ravi", Email: "ravi@example.com" },
     ]));
-    expect(records.map((record) => record.email)).toEqual(["asha@example.com", "ravi@example.com"]);
-    expect(skipped).toBe(4);
+    expect(records.map((record) => record.email)).toEqual(["asha@example.com", "other@example.com", "ravi@example.com"]);
+    expect(records[1].phone).toBeNull();
+    expect({ skipped, repeatedPhones }).toEqual({ skipped: 3, repeatedPhones: 1 });
   });
 
   it("reads LinkedIn and GitHub columns, and drops links that are not profiles", () => {
@@ -43,9 +44,32 @@ describe("parseRosterWorkbook", () => {
     expect(records[1]).toMatchObject({ linkedin_url: null, github_url: null });
   });
 
+  it("reads a Commudle CSV export: title rows, confirmed people only, several links in a cell", () => {
+    const csv = [
+      "All entries for Demo Event", "", "Exported on Monday,,", "",
+      "Name,Email,About Me,Registration Status,Social Profile Links,Phone Number,GitHub/Portfolio URL,Current Role & Organization,Years of Experience,What’s the most impressive thing you've built with AI? ",
+      `Zoë,zoe@example.com,"${"long ".repeat(300)}",confirmed,"https://github.com/zoe-dev\nwww.linkedin.com/in/zoe-k",9876543210,none,"Engineer, Acme",10+ Years,A robot`,
+      "Wei,wei@example.com,,waiting,,,,,,",
+      "Can,can@example.com,,cancelled,,,,,,",
+      ",,,confirmed,,,,,,",
+    ].join("\n");
+    const { records, skipped, notConfirmed } = parseRosterWorkbook(new TextEncoder().encode(csv).buffer as ArrayBuffer);
+    expect({ skipped, notConfirmed, count: records.length }).toEqual({ skipped: 1, notConfirmed: 2, count: 1 });
+    expect(records[0]).toMatchObject({
+      name: "Zoë", phone: "+919876543210", designation: "Engineer, Acme", years_of_experience: 10, most_impressive_build: "A robot",
+      linkedin_url: "https://www.linkedin.com/in/zoe-k", github_url: "https://github.com/zoe-dev",
+    });
+    expect(records[0].about_me!.length).toBeLessThanOrEqual(1000);
+  });
+
+  it("says so when nobody is confirmed, or there is no e-mail column", () => {
+    expect(fileError(() => parseRosterWorkbook(workbook([{ Email: "a@example.com", "Registration Status": "waiting" }]))).message).toMatch(/Nobody in this file is confirmed/);
+    expect(fileError(() => parseRosterWorkbook(workbook([{ Name: "Asha" }]))).message).toMatch(/No e-mail column/);
+  });
+
   it("rejects a file that is not a workbook", () => {
     expect(fileError(() => parseRosterWorkbook(new TextEncoder().encode("\u0000\u0001 not excel").buffer as ArrayBuffer)).message)
-      .toMatch(/could not be read|no rows/i);
+      .toMatch(/could not be read|no e-mail column/i);
   });
 
   it("rejects a roster without any usable e-mail", () => {

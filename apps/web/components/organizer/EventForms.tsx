@@ -43,10 +43,10 @@ export function RosterUploadForm({ action }: { action: FormAction }) {
   return <form action={formAction} className="upload-form">
     <FormAlert state={state} />
     <div className="field">
-      <label htmlFor="field-file">Import an Excel roster (.xlsx or .xls)</label>
-      <input id="field-file" type="file" name="file" accept=".xlsx,.xls" required aria-describedby={error ? "file-hint file-error" : "file-hint"}
+      <label htmlFor="field-file">Import attendees (Excel or CSV)</label>
+      <input id="field-file" type="file" name="file" accept=".xlsx,.xls,.csv" required aria-describedby={error ? "file-hint file-error" : "file-hint"}
         aria-invalid={error ? true : undefined} />
-      <small id="file-hint" className="field-hint">Up to 10 MB and {LIMITS.rosterRows.toLocaleString("en")} rows. Needs an e-mail column.</small>
+      <small id="file-hint" className="field-hint">Up to 10 MB and {LIMITS.rosterRows.toLocaleString("en")} rows. Needs an e-mail column. If there is a registration status, only confirmed people are added.</small>
       {error && <small id="file-error" className="field-error">{error}</small>}
     </div>
     <SubmitButton pendingLabel="Importing…">Import roster</SubmitButton>
