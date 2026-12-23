@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Sign-in for invited attendees and organizers. A phone number or e-mail gets
- * a 6-digit code and a magic link by e-mail; either one signs in. Google goes
+ * Sign-in for invited attendees and organizers. An e-mail
+ * address gets a 6-digit code and a magic link; either one signs in. Google goes
  * through Keycloak. Every call is a fetch to this app's own API.
  */
 
@@ -37,9 +37,8 @@ function Status({ status }) {
 export default function Login({ onAuthSuccess, googleEnabled = false }) {
   const searchParams = useSearchParams();
   const returnTo = safeReturnTo(searchParams.get("returnTo"));
-  const [step, setStep] = useState("choose");
-  const [method, setMethod] = useState(null);
-  const [input, setInput] = useState("");
+  const [step, setStep] = useState("identify");
+  const [email, setEmail] = useState("");
   const [resolvedEmail, setResolvedEmail] = useState("");
   const [code, setCode] = useState("");
   const [delivered, setDelivered] = useState(true);
@@ -47,7 +46,6 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null);
   const [resendTimer, setResendTimer] = useState(0);
-  const identifier = method === "phone" ? { phone: input } : { email: input.trim() };
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -70,7 +68,7 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
       const res = await fetch("/api/auth/otp/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...identifier, returnTo }),
+        body: JSON.stringify({ email: email.trim(), returnTo }),
       });
       const data = await res.json();
       if (res.status === 429) throw new Error(data.error);
@@ -96,7 +94,7 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
       const res = await fetch("/api/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...identifier, code, returnTo }),
+        body: JSON.stringify({ email: email.trim(), code, returnTo }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Verification failed");
@@ -108,22 +106,24 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
     }
   };
 
-  const reset = () => { setStep("choose"); setMethod(null); setInput(""); setStatus(null); setResolvedEmail(""); setCode(""); setVerifying(false); };
+  const reset = () => { setStep("identify"); setEmail(""); setStatus(null); setResolvedEmail(""); setCode(""); setVerifying(false); };
 
-  const isValid = method === "phone" ? /^\d{10}$/.test(input) : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.trim());
+  const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
-  const choose = (next) => { setMethod(next); setStatus(null); setStep("identify"); };
-  const back = (action) => <p><button type="button" className="link-button" onClick={action}>Back</button></p>;
 
   return (
     <main className="door">
       <Brand />
 
-      {step === "choose" && <>
+      {step === "identify" && <form onSubmit={(event) => { event.preventDefault(); if (isValid && !loading) requestCode(false); }}>
         <h1>Sign in</h1>
-        <p>Use the e-mail or phone number you registered for the event with. No password needed.</p>
-        <button type="button" className="btn" onClick={() => choose("email")}>Continue with e-mail</button>
-        <button type="button" className="btn btn-secondary" onClick={() => choose("phone")}>Continue with phone</button>
+        <p>Use the e-mail you registered for the event with. We send you a code, so there is no password.</p>
+        <div className="field">
+          <label htmlFor="email">E-mail</label>
+          <input id="email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
+        </div>
+        <Status status={status} />
+        <button type="submit" className="btn" disabled={loading || !isValid}>{loading ? "Sending…" : "Send sign-in code"}</button>
         {googleEnabled && <a className="btn btn-secondary" style={{ gap: 10 }} href={`/api/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`}>
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
                       <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.32 2.98-7.36Z" />
@@ -133,32 +133,11 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
                     </svg>
           Continue with Google
         </a>}
-        <Status status={status} />
         <p className="door-foot">Not registered yet? Ask the event organizer to add you.</p>
-      </>}
-
-      {step === "identify" && <form onSubmit={(event) => { event.preventDefault(); if (isValid && !loading) requestCode(false); }}>
-        {back(reset)}
-        <h1>{method === "phone" ? "Your phone number" : "Your e-mail"}</h1>
-        <p>{method === "phone" ? "We send a code to the e-mail you registered with this number." : "We send a code to this address."}</p>
-        <div className="field">
-          <label htmlFor="identifier">{method === "phone" ? "Phone number" : "E-mail"}</label>
-          {method === "phone"
-            ? <div className="prefix-input">
-              <span aria-hidden="true">+91</span>
-              <input id="identifier" type="tel" inputMode="numeric" autoComplete="tel-national" autoFocus maxLength={10} placeholder="9876543210"
-                aria-label="Registered phone number without the +91 country code"
-                value={input} onChange={(event) => setInput(event.target.value.replace(/\D/g, ""))} />
-            </div>
-            : <input id="identifier" type="email" autoComplete="email" autoFocus placeholder="you@example.com"
-              value={input} onChange={(event) => setInput(event.target.value)} />}
-        </div>
-        <Status status={status} />
-        <button type="submit" className="btn" disabled={loading || !isValid}>{loading ? "Sending…" : "Send sign-in code"}</button>
       </form>}
 
       {step === "code" && <form onSubmit={(event) => { event.preventDefault(); handleCodeSubmit(); }}>
-        {back(() => setStep("identify"))}
+        <p><button type="button" className="link-button" onClick={() => { setStep("identify"); setStatus(null); }}>Back</button></p>
         <h1>{delivered ? "Check your inbox" : "Enter your code"}</h1>
         {delivered
           ? <p>We sent a 6-digit code to <strong>{resolvedEmail}</strong>. Type it here, or press the button in the e-mail.</p>
@@ -178,7 +157,7 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
 
       {step === "error-unregistered" && <>
         <h1>You are not on the list</h1>
-        <p>{input ? <><strong>{input}</strong> is not on the attendee list.</> : "This account is not on the attendee list for this event."} Try the other details you may have registered with, or ask the event organizer to add you.</p>
+        <p>{email ? <><strong>{email.trim()}</strong> is not on the attendee list.</> : "This account is not on the attendee list for this event."} Try another e-mail you may have used, or ask the event organizer to add you.</p>
         <button type="button" className="btn" onClick={reset}>Try again</button>
       </>}
     </main>

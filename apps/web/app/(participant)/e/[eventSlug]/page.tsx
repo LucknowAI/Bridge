@@ -32,7 +32,7 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
     return <Door title={event.name}>
       <p>{removed
         ? "The organizer removed this account's access to the event. Contact them if you think this is a mistake."
-        : "This account is not on the event roster. If you were invited with a different e-mail or phone, sign out and use that one, or ask the organizer to add this e-mail."}</p>
+        : "This account is not on the list for this event. If you registered with a different e-mail, sign out and use that one, or ask the organizer to add this e-mail."}</p>
       <form action={signOutCurrentUser}><button className="btn" type="submit">Sign out</button></form>
     </Door>;
   }

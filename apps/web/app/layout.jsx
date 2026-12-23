@@ -1,8 +1,7 @@
-import { Bricolage_Grotesque, Manrope } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
-const body = Manrope({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 
 export const metadata = {
   title: "Bridge · Meet the right people at your event",
@@ -11,14 +10,14 @@ export const metadata = {
 
 export const viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f6fc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d0f24" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f8f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1710" },
   ],
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={figtree.variable}>
       <body>{children}</body>
     </html>
   );

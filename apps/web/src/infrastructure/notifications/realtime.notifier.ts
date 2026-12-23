@@ -28,7 +28,7 @@ async function send(input: NotificationTarget, subject: string, line: string, ac
   const text = `Hi ${input.recipientName},\n\n${line}\n\n${action}: ${input.link}`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#18181b"><h2>Bridge</h2>`
     + `<p>Hi ${escapeHtml(input.recipientName)},</p><p>${escapeHtml(line)}</p><p>Event: ${escapeHtml(input.eventName)}</p>`
-    + `<p><a href="${escapeHtml(input.link)}" style="display:inline-block;padding:12px 18px;background:#2b3fe0;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:bold">${escapeHtml(action)}</a></p></div>`;
+    + `<p><a href="${escapeHtml(input.link)}" style="display:inline-block;padding:12px 18px;background:#0b6b3f;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:bold">${escapeHtml(action)}</a></p></div>`;
   await sendNotificationEmail({ to: input.recipientEmail, subject, text, html });
 }
 

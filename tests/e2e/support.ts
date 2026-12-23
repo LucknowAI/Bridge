@@ -47,7 +47,6 @@ export async function loginMail(email: string, since: number): Promise<{ code: s
 export async function requestCode(page: Page, email: string, returnTo: string): Promise<{ outcome: "sent" | "unregistered"; since: number }> {
   await db(`delete from login_challenges where email = $1`, [email]);
   await page.goto(`/login?returnTo=${encodeURIComponent(returnTo)}`);
-  await page.getByRole("button", { name: "Continue with e-mail" }).click();
   await page.locator('input[type="email"]').fill(email);
   const since = logOffset();
   await page.getByRole("button", { name: "Send sign-in code" }).click();

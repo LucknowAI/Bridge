@@ -58,7 +58,7 @@ LinkedIn does not give apps a person's skills or work history, and scraping it b
 ## Decisions
 
 - Keep the V1 engine (matching, roster, introductions, jobs) and rebuild the interface. A rewrite would spend weeks returning to the same behaviour.
-- E-mail code instead of a password.
+- E-mail code instead of a password. E-mail is the only way in for now; codes by SMS come later.
 - Event organizers are the first customers.
 - Recommendations keep to people whose goals fit. Search can find anyone in the event.
 - Hosting (AWS as today, or Vercel and Supabase as in #40) is still open. Nothing here depends on it.

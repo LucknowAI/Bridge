@@ -1,8 +1,8 @@
 # Design
 
-Mr. Bridge is used standing up, on a phone, in a noisy room, with someone about to walk past. Screens are calm, large and have one main action.
+Bridge is used standing up, on a phone, in a noisy room, with someone about to walk past. Screens are calm, large and have one main action.
 
-White cards on a cool page, one strong cobalt for everything you can press, and marigold only for the bridge between two people. The first page is solid cobalt, so the product is recognised at a glance. The five soft avatar tints are the only other colours, and they carry no meaning.
+Soft white cards on a pale green page, one emerald for everything you can press, and marigold only for the bridge between two people. The first page is solid emerald, so the product is recognised at a glance. The five soft avatar tints are the only other colours, and they carry no meaning.
 
 ## Color
 
@@ -10,26 +10,26 @@ Use the variable, never the value. Both themes are defined in `apps/web/app/glob
 
 | Token | Light | Dark | Role |
 | --- | --- | --- | --- |
-| `--bg` | `#f5f6fc` | `#0d0f24` | Page |
-| `--surface` | `#ffffff` | `#171a38` | Cards, inputs |
-| `--surface-2` | `#eceffb` | `#22264d` | Chips, quiet areas |
-| `--border` | `#dce0f0` | `#30356a` | Card edges |
-| `--control` | `#7a81a3` | `#7e86b8` | Input edges |
-| `--text` | `#13163a` | `#eff1ff` | Text |
-| `--muted` | `#535a7c` | `#b2b7da` | Secondary text |
-| `--primary` | `#2b3fe0` | `#a8b4ff` | Buttons, links, current tab |
-| `--on-primary` | `#ffffff` | `#10133a` | Text on primary |
-| `--bridge` | `#ffa81f` | `#ffb63d` | The arch between two people, nothing else |
+| `--bg` | `#f3f8f4` | `#0a1710` | Page |
+| `--surface` | `#ffffff` | `#12241a` | Cards, inputs |
+| `--surface-2` | `#e3f1e7` | `#1c3527` | Chips, quiet areas |
+| `--border` | `#d3e3d7` | `#274535` | Card edges |
+| `--control` | `#6d8574` | `#6f9480` | Input edges |
+| `--text` | `#0f2418` | `#eaf5ee` | Text |
+| `--muted` | `#4a6153` | `#a6c0b1` | Secondary text |
+| `--primary` | `#0b6b3f` | `#6fdca2` | Buttons, links, current tab |
+| `--on-primary` | `#ffffff` | `#06281a` | Text on primary |
+| `--bridge` | `#ffb224` | `#ffbd45` | The arch between two people, nothing else |
 | `--danger` | `#b3261e` | `#ffb4ab` | Errors |
-| `--success` | `#0b6b4a` | `#83dcb4` | Confirmations |
+| `--success` | `#0b6b3f` | `#6fdca2` | Confirmations |
 
 ## Type
 
-Bricolage Grotesque for headings, Manrope for everything else, both served by us through `next/font`. Body text is 16px. Sizes: 13, 14, 16, 18, 22, 28, 36.
+Figtree throughout, extra bold for headings, served by us through `next/font`. Body text is 16px. Sizes: 13, 14, 16, 18, 22, 28, 36.
 
 ## Space and shape
 
-A 4px scale. Cards have a 16px radius, controls 10px, chips are round. Borders separate things; there are no shadows except on the phone tab bar. Touch targets are at least 44px.
+A 4px scale. Cards have a 22px radius, buttons 14px, inputs 10px, chips are round. In light mode cards are lifted by one soft shadow; in dark mode they have a border instead. Touch targets are at least 44px.
 
 ## Components
 
