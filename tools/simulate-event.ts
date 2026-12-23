@@ -7,7 +7,7 @@
  *
  * Everyone uses an @example.com address. With TEST_LOGIN_CODE set they all
  * sign in with that code, and the addresses in TEST_LOGIN_EMAILS are added to
- * the event as attendees who still have to fill in their profile. Refuses any
+ * the event, with the profile they saved at another event if they have one. Refuses any
  * database that is not on this machine.
  */
 import "dotenv/config";
@@ -89,6 +89,15 @@ async function main() {
       linkedinUrl: `https://www.linkedin.com/in/${handleOf(name)}`, githubUrl: index % 3 ? null : `https://github.com/${handleOf(name)}`,
       shareEmail: index % 2 === 0, sharePhone: index % 4 === 0,
     });
+  }
+
+  // Testers who filled in a profile at another event keep it here; the rest start from an empty form.
+  for (const attendeeId of testerIds) {
+    const { rows: [earlier] } = await query<{ event_id: string }>(
+      `select event_id from event_participants where attendee_id = $1 and event_id <> $2 and profile_updated_at is not null order by profile_updated_at desc limit 1`,
+      [attendeeId, event.id]);
+    const profile = earlier && await participants.findProfile(earlier.event_id, attendeeId);
+    if (profile) await participants.saveProfile({ ...profile, eventId: event.id, formVersion: 0 });
   }
 
   const intros = new PostgresIntroRepository();
