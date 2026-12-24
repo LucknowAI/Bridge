@@ -37,6 +37,17 @@ describeDb("PostgresRateLimiter", () => {
     expect(results.filter(Boolean)).toHaveLength(4);
   });
 
+  it("tells when a limit is used up without counting the look", async () => {
+    const key = `${PREFIX}spent`;
+    expect(await limiter.isSpent(key, 2, 60)).toBe(false);
+    await limiter.consume(key, 2, 60);
+    expect(await limiter.isSpent(key, 2, 60)).toBe(false);
+    await limiter.consume(key, 2, 60);
+    expect(await limiter.isSpent(key, 2, 60)).toBe(true);
+    await query(`update rate_limit_buckets set window_started_at = now() - interval '2 minutes' where bucket_key = $1`, [key]);
+    expect(await limiter.isSpent(key, 2, 60)).toBe(false);
+  });
+
   it("starts a new window once the old one has passed", async () => {
     const key = `${PREFIX}window`;
     await limiter.consume(key, 1, 60);

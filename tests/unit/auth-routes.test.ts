@@ -18,7 +18,7 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("@match-maker/email", () => ({ sendLoginEmail: mocks.sendLoginEmail }));
 // Per-IP limits and the JSON check are covered in request-guards.test.ts.
-vi.mock("@/lib/rate-limit", () => ({ limitByIp: async () => null, requireJson: () => null }));
+vi.mock("@/lib/rate-limit", () => ({ limitByIp: async () => null, refuseGuessing: async () => null, requireJson: () => null }));
 vi.mock("@match-maker/auth", () => ({
   ...mocks,
   CODE_LENGTH: 6,

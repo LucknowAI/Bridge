@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const mocks = vi.hoisted(() => ({ consume: vi.fn() }));
+const mocks = vi.hoisted(() => ({ consume: vi.fn(), isSpent: vi.fn() }));
 vi.mock("../../apps/web/src/infrastructure/cache/postgres-rate-limiter", () => ({
-  PostgresRateLimiter: class { consume = mocks.consume; },
+  PostgresRateLimiter: class { consume = mocks.consume; isSpent = mocks.isSpent; },
 }));
 
 import { clientIp } from "@/lib/session";
-import { IP_LIMITS, limitByIp, requireJson } from "@/lib/rate-limit";
+import { IP_LIMITS, limitByIp, refuseGuessing, requireJson } from "@/lib/rate-limit";
 import { isSameOrigin, middleware } from "../../apps/web/middleware";
 import { POST as lookup } from "../../apps/web/app/api/auth/lookup/route.js";
 
@@ -48,6 +48,20 @@ describe("limitByIp", () => {
     const response = await limitByIp(withForwarded("203.0.113.9"), "otpRequest");
     expect(response?.status).toBe(429);
     expect(response?.headers.get("retry-after")).toBe(String(IP_LIMITS.otpRequest.windowSeconds));
+  });
+
+  it("lets a full event sign in from one venue network", () => {
+    // 500 people, each asking twice and mistyping the code once.
+    expect(IP_LIMITS.otpRequest.limit).toBeGreaterThanOrEqual(1000);
+    expect(IP_LIMITS.otpVerify.limit).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("refuses a caller that keeps guessing addresses, without counting the look", async () => {
+    mocks.isSpent.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    expect(await refuseGuessing(withForwarded("203.0.113.9"))).toBeNull();
+    expect((await refuseGuessing(withForwarded("203.0.113.9")))?.status).toBe(429);
+    expect(mocks.isSpent).toHaveBeenCalledWith("ip:otpUnknown:203.0.113.9", IP_LIMITS.otpUnknown.limit, IP_LIMITS.otpUnknown.windowSeconds);
+    expect(mocks.consume).not.toHaveBeenCalled();
   });
 
   it("is skipped when the client IP is unknown", async () => {
