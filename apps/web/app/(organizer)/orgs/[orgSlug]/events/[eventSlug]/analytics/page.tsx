@@ -8,14 +8,14 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orgS
   const [analytics, activity] = await Promise.all([container.events.analytics(event.id), container.audit.recent(event.id)]);
   return <OrganizerShell orgSlug={orgSlug} orgName={event.organization_name} eventSlug={eventSlug} active="/analytics">
     <h1>Results</h1>
-    <p className="lede">How far people got, from your list to a conversation.</p>
+    <p className="lede">How far people got, from your list to a conversation. You see totals, never who asked to meet whom.</p>
     <Stats items={[
       ["On the list", analytics.roster], ["Invited by e-mail", analytics.invited], ["Signed in", analytics.claimed], ["Profiles ready", analytics.profiles],
       ["Asked to meet, no reply yet", analytics.pendingIntros], ["Agreed to meet", analytics.acceptedIntros],
     ]} />
     {analytics.removed > 0 && <p className="lede">{analytics.removed} removed from the event.</p>}
     <h2 className="section-title">Recent activity</h2>
-    {!activity.length ? <p className="empty-state">Nothing yet. Imports, invitations and accepted requests appear here.</p> : <ul className="rows">
+    {!activity.length ? <p className="empty-state">Nothing yet. What your team does appears here, such as adding people and sending invitations.</p> : <ul className="rows">
       {activity.map((item) => <li key={item.id}><div>
         <p><strong>{ACTIVITY_LABELS[item.action] ?? item.action}</strong>{item.subjectName && <> · {item.subjectName}</>}</p>
         <p className="card-role">{item.actorName ?? BRAND.name}, {item.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}{summary(item.details)}</p>
@@ -31,8 +31,6 @@ const ACTIVITY_LABELS: Record<string, string> = {
   "access.restored": "Access restored",
   "event.updated": "Settings changed",
   "profile_form.updated": "Questions changed",
-  "contacts.revealed": "Agreed to meet",
-  "contacts.shared": "Shared a contact detail with",
 };
 
 function summary(details: Record<string, unknown>): string {
