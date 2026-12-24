@@ -1,26 +1,26 @@
-/* Matches apps/web/app/globals.css: dark surfaces, amber accent. */
+/* Generated from packages/brand by `npm run brand:keycloak`. Do not edit. */
 :root {
-  --pf-v5-global--FontFamily--text: Inter, system-ui, sans-serif;
-  --pf-v5-global--FontFamily--heading: Inter, system-ui, sans-serif;
-  --pf-v5-global--primary-color--100: #f59e0b;
-  --pf-v5-global--primary-color--200: #d97706;
-  --pf-v5-global--link--Color: #f59e0b;
-  --pf-v5-global--link--Color--hover: #fbbf24;
-  --pf-v5-global--Color--100: #f4f4f5;
-  --pf-v5-global--Color--200: #a1a1aa;
-  --pf-v5-global--BackgroundColor--100: #151519;
-  --pf-v5-global--BorderColor--100: #3f3f46;
+  --pf-v5-global--FontFamily--text: system-ui, sans-serif;
+  --pf-v5-global--FontFamily--heading: system-ui, sans-serif;
+  --pf-v5-global--primary-color--100: #047857;
+  --pf-v5-global--primary-color--200: #065f46;
+  --pf-v5-global--link--Color: #047857;
+  --pf-v5-global--link--Color--hover: #065f46;
+  --pf-v5-global--Color--100: #101412;
+  --pf-v5-global--Color--200: #55605a;
+  --pf-v5-global--BackgroundColor--100: #ffffff;
+  --pf-v5-global--BorderColor--100: #7d8a84;
 }
 
 html, body, .pf-v5-c-login {
-  background: #0a0a0e !important;
-  color: #f4f4f5;
+  background: #ffffff !important;
+  color: #101412;
 }
 
 .pf-v5-c-login__main {
-  background: #151519;
-  border: 1px solid #333;
-  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8e5;
+  border-radius: 20px;
 }
 
 .pf-v5-c-login__main-header,
@@ -28,30 +28,30 @@ html, body, .pf-v5-c-login {
 .pf-v5-c-login__main-footer,
 .pf-v5-c-title,
 .pf-v5-c-form__label-text {
-  color: #f4f4f5;
+  color: #101412;
 }
 
 #kc-header-wrapper {
-  color: #f59e0b;
+  color: #101412;
   font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .pf-v5-c-button.pf-m-primary {
-  --pf-v5-c-button--m-primary--BackgroundColor: #f59e0b;
-  --pf-v5-c-button--m-primary--hover--BackgroundColor: #fbbf24;
-  --pf-v5-c-button--m-primary--Color: #0a0a0e;
-  --pf-v5-c-button--m-primary--hover--Color: #0a0a0e;
+  --pf-v5-c-button--m-primary--BackgroundColor: #047857;
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: #065f46;
+  --pf-v5-c-button--m-primary--Color: #ffffff;
+  --pf-v5-c-button--m-primary--hover--Color: #ffffff;
   font-weight: 700;
 }
 
 .pf-v5-c-form-control {
-  --pf-v5-c-form-control--BackgroundColor: #0a0a0e;
-  --pf-v5-c-form-control--Color: #f4f4f5;
+  --pf-v5-c-form-control--BackgroundColor: #ffffff;
+  --pf-v5-c-form-control--Color: #101412;
 }
 
 :where(a, button, input):focus-visible {
-  outline: 2px solid #f59e0b;
-  outline-offset: 3px;
+  outline: 3px solid #047857;
+  outline-offset: 2px;
 }

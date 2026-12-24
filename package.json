@@ -41,6 +41,7 @@
     "capacity:check": "tsx tools/capacity-check.ts",
     "db:verify": "tsx tools/verify-database.ts",
     "db:restore-rehearsal": "tsx tools/restore-rehearsal.ts",
+    "brand:keycloak": "tsx tools/brand-keycloak.ts",
     "db:check-migrations": "tsx tools/check-migrations.ts"
   },
   "devDependencies": {

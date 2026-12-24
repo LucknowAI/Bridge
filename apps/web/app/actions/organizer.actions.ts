@@ -15,7 +15,7 @@ import { sendInvitations, setAttendeeAccess } from "../../src/application/use-ca
 export async function createEventAction(organizationSlug: string, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const session = await getSession();
-    if (!session) throw new Error("Sign in as an organizer first");
+    if (!session) throw new Error("Sign in as an organiser first");
     const event = await createEvent({
       organizationSlug,
       organizerId: session.attendeeId,
@@ -36,7 +36,7 @@ export async function importEventRosterAction(organizationSlug: string, eventSlu
 
 async function importRoster(organizationSlug: string, eventSlug: string, formData: FormData) {
   const session = await getSession();
-  if (!session) throw new Error("Sign in as an organizer first");
+  if (!session) throw new Error("Sign in as an organiser first");
   const file = formData.get("file");
   if (!(file instanceof File) || !file.size) throw new ValidationError("file", "Choose a roster file");
   if (file.size > LIMITS.rosterBytes) throw new ValidationError("file", "Roster files are limited to 10 MB");
@@ -58,7 +58,7 @@ export async function updateEventAction(organizationSlug: string, eventSlug: str
 
 async function saveEvent(organizationSlug: string, eventSlug: string, formData: FormData) {
   const session = await getSession();
-  if (!session) throw new Error("Sign in as an organizer first");
+  if (!session) throw new Error("Sign in as an organiser first");
   const container = getContainer();
   const event = await container.events.findBySlug(organizationSlug, eventSlug);
   if (!event) throw new Error("Event not found");
@@ -84,7 +84,7 @@ export async function computeEventMatchesAction(organizationSlug: string, eventS
 
 async function queueMatches(organizationSlug: string, eventSlug: string) {
   const session = await getSession();
-  if (!session) throw new Error("Sign in as an organizer first");
+  if (!session) throw new Error("Sign in as an organiser first");
   const container = getContainer();
   const event = await container.events.findBySlug(organizationSlug, eventSlug);
   if (!event) throw new Error("Event not found");
@@ -98,7 +98,7 @@ async function queueMatches(organizationSlug: string, eventSlug: string) {
 export async function sendInvitationsAction(organizationSlug: string, eventSlug: string, attendeeId: string | null, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const session = await getSession();
-    if (!session) throw new Error("Sign in as an organizer first");
+    if (!session) throw new Error("Sign in as an organiser first");
     const container = getContainer();
     const event = await container.events.findBySlug(organizationSlug, eventSlug);
     if (!event) throw new Error("Event not found");
@@ -118,7 +118,7 @@ export async function sendInvitationsAction(organizationSlug: string, eventSlug:
 export async function setAttendeeAccessAction(organizationSlug: string, eventSlug: string, attendeeId: string, revoked: boolean, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const session = await getSession();
-    if (!session) throw new Error("Sign in as an organizer first");
+    if (!session) throw new Error("Sign in as an organiser first");
     const container = getContainer();
     const event = await container.events.findBySlug(organizationSlug, eventSlug);
     if (!event) throw new Error("Event not found");
@@ -130,7 +130,7 @@ export async function setAttendeeAccessAction(organizationSlug: string, eventSlu
 export async function updateProfileFormAction(organizationSlug: string, eventSlug: string, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const session = await getSession();
-    if (!session) throw new Error("Sign in as an organizer first");
+    if (!session) throw new Error("Sign in as an organiser first");
     const container = getContainer();
     const event = await container.events.findBySlug(organizationSlug, eventSlug);
     if (!event) throw new Error("Event not found");

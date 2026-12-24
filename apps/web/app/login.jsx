@@ -8,6 +8,7 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { BRAND } from "@match-maker/brand";
 import Brand from "../components/ui/Brand";
 import { safeReturnTo } from "../lib/safe-return-to";
 
@@ -117,7 +118,7 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
 
       {step === "identify" && <form onSubmit={(event) => { event.preventDefault(); if (isValid && !loading) requestCode(false); }}>
         <h1>Sign in</h1>
-        <p>Use the e-mail you registered for the event with. We send you a code, so there is no password.</p>
+        <p>Use the e-mail you registered for the event with.</p>
         <div className="field">
           <label htmlFor="email">E-mail</label>
           <input id="email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -133,7 +134,7 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
                     </svg>
           Continue with Google
         </a>}
-        <p className="door-foot">Not registered yet? Ask the event organizer to add you.</p>
+        <p className="door-foot">Not registered yet? Ask the event organiser to add you.</p>
       </form>}
 
       {step === "code" && <form onSubmit={(event) => { event.preventDefault(); handleCodeSubmit(); }}>
@@ -141,7 +142,7 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
         <h1>{delivered ? "Check your inbox" : "Enter your code"}</h1>
         {delivered
           ? <p>We sent a 6-digit code to <strong>{resolvedEmail}</strong>. Type it here, or press the button in the e-mail.</p>
-          : <p>This test copy of Bridge does not send e-mail. Use your test code for <strong>{resolvedEmail}</strong>, or find the code in the server log.</p>}
+          : <p>This test copy of {BRAND.name} does not send e-mail. Use your test code for <strong>{resolvedEmail}</strong>, or find the code in the server log.</p>}
         <div className="field">
           <input className="code-input" aria-label="Six-digit email verification code" inputMode="numeric" autoComplete="one-time-code" autoFocus
             maxLength={CODE_LENGTH} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))} />
@@ -150,14 +151,14 @@ export default function Login({ onAuthSuccess, googleEnabled = false }) {
         <button type="submit" className="btn" disabled={verifying || code.length !== CODE_LENGTH}>{verifying ? "Checking…" : "Sign in"}</button>
         <p className="door-foot">
           {resendTimer > 0
-            ? `Nothing yet? You can send it again in ${resendTimer}s.`
-            : <button type="button" className="link-button" onClick={() => requestCode(true)} disabled={loading}>Send the code again</button>}
+            ? `Nothing yet? Resend it in ${resendTimer}s.`
+            : <button type="button" className="link-button" onClick={() => requestCode(true)} disabled={loading}>Resend the code</button>}
         </p>
       </form>}
 
       {step === "error-unregistered" && <>
         <h1>You are not on the list</h1>
-        <p>{email ? <><strong>{email.trim()}</strong> is not on the attendee list.</> : "This account is not on the attendee list for this event."} Try another e-mail you may have used, or ask the event organizer to add you.</p>
+        <p>{email ? <><strong>{email.trim()}</strong> is not on the attendee list.</> : "This account is not on the attendee list for this event."} Try another e-mail you may have used, or ask the event organiser to add you.</p>
         <button type="button" className="btn" onClick={reset}>Try again</button>
       </>}
     </main>

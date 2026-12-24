@@ -28,6 +28,6 @@ describe("organizer permissions", () => {
 
   it("explains a refusal by role", () => {
     expect(() => assertOrganizerCan({ event: "organizer", organization: null }, "importRoster")).toThrow("Only event owners and admins can import attendees.");
-    expect(() => assertOrganizerCan({ event: null, organization: null }, "view")).toThrow("You are not an organizer for this event");
+    expect(() => assertOrganizerCan({ event: null, organization: null }, "view")).toThrow("You are not an organiser for this event");
   });
 });

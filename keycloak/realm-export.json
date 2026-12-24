@@ -1,6 +1,6 @@
 {
   "realm": "match-maker",
-  "displayName": "Mr. Bridge",
+  "displayName": "Bridge",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
@@ -25,7 +25,7 @@
   "clients": [
     {
       "clientId": "match-maker-web",
-      "name": "Mr. Bridge Web",
+      "name": "Bridge Web",
       "description": "Next.js app. Confidential client: authorization-code+PKCE for Google sign-in, and a service account used to provision users who sign in by e-mail code.",
       "enabled": true,
       "protocol": "openid-connect",

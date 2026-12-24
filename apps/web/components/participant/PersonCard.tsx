@@ -5,12 +5,9 @@ import { ActionForm, type FormAction } from "../ui/form";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => [...part][0]?.toUpperCase()).join("") || "?";
 
-/** A steady colour per person, so faces of initials are easier to tell apart. */
-const tone = (name: string) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 5;
-
 export function PersonHeading({ name, designation, domain }: { name: string; designation?: string | null; domain?: string | null }) {
   return <div className="person">
-    <span className={`avatar tone-${tone(name)}`} aria-hidden="true">{initials(name)}</span>
+    <span className="avatar" aria-hidden="true">{initials(name)}</span>
     <div><h2>{name}</h2><p className="card-role">{[designation, domain].filter(Boolean).join(" · ")}</p></div>
   </div>;
 }

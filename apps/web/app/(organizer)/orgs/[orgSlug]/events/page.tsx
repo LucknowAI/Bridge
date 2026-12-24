@@ -1,3 +1,4 @@
+import { BRAND } from "@match-maker/brand";
 import Link from "next/link";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
 import { requireOrganizationMember } from "@/src/lib/auth";
@@ -10,7 +11,7 @@ export default async function OrganizationEventsPage({ params }: { params: Promi
   const events = await container.events.listForOrganization(orgSlug, session.attendeeId);
   return <OrganizerShell orgSlug={orgSlug} orgName={organization.name}>
     <h1>Your events</h1>
-    <p className="lede">You are a Bridge Builder for {organization.name}.</p>
+    <p className="lede">You are a {BRAND.name} Builder for {organization.name}.</p>
     {isMember && <p><Link className="btn" href={`/orgs/${orgSlug}/events/new`}>Create event</Link></p>}
     {events.length
       ? <ul className="rows">{events.map((event) => <li key={event.id}>

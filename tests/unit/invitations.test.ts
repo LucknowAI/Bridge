@@ -77,8 +77,8 @@ describe("setAttendeeAccess", () => {
   it("refuses anyone who is not an organizer of the event", async () => {
     const { events, notifications, raw } = ports([{ attendee_id: "a", email: "a@example.com", name: "A" }]);
     raw.events.organizerRoles.mockResolvedValue({ event: null, organization: null });
-    await expect(setAttendeeAccess({ eventId: "event", organizerId: "x", attendeeId: "a", revoked: true }, { events })).rejects.toThrow(/not an organizer/);
-    await expect(sendInvitations({ ...event, organizerId: "x" }, { events, notifications })).rejects.toThrow(/not an organizer/);
+    await expect(setAttendeeAccess({ eventId: "event", organizerId: "x", attendeeId: "a", revoked: true }, { events })).rejects.toThrow(/not an organiser/);
+    await expect(sendInvitations({ ...event, organizerId: "x" }, { events, notifications })).rejects.toThrow(/not an organiser/);
     expect(raw.events.setRevoked).not.toHaveBeenCalled();
     expect(raw.notifications.invitation).not.toHaveBeenCalled();
   });

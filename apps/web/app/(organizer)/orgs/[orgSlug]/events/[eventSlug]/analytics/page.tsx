@@ -1,3 +1,4 @@
+import { BRAND } from "@match-maker/brand";
 import OrganizerShell, { Stats } from "@/components/organizer/OrganizerShell";
 import { requireOrganizerEvent } from "@/src/lib/auth";
 
@@ -17,7 +18,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orgS
     {!activity.length ? <p className="empty-state">Nothing yet. Imports, invitations and accepted requests appear here.</p> : <ul className="rows">
       {activity.map((item) => <li key={item.id}><div>
         <p><strong>{ACTIVITY_LABELS[item.action] ?? item.action}</strong>{item.subjectName && <> · {item.subjectName}</>}</p>
-        <p className="card-role">{item.actorName ?? "Bridge"}, {item.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}{summary(item.details)}</p>
+        <p className="card-role">{item.actorName ?? BRAND.name}, {item.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}{summary(item.details)}</p>
       </div></li>)}
     </ul>}
   </OrganizerShell>;

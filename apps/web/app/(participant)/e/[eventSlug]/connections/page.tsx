@@ -44,7 +44,7 @@ export default async function ConnectionsPage({ params, searchParams }: {
         <ProfileLinks {...item.participant} />
         <div className="button-row">
           <ActionForm action={respondToParticipantIntro.bind(null, eventSlug, item.id, true)} label="Accept" pendingLabel="Accepting…" />
-          <ActionForm action={respondToParticipantIntro.bind(null, eventSlug, item.id, false)} label="Not now" pendingLabel="Sending…" secondary />
+          <ActionForm action={respondToParticipantIntro.bind(null, eventSlug, item.id, false)} label="Not now" pendingLabel="Sending…" look="secondary" />
         </div>
       </div>
     </Person>}</Group>
@@ -80,7 +80,7 @@ function ContactDetails({ item, eventSlug }: { item: Connection; eventSlug: stri
   const contact = item.contact;
   if (!contact) return null;
   const share = (kind: "email" | "phone", label: string) => !contact.mine[kind] && contact.canShare[kind] &&
-    <ActionForm action={shareContactAction.bind(null, eventSlug, item.id, kind)} label={label} pendingLabel="Sharing…" secondary />;
+    <ActionForm action={shareContactAction.bind(null, eventSlug, item.id, kind)} label={label} pendingLabel="Sharing…" look="secondary" />;
   return <>
     {(contact.email || contact.phone) && <dl className="detail-list">
       {contact.email && <div><dt>E-mail</dt><dd><a href={`mailto:${contact.email}`}>{contact.email}</a></dd></div>}
@@ -113,12 +113,12 @@ function Whereabouts({ item, eventSlug, zones }: { item: Connection; eventSlug: 
         <ActionForm action={answerLocationAction.bind(null, eventSlug, item.id, item.locationIncoming.id, true)} label={`Share with ${name}`} pendingLabel="Sharing…">
           <ZoneSelect id={`reply-${item.id}`} zones={zones} />
         </ActionForm>
-        <ActionForm action={answerLocationAction.bind(null, eventSlug, item.id, item.locationIncoming.id, false)} label="Not now" pendingLabel="Sending…" secondary />
+        <ActionForm action={answerLocationAction.bind(null, eventSlug, item.id, item.locationIncoming.id, false)} label="Not now" pendingLabel="Sending…" look="secondary" />
       </div>
     </div>}
     <div className="button-row" style={{ marginTop: 10 }}>
       {asked?.status !== "pending" && <ActionForm action={requestLocationAction.bind(null, eventSlug, item.id)} label="Ask where they are" pendingLabel="Asking…" />}
-      <ActionForm action={shareVenueZoneAction.bind(null, eventSlug, item.id)} label="Tell all my connections" pendingLabel="Sharing…" secondary>
+      <ActionForm action={shareVenueZoneAction.bind(null, eventSlug, item.id)} label="Tell all my connections" pendingLabel="Sharing…" look="secondary">
         <ZoneSelect id={`zone-${item.id}`} zones={zones} />
       </ActionForm>
     </div>

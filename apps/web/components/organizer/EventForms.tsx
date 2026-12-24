@@ -28,7 +28,7 @@ export function EventSetupForm({ action, event }: {
     <TextField label="Event name" name="name" state={state} defaultValue={event.name} required maxLength={LIMITS.eventName} />
     <TextField label="Description" name="description" state={state} defaultValue={event.description} multiline maxLength={LIMITS.eventDescription} />
     <SelectField label="Who can use it" name="status" state={state} defaultValue={event.status} options={[
-      { value: "draft", label: "Draft, only organizers" }, { value: "open", label: "Open to attendees" }, { value: "closed", label: "Finished, read only" },
+      { value: "draft", label: "Draft, only organisers" }, { value: "open", label: "Open to attendees" }, { value: "closed", label: "Finished, read only" },
     ]} />
     <fieldset className="checks">
       <legend>What people can come for</legend>

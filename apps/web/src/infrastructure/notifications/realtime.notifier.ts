@@ -1,4 +1,4 @@
-import { renderInvitationEmail, sendNotificationEmail } from "@match-maker/email";
+import { renderInvitationEmail, renderNotificationEmail, sendNotificationEmail } from "@match-maker/email";
 import type { NotificationPort, NotificationTarget } from "../../application/ports/notification";
 
 export class RealtimeNotifier implements NotificationPort {
@@ -25,13 +25,5 @@ export class RealtimeNotifier implements NotificationPort {
 }
 
 async function send(input: NotificationTarget, subject: string, line: string, action: string): Promise<void> {
-  const text = `Hi ${input.recipientName},\n\n${line}\n\n${action}: ${input.link}`;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#18181b"><h2>Bridge</h2>`
-    + `<p>Hi ${escapeHtml(input.recipientName)},</p><p>${escapeHtml(line)}</p><p>Event: ${escapeHtml(input.eventName)}</p>`
-    + `<p><a href="${escapeHtml(input.link)}" style="display:inline-block;padding:12px 18px;background:#0b6b3f;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:bold">${escapeHtml(action)}</a></p></div>`;
-  await sendNotificationEmail({ to: input.recipientEmail, subject, text, html });
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
+  await sendNotificationEmail({ to: input.recipientEmail, ...renderNotificationEmail({ ...input, subject, line, action }) });
 }

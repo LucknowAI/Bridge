@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@match-maker/brand": "*",
     "resend": "^4.0.1"
   }
 }

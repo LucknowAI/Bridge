@@ -4,12 +4,14 @@ import { useActionState, useEffect, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { initialFormState, type FormState } from "@/lib/form-state";
 
+type ButtonLook = "secondary";
+
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
 
 /** Disabled while its form is submitting, so a slow save cannot be sent twice. */
-export function SubmitButton({ children, pendingLabel, secondary }: { children: ReactNode; pendingLabel: string; secondary?: boolean }) {
+export function SubmitButton({ children, pendingLabel, look }: { children: ReactNode; pendingLabel: string; look?: ButtonLook }) {
   const { pending } = useFormStatus();
-  return <button type="submit" className={secondary ? "btn btn-secondary" : "btn"} disabled={pending} aria-busy={pending}>
+  return <button type="submit" className={look ? `btn btn-${look}` : "btn"} disabled={pending} aria-busy={pending}>
     {pending ? pendingLabel : children}
   </button>;
 }
@@ -82,11 +84,11 @@ export function SelectField({ label, name, state, defaultValue, hint, required, 
 }
 
 /** A small form (one button, maybe one control) that shows its own error inline. */
-export function ActionForm({ action, label, pendingLabel, secondary, hidden, children }: {
+export function ActionForm({ action, label, pendingLabel, look, hidden, children }: {
   action: FormAction;
   label: string;
   pendingLabel: string;
-  secondary?: boolean;
+  look?: ButtonLook;
   hidden?: Record<string, string>;
   children?: ReactNode;
 }) {
@@ -96,7 +98,7 @@ export function ActionForm({ action, label, pendingLabel, secondary, hidden, chi
   return <form action={formAction} className="action-form">
     {Object.entries(hidden ?? {}).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
     {children}
-    <SubmitButton pendingLabel={pendingLabel} secondary={secondary}>{label}</SubmitButton>
+    <SubmitButton pendingLabel={pendingLabel} look={look}>{label}</SubmitButton>
     {message && <p role="alert" className="field-error">{message}</p>}
   </form>;
 }

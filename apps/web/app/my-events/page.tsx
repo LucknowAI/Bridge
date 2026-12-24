@@ -21,8 +21,8 @@ export default async function MyEventsPage() {
         ? <ul className="rows">{attending.map((event) => <li key={event.slug}>
           <Link className="row-link" href={`/e/${event.slug}`}><strong>{event.name}</strong><span className="tag">{STATUS[event.status]}</span></Link>
         </li>)}</ul>
-        : <p className="empty-state">You are not on the list for any event yet. Ask the organizer to add you.</p>}
-      {start && "organizationSlug" in start && <p><Link href={`/orgs/${start.organizationSlug}/events`}>Events you organize</Link></p>}
+        : <p className="empty-state">You are not on the list for any event yet. Ask the organiser to add you.</p>}
+      {start && "organizationSlug" in start && <p><Link href={`/orgs/${start.organizationSlug}/events`}>Events you organise</Link></p>}
     </main>
   </div>;
 }

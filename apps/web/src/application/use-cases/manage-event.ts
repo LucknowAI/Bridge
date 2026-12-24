@@ -14,7 +14,7 @@ export async function authorizeOrganizer(events: EventRepository, eventId: strin
 export async function createEvent(input: { organizationSlug: string; organizerId: string; name: string; slug?: string; description?: string }, events: EventRepository) {
   const organization = await events.findOrganization(input.organizationSlug);
   if (!organization) throw new Error("Organization not found");
-  if (!(await events.hasOrganizationAccess(input.organizationSlug, input.organizerId))) throw new Error("You are not an organizer for this organization");
+  if (!(await events.hasOrganizationAccess(input.organizationSlug, input.organizerId))) throw new Error("You are not an organiser for this community");
   const name = eventName(input.name)!;
   const slug = slugify(boundedText(input.slug, "slug", "URL slug", LIMITS.eventSlug) || name).slice(0, LIMITS.eventSlug);
   if (!slug) throw new ValidationError("slug", "Use letters or numbers in the event name or URL slug");
@@ -75,7 +75,7 @@ function eventIntents(values: string[]) {
   return intents;
 }
 
-/** Saves the organizer's profile form settings as a new form version. */
+/** Saves the organiser's profile form settings as a new form version. */
 export async function configureProfileForm(
   input: { eventId: string; organizerId: string; fields: Record<ProfileFieldKey, ProfileFieldSetting>; currentConfig: unknown },
   events: EventRepository,

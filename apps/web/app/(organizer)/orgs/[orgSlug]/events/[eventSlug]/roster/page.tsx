@@ -95,10 +95,10 @@ export default async function RosterPage({ params, searchParams }: {
           <div><span className="tag">{STATE_LABELS[state]}</span>{detail && <p className="card-role" style={{ marginTop: 4, fontSize: 14 }}>{detail}</p>}</div>
           <div className="button-row">
             {can("invite") && canInvite(facts) && state !== "not_invited" && <ActionForm action={sendInvitationsAction.bind(null, orgSlug, eventSlug, id)}
-              label="Invite again" pendingLabel="Sending…" secondary />}
+              label="Invite again" pendingLabel="Sending…" look="secondary" />}
             {!can("manageAccess") ? null : state === "removed"
-              ? <ActionForm action={setAttendeeAccessAction.bind(null, orgSlug, eventSlug, id, false)} label="Let back in" pendingLabel="Restoring…" secondary />
-              : <ActionForm action={setAttendeeAccessAction.bind(null, orgSlug, eventSlug, id, true)} label="Remove" pendingLabel="Removing…" secondary />}
+              ? <ActionForm action={setAttendeeAccessAction.bind(null, orgSlug, eventSlug, id, false)} label="Let back in" pendingLabel="Restoring…" look="secondary" />
+              : <ActionForm action={setAttendeeAccessAction.bind(null, orgSlug, eventSlug, id, true)} label="Remove" pendingLabel="Removing…" look="secondary" />}
           </div>
         </li>;
       })}</ul>}

@@ -1,3 +1,4 @@
+import { BRAND } from "@match-maker/brand";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Brand from "@/components/ui/Brand";
@@ -20,7 +21,7 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
       <p>{event.description || "Meet the right people at this event."}</p>
       {event.status === "open"
         ? <>
-          <p>See who is worth meeting before you walk in, and what to say first.</p>
+          <p>See who is worth meeting before you walk in.</p>
           <Link className="btn" href={`/login?returnTo=${encodeURIComponent(returnTo)}`}>Sign in with your invited e-mail</Link>
         </>
         : <p>Registration is {event.status}.</p>}
@@ -31,8 +32,8 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
     const removed = await container.events.rosterState(event.id, session.attendeeId) === "revoked";
     return <Door title={event.name}>
       <p>{removed
-        ? "The organizer removed this account's access to the event. Contact them if you think this is a mistake."
-        : "This account is not on the list for this event. If you registered with a different e-mail, sign out and use that one, or ask the organizer to add this e-mail."}</p>
+        ? "The organiser removed this account's access to the event. Contact them if you think this is a mistake."
+        : "This account is not on the list for this event. If you registered with a different e-mail, sign out and use that one, or ask the organiser to add this e-mail."}</p>
       <form action={signOutCurrentUser}><button className="btn" type="submit">Sign out</button></form>
     </Door>;
   }
@@ -48,7 +49,7 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
         <Link className="btn" href={`/e/${eventSlug}/matches`}>See your people</Link>
         <Link className="btn btn-secondary" href={`/e/${eventSlug}/connections`}>Connections</Link>
       </>
-      : <p>This event has not opened yet. Come back when the organizer opens registration.</p>}
+      : <p>This event has not opened yet. Come back when the organiser opens registration.</p>}
     <form action={signOutCurrentUser} style={{ marginTop: 20 }}><button className="link-button" type="submit">Sign out</button></form>
   </Door>;
 }
@@ -58,6 +59,6 @@ function Door({ title, children }: { title: string; children: ReactNode }) {
     <Brand />
     <h1>{title}</h1>
     {children}
-    <p className="door-foot">Powered by UPAI Labs Foundation</p>
+    <p className="door-foot">{BRAND.poweredBy}</p>
   </main>;
 }
