@@ -14,7 +14,7 @@ export default function HideForm({ action, name, back }: { action: FormAction; n
     <FormAlert state={state} />
     <label className="switch">
       <input key={String(telling)} type="checkbox" name="tellOrganiser" defaultChecked={telling} onChange={(event) => setTelling(event.target.checked)} />
-      <span>Also tell the organiser<small>They see your name and what you write. They do not see your other connections.</small></span>
+      <span>Also tell the organiser<small>They see what you write, not who you are.</small></span>
     </label>
     {telling && <TextField label="What happened?" name="message" state={state} required multiline maxLength={LIMITS.reportMessage} />}
     <div className="choice-buttons">

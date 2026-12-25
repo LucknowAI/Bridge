@@ -57,7 +57,7 @@ Upstash Redis can provide the shared retrieval cache when configured. The Postgr
 
 - After signing in, someone with one live event goes straight to it; with several, `/my-events` asks which one. The rule is in `use-cases/choose-event.ts`.
 - Participants enter through `/e/[eventSlug]` (which signs them in), answer five questions on `/profile`, then use `/matches`, `/search`, and `/connections`.
-- Organizers use `/orgs/[orgSlug]/events` to create events and open the event overview, attendees, results and settings pages. An open event finishes by itself 7 days after it ends.
+- Organizers use `/orgs/[orgSlug]/events` to create events and open the event overview, attendees, results and settings pages; `/orgs/[orgSlug]/community` holds the community's details and team. An open event finishes by itself 7 days after it ends.
 - Event membership is checked before a rostered participant can claim an account. Intro contact details are revealed after acceptance.
 
 See [the end-to-end flow](END_TO_END_FLOW.md) and [the matching pipeline](BRIDGE_ENGINE_PIPELINE.md) for the full journeys.

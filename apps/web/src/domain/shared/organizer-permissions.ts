@@ -1,8 +1,7 @@
 /**
- * What each organizer role may do with an event. Organization owners and
- * admins manage every event in their organization; on a single event, owners
- * and admins configure it and control its roster, while an "organizer" runs
- * it day to day (view, invite).
+ * What each organizer role may do with an event. Owners and admins of the
+ * community, or of the event, manage it: settings and list. An "organizer" of
+ * either runs it day to day (view, invite).
  */
 export type OrganizerRole = "owner" | "admin" | "organizer";
 
@@ -18,9 +17,8 @@ const DAY_TO_DAY: readonly OrganizerAction[] = ["view", "invite"];
 const isManager = (role: OrganizerRole | null) => role === "owner" || role === "admin";
 
 export function organizerCan(roles: OrganizerRoles, action: OrganizerAction): boolean {
-  if (isManager(roles.organization)) return true;
-  if (!roles.event) return false;
-  return DAY_TO_DAY.includes(action) || isManager(roles.event);
+  if (isManager(roles.organization) || isManager(roles.event)) return true;
+  return (roles.event !== null || roles.organization !== null) && DAY_TO_DAY.includes(action);
 }
 
 /** Any member of an organization may create an event, and becomes its owner. */

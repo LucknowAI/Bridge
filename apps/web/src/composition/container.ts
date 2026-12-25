@@ -6,6 +6,7 @@ import { PostgresRateLimiter } from "../infrastructure/cache/postgres-rate-limit
 import { PostgresEventRepository } from "../infrastructure/postgres/event.repo";
 import { PostgresAuditLog } from "../infrastructure/postgres/audit.repo";
 import { PostgresLocationRepository } from "../infrastructure/postgres/location.repo";
+import { postgresCommunities } from "../infrastructure/postgres/community.repo";
 import { PostgresSafetyRepository } from "../infrastructure/postgres/safety.repo";
 import { KeycloakAccountDirectory } from "../infrastructure/identity/account-directory";
 import { PostgresMatchQueue } from "../infrastructure/postgres/match-queue.repo";
@@ -43,6 +44,7 @@ function buildContainer() {
     matchQueue: new PostgresMatchQueue(),
     audit: new PostgresAuditLog(),
     locations: new PostgresLocationRepository(),
+    communities: postgresCommunities,
     safety: new PostgresSafetyRepository(),
     accounts: new KeycloakAccountDirectory(),
     notifications: new RealtimeNotifier(),

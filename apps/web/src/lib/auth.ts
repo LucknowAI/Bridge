@@ -43,9 +43,10 @@ export async function requireOrganizationMember(orgSlug: string, returnPath?: st
   const session = await getSession();
   if (!session) redirect(`/login?returnTo=${encodeURIComponent(target)}`);
   const container = getContainer();
-  const organization = await container.events.findOrganization(orgSlug);
+  const organization = await container.communities.findBySlug(orgSlug);
   if (!organization) notFound();
-  const isMember = await container.events.hasOrganizationAccess(orgSlug, session.attendeeId);
+  const member = await container.communities.member(organization.id, session.attendeeId);
+  const isMember = member !== null;
   if (!isMember && !(options.allowEventOrganizers && (await container.events.listForOrganization(orgSlug, session.attendeeId)).length)) notFound();
-  return { session, organization, container, isMember };
+  return { session, organization, container, isMember, role: member?.role ?? null };
 }

@@ -1,10 +1,9 @@
+/** What an organiser sees of a report. Never who made it. */
 export interface ReportView {
   id: string;
   message: string;
   createdAt: Date;
   handled: boolean;
-  /** Null once the reporter has deleted their account. */
-  reporterName: string | null;
   reported: { id: string; name: string; removed: boolean };
 }
 

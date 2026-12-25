@@ -1,5 +1,5 @@
 import { REMIND_EVERY_HOURS, RESEND_AFTER_MINUTES } from "../../domain/participant/invitation";
-import { boundedText, LIMITS, ValidationError } from "../../domain/shared/validation";
+import { boundedText, emailAddress, LIMITS, ValidationError } from "../../domain/shared/validation";
 import type { AuditLog } from "../ports/audit-log";
 import type { EventRecord, EventRepository } from "../ports/event-repository";
 import { authorizeOrganizer } from "./manage-event";
@@ -71,12 +71,6 @@ export async function correctAddress(input: { event: EventRecord; organizerId: s
   }
   if (event.status === "open") await inviteAttendees({ event, organizerId, attendeeId: id }, dependencies);
   return id;
-}
-
-function emailAddress(value: string): string {
-  const email = value.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new ValidationError("email", "Write the whole e-mail address");
-  return email;
 }
 
 /**

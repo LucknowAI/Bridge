@@ -1,4 +1,4 @@
-import { attendees, events, outbox, query } from "../src/index";
+import { attendees, communities, events, outbox, query } from "../src/index";
 import { whenAndWhere } from "../../../apps/web/src/domain/shared/event-schedule";
 import { getContainer } from "../../../apps/web/src/composition/container";
 
@@ -22,11 +22,18 @@ export async function processNotification(onlyEventId: string | null = null): Pr
 }
 
 async function deliver(item: outbox.OutboxItem): Promise<boolean> {
-  if (!item.event_id) return false;
   const { notifications } = getContainer();
+  const base = (process.env.APP_BASE_URL || "").replace(/\/$/, "");
+  if (item.kind === "team.invited") {
+    const [community, member] = await Promise.all([communities.basics(item.subject_id), communities.member(item.subject_id, item.recipient_id)]);
+    if (!community || !member) return false;
+    await notifications.teamInvitation({ recipientEmail: member.email, recipientName: member.name, communityName: community.name, link: `${base}/orgs/${community.slug}/events` });
+    return true;
+  }
+
+  if (!item.event_id) return false;
   const [event, recipient] = await Promise.all([events.basics(item.event_id), attendees.findById(item.recipient_id)]);
   if (!event || !recipient?.email) return false;
-  const base = (process.env.APP_BASE_URL || "").replace(/\/$/, "");
   const to = { recipientEmail: recipient.email, recipientName: recipient.name ?? "there", eventName: event.name };
 
   if (item.kind === "report.created") {

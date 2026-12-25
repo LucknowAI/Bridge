@@ -1,28 +1,34 @@
 import { emailButton, emailHeading, emailNote, emailPage, emailText, escapeHtml } from "./layout";
 
-/** News about one person at the event, with one thing to do next. */
+/** One piece of news, with one thing to do next. */
 export interface NotificationEmailInput {
-  recipientName: string;
-  eventName: string;
+  recipientName: string | null;
   subject: string;
+  /** Shown at the top; the subject when left out. */
+  heading?: string;
   line: string;
+  /** Someone's own words, shown as a quote. */
+  quote?: string;
   action: string;
   link: string;
+  /** Small print under the button. */
+  note: string;
 }
 
 export function renderNotificationEmail(input: NotificationEmailInput): { subject: string; html: string; text: string } {
-  const { recipientName, eventName, subject, line, action, link } = input;
+  const { subject, heading = subject, line, quote, action, link, note } = input;
+  const hello = input.recipientName ? `Hi ${input.recipientName},` : "Hi,";
   return {
     subject,
-    text: emailText([`Hi ${recipientName},`, "", line, "", `${action}: ${link}`]),
+    text: emailText([hello, "", line, ...(quote ? ["", `“${quote}”`] : []), "", `${action}: ${link}`, "", note]),
     html: emailPage({
       title: subject,
       preview: line,
-      body: `${emailHeading(subject)}
-<p>Hi ${escapeHtml(recipientName)},</p>
+      body: `${emailHeading(heading)}
+<p>${escapeHtml(hello)}</p>
 <p>${escapeHtml(line)}</p>
-${emailButton(action, link)}
-${emailNote(`Event: ${eventName}`)}`,
+${quote ? `<p>“${escapeHtml(quote)}”</p>\n` : ""}${emailButton(action, link)}
+${emailNote(note)}`,
     }),
   };
 }

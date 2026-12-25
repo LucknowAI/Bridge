@@ -122,6 +122,31 @@ test.describe("sign-in edges and phone layout", () => {
     await expect(page.getByRole("heading", { name: "Which event are you here for?" })).toBeVisible();
   });
 
+  test("an owner asks a helper to join the team, and takes them off again", async ({ browser }) => {
+    const helper = `e2e-helper-${RUN}@example.com`;
+    const community = `/orgs/${ORG}/community`;
+    await organizer.goto(community);
+    await organizer.getByRole("textbox", { name: "E-mail", exact: true }).fill(helper);
+    await organizer.getByRole("button", { name: "Send invitation" }).click();
+    await expect(organizer.getByRole("status").first()).toContainText("invitation is on its way");
+    await expect(organizer.locator("li.row-person", { hasText: helper })).toContainText("Waiting");
+    expect(await sidewaysOverflow(organizer), "community").toBeLessThanOrEqual(1);
+
+    // They see every event of the community, but not its settings.
+    const page = await signIn(browser, helper, "/", PHONE, `/orgs/${ORG}/events`);
+    await page.getByRole("link", { name: new RegExp(`^${SLUG} `) }).first().click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.locator("main")).toContainText("Only event owners and admins can change these");
+    await page.goto(community);
+    await expect(page.getByRole("button", { name: "Send invitation" })).toHaveCount(0);
+
+    await organizer.goto(community);
+    await organizer.getByRole("link", { name: `Change ${helper}` }).click();
+    await organizer.getByRole("button", { name: "Take off the team" }).click();
+    await expect(organizer.getByRole("status").first()).toContainText("off the team");
+    expect((await page.goto(`/orgs/${ORG}/events`))!.status()).toBe(404);
+  });
+
   test("a tampered session cookie leads to a usable login page", async ({ browser, baseURL }) => {
     const context = await browser.newContext();
     await context.addCookies([{ name: "mb_session", value: "tampered.value", url: baseURL! }]);

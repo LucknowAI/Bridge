@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/ui/form";
 import Tag from "@/components/ui/Tag";
 import { factsOf, historyOf, STATES, stateOf } from "@/src/application/roster-view";
 import { canInvite } from "@/src/domain/participant/invitation";
+import { isId } from "@/src/domain/shared/value-objects";
 import { formatWhen } from "@/src/domain/shared/event-schedule";
 import { requireOrganizerEvent } from "@/src/lib/auth";
 import { correctAddressAction, sendInvitationsAction, setAttendeeAccessAction } from "../../../../../../../actions/organizer.actions";
@@ -15,7 +16,6 @@ const DONE: Record<string, string> = {
   removed: "Removed. They are signed out of this event and no longer appear to anyone.",
   restored: "They can sign in again.",
 };
-const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** One person on the list: where they stand, and what the organiser can do about it. */
 export default async function AttendeePage({ params, searchParams }: {
@@ -25,7 +25,7 @@ export default async function AttendeePage({ params, searchParams }: {
   const { orgSlug, eventSlug, attendeeId } = await params;
   const { done } = await searchParams;
   const { event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug);
-  const person = ID.test(attendeeId) ? await container.events.rosterPerson(event.id, { id: attendeeId }) : null;
+  const person = isId(attendeeId) ? await container.events.rosterPerson(event.id, { id: attendeeId }) : null;
   if (!person) notFound();
   const state = stateOf(person);
   const first = (person.name ?? "them").split(/\s+/)[0]!;
