@@ -45,7 +45,7 @@ async function importRoster(organizationSlug: string, eventSlug: string, formDat
   const result = await importEventRoster({ eventId: event.id, organizerId: session.attendeeId, records }, container.events, container.audit);
   const report = new URLSearchParams({
     imported: String(result.attached), skipped: String(skipped), unconfirmed: String(notConfirmed), already: String(result.alreadyOnRoster),
-    kept: String(result.keptExisting), phones: String(result.phoneConflicts + repeatedPhones),
+    kept: String(result.keptExisting), phones: String(result.phoneConflicts + repeatedPhones), left: String(result.optedOut),
   });
   redirect(`/orgs/${organizationSlug}/events/${eventSlug}/roster?${report}`);
 }

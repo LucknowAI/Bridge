@@ -21,7 +21,8 @@ export interface ParticipantRepository {
   }): Promise<ParticipantProfile[]>;
   /** Changes whenever the event's participants change; part of retrieval cache keys. */
   corpusRevision(eventId: string): Promise<number>;
-  findCandidatesByIds(eventId: string, ids: string[]): Promise<ParticipantProfile[]>;
+  /** Those of `ids` the viewer may see now, in the given order. */
+  findCandidatesByIds(eventId: string, ids: string[], viewerId: string): Promise<ParticipantProfile[]>;
   setEmbedding(eventId: string, attendeeId: string, embedding: number[], model: string): Promise<void>;
   /** Writes the embedding only while the profile is still at `revision`; false when it moved on. */
   setEmbeddingAt(eventId: string, attendeeId: string, embedding: number[], revision: number, model: string): Promise<boolean>;

@@ -68,7 +68,7 @@ export async function setEventStatus(input: { event: EventRecord; organizerId: s
 
 export async function importEventRoster(input: { eventId: string; organizerId: string; records: RosterAttendeeInput[] }, events: EventRepository, audit?: AuditLog) {
   await authorizeOrganizer(events, input.eventId, input.organizerId, "importRoster");
-  if (!input.records.length) return { created: 0, attached: 0, alreadyOnRoster: 0, keptExisting: 0, phoneConflicts: 0 };
+  if (!input.records.length) return { created: 0, attached: 0, alreadyOnRoster: 0, keptExisting: 0, phoneConflicts: 0, optedOut: 0 };
   const result = await events.importRoster(input.eventId, input.records);
   await audit?.record({ eventId: input.eventId, actorId: input.organizerId, action: "roster.imported", details: { rows: input.records.length, ...result } });
   return result;

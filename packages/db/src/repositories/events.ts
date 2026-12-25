@@ -1,4 +1,5 @@
 import { query, transaction } from "../client";
+import { optOutHash } from "./safety";
 
 export interface EventRecord {
   id: string;
@@ -174,8 +175,9 @@ export async function finishPast(days: number): Promise<string[]> {
 }
 
 /** Name and public slug, for notification text and links. */
-export async function basics(eventId: string): Promise<{ name: string; slug: string } | null> {
-  const { rows } = await query<{ name: string; slug: string }>(`select name, slug from events where id = $1`, [eventId]);
+export async function basics(eventId: string): Promise<{ name: string; slug: string; organization_slug: string } | null> {
+  const { rows } = await query<{ name: string; slug: string; organization_slug: string }>(
+    `select e.name, e.slug, o.slug as organization_slug from events e join organizations o on o.id = e.organization_id where e.id = $1`, [eventId]);
   return rows[0] ?? null;
 }
 
@@ -343,6 +345,8 @@ export interface RosterImportResult {
   keptExisting: number;
   /** New people whose phone already belongs to someone else; imported without it. */
   phoneConflicts: number;
+  /** People who left this event and had their details deleted; not added again. */
+  optedOut: number;
 }
 
 const DETAIL_COLUMNS = ["name", "phone", "about_me", "designation", "domain", "self_description", "years_of_experience", "most_impressive_build", "linkedin_url", "github_url", "portfolio_url"] as const;
@@ -356,10 +360,14 @@ const DETAIL_COLUMNS = ["name", "phone", "about_me", "designation", "domain", "s
  * fills fields that are empty. A phone that already belongs to someone else
  * is left off the new person instead of failing the whole import.
  */
-export async function importRoster(eventId: string, rows: RosterRow[]): Promise<RosterImportResult> {
+export async function importRoster(eventId: string, allRows: RosterRow[]): Promise<RosterImportResult> {
   return transaction(async (client) => {
     await client.query(`select pg_advisory_xact_lock(hashtext('roster-import:' || $1))`, [eventId]);
-    const result: RosterImportResult = { created: 0, attached: 0, alreadyOnRoster: 0, keptExisting: 0, phoneConflicts: 0 };
+    const result: RosterImportResult = { created: 0, attached: 0, alreadyOnRoster: 0, keptExisting: 0, phoneConflicts: 0, optedOut: 0 };
+    const { rows: left } = await client.query<{ email_hash: string }>(`select email_hash from event_opt_outs where event_id = $1`, [eventId]);
+    const optedOut = new Set(left.map((row) => row.email_hash));
+    const rows = allRows.filter((row) => !optedOut.size || !optedOut.has(optOutHash(eventId, row.email)));
+    result.optedOut = allRows.length - rows.length;
     if (!rows.length) return result;
 
     const emails = rows.map((row) => row.email);

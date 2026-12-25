@@ -11,6 +11,10 @@ export const BRAND = {
   pageTitle: "Meet the right people at your event",
   description: "Bridge shows you who is worth meeting at your event, why, and how to start the conversation.",
   poweredBy: "Powered by UPAI Labs Foundation",
+  /** Who runs the service, named in the Privacy Policy and Terms. */
+  company: "UPAI Labs Foundation",
+  /** Where people write about their data or for help. Set it before real people use the service. */
+  contactEmail: "",
   /** One of the themes in themes.ts. */
   theme: "emerald" as ThemeName,
   /** Corner sizes in pixels. */

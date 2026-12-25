@@ -16,3 +16,4 @@ export * as audit from "./repositories/audit";
 export * as modelUsage from "./repositories/model-usage";
 export * as outbox from "./repositories/outbox";
 export * as pipelineHealth from "./repositories/pipeline-health";
+export * as safety from "./repositories/safety";

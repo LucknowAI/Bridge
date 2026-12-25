@@ -4,7 +4,7 @@ import { useActionState, useEffect, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { initialFormState, type FormState } from "@/lib/form-state";
 
-type ButtonLook = "secondary";
+type ButtonLook = "secondary" | "danger";
 
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
 

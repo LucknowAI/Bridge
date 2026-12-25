@@ -89,7 +89,7 @@ describeDb("organizer roles and roster import ownership", () => {
       row("shared", { name: "Hijacked Name", phone: "+919000000001", designation: "Attacker" }),
       row("fresh", { phone: PHONE_KEPT }),
     ]);
-    expect(result).toEqual({ created: 1, attached: 2, alreadyOnRoster: 0, keptExisting: 1, phoneConflicts: 1 });
+    expect(result).toEqual({ created: 1, attached: 2, alreadyOnRoster: 0, keptExisting: 1, phoneConflicts: 1, optedOut: 0 });
     const shared = (await attendees.findByEmail(email("shared")))!;
     expect(shared).toMatchObject({ name: "Original Name", phone: PHONE_KEPT, designation: "Engineer" });
     const fresh = (await attendees.findByEmail(email("fresh")))!;

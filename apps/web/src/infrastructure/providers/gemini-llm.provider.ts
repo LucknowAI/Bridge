@@ -6,7 +6,7 @@ import type { ParticipantProfile } from "../../domain/participant/participant.en
 const DEFAULT_MODEL = "gemini-3.8-flash";
 
 export class GeminiLlmProvider implements LlmProvider {
-  readonly promptVersion = "p1";
+  readonly promptVersion = "p2";
 
   get id(): string {
     return `gemini:${process.env.GEMINI_LLM_MODEL || DEFAULT_MODEL}`;
@@ -18,7 +18,6 @@ export class GeminiLlmProvider implements LlmProvider {
     const model = process.env.GEMINI_LLM_MODEL || DEFAULT_MODEL;
     const input = candidates.map(({ participant, score, mutualInterest }) => ({
       id: participant.attendeeId,
-      name: participant.name,
       role: participant.designation,
       domain: participant.domain,
       about: participant.aboutMe,
@@ -28,9 +27,10 @@ export class GeminiLlmProvider implements LlmProvider {
       mutualInterest,
     }));
     const prompt = [
+      // Names, e-mails, phones and links are left out on purpose: see the Privacy Policy.
       "Rank these event networking candidates for the signed-in participant.",
       "Use collaboration potential, complementary experience, and shared intent.",
-      "Return only JSON: an array of {id, reason}. Each reason must be one short sentence.",
+      "Return only JSON: an array of {id, reason}. Each reason must be one short sentence that says \"they\", never a name.",
       `Participant: ${JSON.stringify({ role: viewer.designation, domain: viewer.domain, about: viewer.aboutMe, interests: viewer.interests, intent: viewer.intent })}`,
       `Candidates: ${JSON.stringify(input)}`,
     ].join("\n");

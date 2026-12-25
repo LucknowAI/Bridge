@@ -13,7 +13,7 @@ const STATUS = { open: "Open", closed: "Finished", draft: "Not open yet" } as co
  * One event at a time: someone who is on several picks here, after signing in
  * or by pressing the event's name at the top of any page.
  */
-export default async function MyEventsPage({ searchParams }: { searchParams: Promise<{ go?: string }> }) {
+export default async function MyEventsPage({ searchParams }: { searchParams: Promise<{ go?: string; left?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login?returnTo=%2Fmy-events");
   const { communities, open, others } = await eventChoices(session.attendeeId, getContainer().events);
@@ -22,12 +22,13 @@ export default async function MyEventsPage({ searchParams }: { searchParams: Pro
     ...communities.map((community) => ({ path: communityPath(community.slug), name: community.name, detail: "You run events here" })),
   ];
   // Only a place on this person's own list is followed.
-  const { go } = await searchParams;
+  const { go, left } = await searchParams;
   if (places.some((place) => place.path === go)) redirect(go!);
 
   return <div className="shell">
     <header className="shell-top"><Brand /><span className="shell-event" /><SignOutButton /></header>
     <main>
+      {left && <p role="status" className="notice" style={{ margin: "0 0 20px" }}>You have left the event. Your profile there is deleted.</p>}
       <h1>{places.length ? "Which event are you here for?" : "Your events"}</h1>
       {places.length > 0 && <form method="get">
         <fieldset className="big-choices">

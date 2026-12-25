@@ -17,9 +17,11 @@ const STOPWORDS = new Set([
   "want", "who", "with", "working", "works", "someone's", "interested", "like", "find", "need", "about",
 ]);
 
+const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
 /** Meaningful lowercase words from a query, used for lexical retrieval and relevance. */
 export function queryTerms(query: string): string[] {
-  const words = query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const words = wordsOf(query);
   return [...new Set(words.filter((word) => word.length > 1 && !STOPWORDS.has(word)))].slice(0, MAX_TERMS);
 }
 
@@ -35,13 +37,18 @@ export function wordStem(word: string): string {
 /** Fraction of query terms that start a word of the candidate's profile (0–1). */
 export function lexicalRelevance(terms: string[], profile: ParticipantProfile): number {
   if (!terms.length) return 0;
-  const words = profileText(profile).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const words = wordsOf(`${profile.name}\n${profileText(profile)}`);
   const found = terms.filter((term) => words.some((word) => word.startsWith(wordStem(term))));
   return found.length / terms.length;
 }
 
-/** How well a candidate answers the query: semantic when both vectors exist, otherwise lexical. */
+/**
+ * How well a candidate answers the query. Someone asked for by name is always
+ * a full answer; otherwise by meaning when both vectors exist, else by words.
+ */
 export function queryRelevance(terms: string[], queryEmbedding: number[] | null, profile: ParticipantProfile, queryModel?: string): number {
+  const name = new Set(wordsOf(profile.name));
+  if (terms.length && terms.every((term) => name.has(term))) return 1;
   const comparable = queryModel === undefined || profile.embeddingModel === undefined || profile.embeddingModel === queryModel;
   const semantic = comparable ? cosineSimilarity(queryEmbedding, profile.embedding) : 0;
   return semantic > 0 ? semantic : lexicalRelevance(terms, profile);
@@ -56,4 +63,10 @@ export function searchScore(relevance: number, personal: number): number {
 export function lexicalTsQuery(terms: string[]): string | null {
   const safe = terms.map((term) => term.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
   return safe.length ? safe.map((term) => `${wordStem(term)}:*`).join(" | ") : null;
+}
+
+/** The same, for whole words of a name: “rose” finds Rose, not everyone in Roseville. */
+export function nameTsQuery(terms: string[]): string | null {
+  const safe = terms.map((term) => term.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
+  return safe.length ? safe.join(" | ") : null;
 }

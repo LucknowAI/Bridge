@@ -21,7 +21,7 @@ const when = (value: Date | null) => value ? value.toLocaleString("en-IN", { dat
 export default async function RosterPage({ params, searchParams }: {
   params: Promise<{ orgSlug: string; eventSlug: string }>;
   searchParams: Promise<{
-    q?: string; show?: string; imported?: string; skipped?: string; unconfirmed?: string; already?: string; kept?: string; phones?: string;
+    q?: string; show?: string; imported?: string; skipped?: string; unconfirmed?: string; already?: string; kept?: string; phones?: string; left?: string;
     invited?: string; failed?: string; access?: string;
   }>;
 }) {
@@ -50,6 +50,7 @@ export default async function RosterPage({ params, searchParams }: {
       {Number(query.unconfirmed) > 0 && ` Left out ${query.unconfirmed} who are not confirmed (waiting or cancelled).`}
       {Number(query.skipped) > 0 && ` Skipped ${query.skipped} row(s) with a missing, invalid or repeated e-mail.`}
       {Number(query.kept) > 0 && ` Kept the existing name, phone or details of ${query.kept} people already registered (they can update their own profile).`}
+      {Number(query.left) > 0 && ` Left out ${query.left} who left this event and had their details deleted.`}
       {Number(query.phones) > 0 && ` ${query.phones} people were added without their phone, because someone else has the same number.`}
     </p>}
     {query.invited && <p role="status" className={Number(query.failed) > 0 ? "form-alert" : "notice"}>

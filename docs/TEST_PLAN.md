@@ -36,6 +36,8 @@ The code works only on this machine, and never for real attendees. Do not test w
 | P9 | E-mail and phone stay hidden until their owner shares them |
 | P10 | Ask where someone is, and answer. Only the person who asked sees it, for 15 minutes |
 | P11 | Hide your profile, and disappear from other people's lists |
+| P11a | Hide someone who asked to meet you, with and without telling the organiser. Neither sees the other again |
+| P11b | Leave an event. The profile is gone; with no other event, so is the account, and the same list does not add you again |
 | P12 | Switch between two events, and sign out |
 
 ## Bridge Builder
@@ -47,6 +49,7 @@ The code works only on this machine, and never for real attendees. Do not test w
 | B3 | Choose what people can come for, and the places |
 | B4 | Find one person in a long list |
 | B5 | Remove someone, see them lose access, and let them back in |
+| B5a | Read a report, remove the person or mark it handled |
 | B6 | Invitations cannot be sent by accident |
 | B7 | Results match what happened |
 | B8 | Finish the event: people keep their connections, nothing new starts. Open it again |

@@ -54,6 +54,7 @@ Build like a senior engineer.
 - **Branches**: work on `feature/<name>` or `fix/<name>` cut from `develop`. Pull requests target `develop`, which is the UAT/SIT branch. `main` is production (a push to it deploys) and changes only through a release pull request from `develop`.
 - **Migrations**: add a new file in `packages/db/migrations`; never edit a released one, and new ones only add. CI enforces this with `tools/check-migrations.ts`.
 - **Attendee data is personal data**: never commit, log or paste roster files (`*.csv`, `*.xlsx`) or their contents. Use the demo seed for tests.
+- **Privacy Policy**: when a change stores, shows or sends something new about people, update `apps/web/app/privacy/page.tsx` in the same pull request. Names, e-mails, phones and links never go to the AI service.
 - **Secrets** stay in `.env`, which is not committed. `.env.example` lists the names.
 - Every route handler and server action checks event membership and role before it reads or writes.
 - Run typecheck, lint and tests before opening a pull request.

@@ -1,5 +1,5 @@
-import { matchingJobs, query, transaction } from "@match-maker/db";
-import { lexicalTsQuery } from "../../domain/matching/search-query";
+import { matchingJobs, query, safety, transaction } from "@match-maker/db";
+import { lexicalTsQuery, nameTsQuery } from "../../domain/matching/search-query";
 import type { ParticipantRepository } from "../../application/ports/participant-repository";
 import { Intent } from "../../domain/participant/intent";
 import type { ParticipantProfile, ParticipantProfileInput } from "../../domain/participant/participant.entity";
@@ -120,16 +120,17 @@ export class PostgresParticipantRepository implements ParticipantRepository {
     const tsQuery = vector ? null : lexicalTsQuery(input.terms ?? []);
     const { rows } = await query<ProfileRow>(
       `select ${PROFILE_COLUMNS} ${PROFILE_FROM}
-        where p.event_id = $1 and ($2::uuid is null or a.id <> $2::uuid) and ${ELIGIBLE_CANDIDATE}
+        where p.event_id = $1 and ($2::uuid is null or a.id <> $2::uuid and ${safety.notHidden("p.event_id", "$2::uuid", "a.id")}) and ${ELIGIBLE_CANDIDATE}
           and ($5::text is null or ${SEARCH_DOCUMENT} @@ to_tsquery('simple', $5))
           and ($7::text[] is null or p.intent = any($7::text[]))
-        order by case when $3::vector is not null and p.embedding is not null and p.embedding_model is not distinct from $6 then 0 else 1 end,
+        order by case when $8::text is not null and to_tsvector('simple', a.name) @@ to_tsquery('simple', $8) then 0 else 1 end,
+                 case when $3::vector is not null and p.embedding is not null and p.embedding_model is not distinct from $6 then 0 else 1 end,
                  case when p.embedding_model is not distinct from $6 then p.embedding <=> $3::vector end nulls last,
                  case when $5::text is null then 0 else ts_rank(${SEARCH_DOCUMENT}, to_tsquery('simple', $5)) end desc,
                  a.name asc
         limit $4`,
       [input.eventId, input.excludeAttendeeId, vector, Math.max(1, Math.min(100, input.limit ?? 50)),
-        tsQuery, input.embeddingModel ?? null, input.welcomedIntents ?? null]
+        tsQuery, input.embeddingModel ?? null, input.welcomedIntents ?? null, nameTsQuery(input.terms ?? [])]
     );
     return rows.map(mapProfile);
   }
@@ -139,13 +140,13 @@ export class PostgresParticipantRepository implements ParticipantRepository {
     return Number(rows[0]?.corpus_revision ?? 0);
   }
 
-  async findCandidatesByIds(eventId: string, ids: string[]): Promise<ParticipantProfile[]> {
+  async findCandidatesByIds(eventId: string, ids: string[], viewerId: string): Promise<ParticipantProfile[]> {
     if (!ids.length) return [];
     const { rows } = await query<ProfileRow>(
       `select ${PROFILE_COLUMNS} ${PROFILE_FROM}
-        where p.event_id = $1 and a.id = any($2::uuid[]) and ${ELIGIBLE_CANDIDATE}
+        where p.event_id = $1 and a.id = any($2::uuid[]) and a.id <> $3 and ${safety.notHidden("p.event_id", "$3::uuid", "a.id")} and ${ELIGIBLE_CANDIDATE}
         order by array_position($2::uuid[], a.id)`,
-      [eventId, ids]
+      [eventId, ids, viewerId]
     );
     return rows.map(mapProfile);
   }

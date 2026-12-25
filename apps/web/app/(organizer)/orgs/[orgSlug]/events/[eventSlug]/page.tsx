@@ -19,7 +19,7 @@ const STATUS = {
 export default async function EventOverviewPage({ params }: { params: Promise<{ orgSlug: string; eventSlug: string }> }) {
   const { orgSlug, eventSlug } = await params;
   const { event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug);
-  const counts = await container.events.analytics(event.id);
+  const [counts, reports] = await Promise.all([container.events.analytics(event.id), can("manageAccess") ? container.safety.openReports(event.id) : 0]);
   const base = `/orgs/${orgSlug}/events/${eventSlug}`;
   const setStatus = (status: "open" | "closed") => setEventStatusAction.bind(null, orgSlug, eventSlug, status);
 
@@ -33,7 +33,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
       ? <Setup event={event} people={counts.roster} base={base} open={can("configure") ? <ActionForm action={setStatus("open")} label="Open the event" pendingLabel="Opening…" /> : null} />
       : <>
         <Stats items={[["On the list", counts.roster], ["Signed in", counts.claimed], ["Profiles ready", counts.profiles], ["Agreed to meet", counts.acceptedIntros]]} />
-        {event.status === "open" && <ToDo counts={counts} base={base} />}
+        <ToDo counts={event.status === "open" ? counts : { notInvited: 0, inviteFailed: 0 }} reports={reports} base={base} />
       </>}
 
     {event.status === "open" && <section className="panel">
@@ -75,8 +75,9 @@ function Step({ title, text, done = false, children }: { title: string; text: st
 }
 
 /** What still needs the organiser, most useful first; nothing when all is well. */
-function ToDo({ counts, base }: { counts: { notInvited: number; inviteFailed: number }; base: string }) {
+function ToDo({ counts, reports, base }: { counts: { notInvited: number; inviteFailed: number }; reports: number; base: string }) {
   const items = [
+    reports > 0 && { title: `${reports} ${reports === 1 ? "report" : "reports"} to read`, text: "Someone needs your help.", href: `${base}/reports`, action: "Read" },
     counts.notInvited > 0 && { title: `${counts.notInvited} ${counts.notInvited === 1 ? "person is" : "people are"} not invited yet`, text: "They cannot know about the event.", href: `${base}/roster#invite`, action: "Invite them" },
     counts.inviteFailed > 0 && { title: `${counts.inviteFailed} ${counts.inviteFailed === 1 ? "invitation" : "invitations"} failed`, text: "The address was refused.", href: `${base}/roster?show=failed`, action: "See who" },
   ].filter((item) => item !== false);

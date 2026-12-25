@@ -12,7 +12,7 @@ type Connection = Awaited<ReturnType<typeof getParticipantConnections>>[number];
 
 export default async function ConnectionsPage({ params, searchParams }: {
   params: Promise<{ eventSlug: string }>;
-  searchParams: Promise<{ requested?: string; asked?: string; replied?: string; declined?: string; shared?: string }>;
+  searchParams: Promise<{ requested?: string; asked?: string; replied?: string; declined?: string; shared?: string; hidden?: string }>;
 }) {
   const { eventSlug } = await params;
   const notice = await searchParams;
@@ -33,13 +33,15 @@ export default async function ConnectionsPage({ params, searchParams }: {
     {notice.declined && <p role="status" className="notice">Done. They have been told you would rather not share right now.</p>}
     {notice.shared && <p role="status" className="notice">Shared. They can now see your {notice.shared === "phone" ? "phone number" : "e-mail"}.</p>}
 
+    {notice.hidden && <p role="status" className="notice">Done. You will not see each other again.{notice.hidden === "reported" && " The organiser has been told."}</p>}
+
     {!connections.length && <div className="empty-state">
       <h2>Nobody here yet</h2>
       <p>When you ask to meet someone, or they ask to meet you, they appear here.</p>
       <Link className="btn" href={`/e/${eventSlug}/matches`}>See people to meet</Link>
     </div>}
 
-    <Group title="Want to meet you" items={waiting}>{(item) => <Person key={item.id} item={item}>
+    <Group title="Want to meet you" items={waiting}>{(item) => <Person key={item.id} item={item} eventSlug={eventSlug} canHide>
       <div className="card-foot">
         <ProfileLinks {...item.participant} />
         <div className="button-row">
@@ -49,16 +51,16 @@ export default async function ConnectionsPage({ params, searchParams }: {
       </div>
     </Person>}</Group>
 
-    <Group title="Connected" items={connected}>{(item) => <Person key={item.id} item={item}>
+    <Group title="Connected" items={connected}>{(item) => <Person key={item.id} item={item} eventSlug={eventSlug} canHide>
       <ContactDetails item={item} eventSlug={eventSlug} />
       {zones.length > 0 && <Whereabouts item={item} eventSlug={eventSlug} zones={zones} />}
     </Person>}</Group>
 
-    <Group title="Waiting for a reply" items={asked}>{(item) => <Person key={item.id} item={item}>
+    <Group title="Waiting for a reply" items={asked}>{(item) => <Person key={item.id} item={item} eventSlug={eventSlug}>
       <div className="card-foot"><ProfileLinks {...item.participant} /><span className="state">You asked. Waiting for their reply</span></div>
     </Person>}</Group>
 
-    <Group title="Not this time" items={closedRequests}>{(item) => <Person key={item.id} item={item} />}</Group>
+    <Group title="Not this time" items={closedRequests}>{(item) => <Person key={item.id} item={item} eventSlug={eventSlug} />}</Group>
   </AttendeeShell>;
 }
 
@@ -67,11 +69,12 @@ function Group({ title, items, children }: { title: string; items: Connection[];
   return <section><h2 className="section-title">{title}</h2><div className="card-list" style={{ marginTop: 12 }}>{items.map(children)}</div></section>;
 }
 
-function Person({ item, children }: { item: Connection; children?: ReactNode }) {
+function Person({ item, eventSlug, canHide = false, children }: { item: Connection; eventSlug: string; canHide?: boolean; children?: ReactNode }) {
   return <article id={`intro-${item.id}`} className="card">
     <PersonHeading {...item.participant} />
     {item.message && <p className="card-about">“{item.message}”</p>}
     {children}
+    {canHide && <p className="quiet-link"><Link href={`/e/${eventSlug}/hide/${item.participant.id}`}>Hide or report<span className="visually-hidden"> {item.participant.name}</span></Link></p>}
   </article>;
 }
 

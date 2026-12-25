@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { initialFormState } from "@/lib/form-state";
 import { intentLabel } from "@/src/domain/participant/intent";
@@ -44,5 +45,6 @@ export default function QuestionsForm({ action, intents, known }: {
     {known.aboutMe && <input type="hidden" name="aboutMe" value={known.aboutMe} />}
     <div className="form-actions"><SubmitButton pendingLabel="Finding your people…">See who to meet</SubmitButton></div>
     <p className="field-hint">Filled in from your registration where we could. You can change it all later.</p>
+    <p className="field-hint">By going on you accept the <Link href="/terms" target="_blank">Terms</Link> and the <Link href="/privacy" target="_blank">Privacy Policy</Link>.</p>
   </form>;
 }

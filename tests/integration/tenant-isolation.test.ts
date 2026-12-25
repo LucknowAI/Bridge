@@ -75,7 +75,7 @@ describeDb("event isolation", () => {
       eventId: event.b, attendeeId: ids.cy, designation: "Engineer", domain: "AI", aboutMe: null, mostImpressiveBuild: "profile tools", intent: Intent.NETWORKING, interests: ["AI"],
     });
     expect((await participants.findProfile(event.b, ids.cy))!.aboutMe).toBeNull();
-    expect((await participants.findCandidatesByIds(event.b, [ids.cy]))[0].aboutMe).toBeNull();
+    expect((await participants.findCandidatesByIds(event.b, [ids.cy], ids.sam))[0].aboutMe).toBeNull();
   });
 
   it("retrieves candidates and stored matches from one event only", async () => {

@@ -32,6 +32,8 @@ const ACTIVITY_LABELS: Record<string, string> = {
   "event.updated": "Settings changed",
   "event.opened": "Event opened",
   "event.finished": "Event finished",
+  "report.handled": "Report handled",
+  "attendee.left": "Someone left and deleted their profile",
   "profile_form.updated": "Questions changed",
 };
 
