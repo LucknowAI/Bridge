@@ -23,6 +23,7 @@ export interface LocationRequestView {
   zone: string | null;
   createdAt: Date;
   zoneExpiresAt: Date | null;
+  answeredAt: Date | null;
 }
 
 /** The state a request is in now: pending requests and shared zones expire. */

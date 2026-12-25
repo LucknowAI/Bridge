@@ -87,6 +87,7 @@ async function main() {
       eventId: event.id, attendeeId: ids[index], designation, domain, intent, aboutMe, mostImpressiveBuild, selfDescription: null,
       yearsOfExperience: (index * 3) % 14, interests: interests.split(", "), visible: true,
       linkedinUrl: `https://www.linkedin.com/in/${handleOf(name)}`, githubUrl: index % 3 ? null : `https://github.com/${handleOf(name)}`,
+      portfolioUrl: index % 4 === 1 ? `https://${handleOf(name)}.example.com/` : null,
       shareEmail: index % 2 === 0, sharePhone: index % 4 === 0,
     });
   }
@@ -97,7 +98,7 @@ async function main() {
       `select event_id from event_participants where attendee_id = $1 and event_id <> $2 and profile_updated_at is not null order by profile_updated_at desc limit 1`,
       [attendeeId, event.id]);
     const profile = earlier && await participants.findProfile(earlier.event_id, attendeeId);
-    if (profile) await participants.saveProfile({ ...profile, eventId: event.id, formVersion: 0 });
+    if (profile) await participants.saveProfile({ ...profile, eventId: event.id });
   }
 
   const intros = new PostgresIntroRepository();

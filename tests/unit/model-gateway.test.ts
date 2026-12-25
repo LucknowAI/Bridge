@@ -14,7 +14,7 @@ const usage = (): ModelUsageLog & { entries: Array<{ outcome: string }> } => {
 const guards = (log = usage()) => ({ breaker: new CircuitBreaker("t"), bulkhead: new Bulkhead("t"), usage: log });
 const viewer: ParticipantProfile = {
   eventId: "e", attendeeId: "v", name: "v", designation: null, domain: null, aboutMe: null, selfDescription: null,
-  yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], venueZone: null, visible: true,
+  yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], visible: true,
 };
 
 beforeEach(() => {

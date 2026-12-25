@@ -20,7 +20,7 @@ flowchart LR
 
     A1["1 · Create event"]:::organizer
     A2["2 · Import roster (Excel)"]:::organizer
-    A3["3 · Configure form · intents · zones"]:::organizer
+    A3["3 · Choose goals · places"]:::organizer
     A4["4 · Open registration + compute matches"]:::organizer
     A5["5 · Claim login (same email / phone)"]:::participant
     A6["6 · Build profile + set intent"]:::participant
@@ -52,7 +52,7 @@ flowchart LR
 ### Organizer setup
 1. **Create event** — organizer initializes a new event.
 2. **Import roster (Excel)** — bulk-import participant list.
-3. **Configure form · intents · zones** — define the profile form fields, intent options, and physical/venue zones.
+3. **Choose goals and places**: what people can come for, and the places inside the venue. Everyone answers the same five questions.
 4. **Open registration + compute matches** — event goes live; system becomes available to participants.
 
 ### Participant onboarding

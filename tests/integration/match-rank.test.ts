@@ -51,7 +51,7 @@ describeDb("persisted match order", () => {
     participant: {
       eventId, attendeeId: ids[key], name: key, designation: null, domain: null, aboutMe: null,
       selfDescription: null, yearsOfExperience: null, mostImpressiveBuild: null,
-      intent: Intent.NETWORKING, interests: [], venueZone: null, visible: true,
+      intent: Intent.NETWORKING, interests: [], visible: true,
     },
     score,
     scoreBreakdown: { domain: score / 100 },

@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { EventSetupForm } from "@/components/organizer/EventForms";
 import OrganizerShell, { Stats } from "@/components/organizer/OrganizerShell";
-import ProfileFormSettings from "@/components/organizer/ProfileFormSettings";
-import { readProfileForm } from "@/src/domain/participant/profile-form";
 import { requireOrganizerEvent } from "@/src/lib/auth";
-import { updateEventAction, updateProfileFormAction } from "../../../../../actions/organizer.actions";
+import { updateEventAction } from "../../../../../actions/organizer.actions";
 
 export default async function EventDashboardPage({ params, searchParams }: {
   params: Promise<{ orgSlug: string; eventSlug: string }>;
-  searchParams: Promise<{ saved?: string; form?: string }>;
+  searchParams: Promise<{ saved?: string }>;
 }) {
   const { orgSlug, eventSlug } = await params;
   const notice = await searchParams;
@@ -33,12 +31,6 @@ export default async function EventDashboardPage({ params, searchParams }: {
         name: event.name, description: event.description ?? null, status: event.status, intents: event.intents, zones: event.zones,
       }} /> : <p>Only event owners and admins can change these.</p>}
     </section>
-    {can("configure") && <section className="panel">
-      <h2>Questions attendees answer</h2>
-      <p className="lede">Turn off what you do not need. Shorter forms get finished more often.</p>
-      {notice.form && <p role="status" className="notice">Questions saved. People missing a newly required answer are asked next time they open their profile.</p>}
-      <ProfileFormSettings action={updateProfileFormAction.bind(null, orgSlug, eventSlug)} form={readProfileForm(event.form_config)} />
-    </section>}
   </OrganizerShell>;
 }
 

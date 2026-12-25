@@ -3,29 +3,28 @@
 import { useState } from "react";
 import PersonCard from "@/components/participant/PersonCard";
 import type { PersonCardData } from "@/src/application/person-card";
-import { intentLabel } from "@/src/domain/participant/intent";
+import { SEARCH_EXAMPLES } from "@/src/domain/participant/profile-questions";
 import { LIMITS } from "@/src/domain/shared/validation";
 import { searchEventParticipants } from "../../../../actions/match.actions";
 import { requestParticipantIntro } from "../../../../actions/intro.actions";
 
-export default function SearchForm({ eventSlug, intents, domains }: { eventSlug: string; intents: string[]; domains: string[] }) {
+export default function SearchForm({ eventSlug }: { eventSlug: string }) {
   const [query, setQuery] = useState("");
-  const [intent, setIntent] = useState("");
-  const [domain, setDomain] = useState("");
   const [results, setResults] = useState<PersonCardData[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState("");
 
-  async function search(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function search(text: string) {
+    if (busy) return;
+    setQuery(text);
     setBusy(true);
     setError("");
     try {
-      const response = await searchEventParticipants(eventSlug, query, { intent: intent || null, domain: domain || null });
+      const response = await searchEventParticipants(eventSlug, text);
       setResults(response.results);
       setError(response.error ?? "");
-      setSearched(response.error ? "" : query.trim());
+      setSearched(response.error ? "" : text.trim());
     } catch {
       setError("Search did not work. Check your connection and try again.");
     } finally {
@@ -34,7 +33,7 @@ export default function SearchForm({ eventSlug, intents, domains }: { eventSlug:
   }
 
   return <section>
-    <form onSubmit={search} role="search" className="search-form">
+    <form onSubmit={(event) => { event.preventDefault(); search(query); }} role="search" className="search-form">
       <div className="search-row">
         <div className="field">
           <label htmlFor="search-query" className="visually-hidden">Describe who you are looking for</label>
@@ -43,28 +42,18 @@ export default function SearchForm({ eventSlug, intents, domains }: { eventSlug:
         </div>
         <button className="btn" disabled={busy} aria-busy={busy}>{busy ? "Searching…" : "Search"}</button>
       </div>
-      <div className="search-row">
-        <div className="field">
-          <label htmlFor="search-intent">They are here for</label>
-          <select id="search-intent" value={intent} onChange={(event) => setIntent(event.target.value)}>
-            <option value="">Anything</option>
-            {intents.map((value) => <option key={value} value={value}>{intentLabel(value)}</option>)}
-          </select>
-        </div>
-        {domains.length > 0 && <div className="field">
-          <label htmlFor="search-domain">They work in</label>
-          <select id="search-domain" value={domain} onChange={(event) => setDomain(event.target.value)}>
-            <option value="">Any field</option>
-            {domains.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-        </div>}
+      <div className="examples">
+        <span>Try</span>
+        {SEARCH_EXAMPLES.map((example) => <button key={example} type="button" className="choice" disabled={busy} onClick={() => search(example)}>{example}</button>)}
       </div>
     </form>
     {error && <p role="alert" className="form-alert">{error}</p>}
-    <p role="status" className="visually-hidden">{busy ? "Searching" : searched ? `${results.length} results for ${searched}` : ""}</p>
+    <p role="status" className={searched && !busy && results.length ? "result-count" : "visually-hidden"}>
+      {busy ? "Searching" : searched ? <><strong>{results.length} {results.length === 1 ? "person" : "people"}</strong> for “{searched}”</> : ""}
+    </p>
     {!busy && searched && !results.length && !error && <div className="empty-state">
       <h2>Nobody fits “{searched}” yet</h2>
-      <p>Try fewer words, or a skill instead of a job title. More people appear as they save their profiles.</p>
+      <p>Try fewer words, or a skill instead of a job title. More people appear as they join.</p>
     </div>}
     <div className="card-list">
       {results.map((person) => <PersonCard key={person.id} person={person} eventSlug={eventSlug} ask={requestParticipantIntro.bind(null, eventSlug)} />)}

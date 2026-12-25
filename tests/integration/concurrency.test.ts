@@ -41,7 +41,7 @@ describeDb("concurrent actions", () => {
     for (const key of KEYS) {
       await participants.saveProfile({
         eventId, attendeeId: ids[key], designation: "Engineer", domain: "AI", aboutMe: "Builds things", selfDescription: null,
-        yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], venueZone: null,
+        yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [],
       });
     }
   });

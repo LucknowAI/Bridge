@@ -1,5 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
-import { ValidationError } from "../src/domain/shared/validation";
+import { ValidationError, ValidationErrors } from "../src/domain/shared/validation";
 
 /**
  * What a form action hands back to its form. `values` are the submitted text
@@ -24,6 +24,10 @@ export async function runFormAction(formData: FormData, body: () => Promise<void
   } catch (error) {
     unstable_rethrow(error);
     const values = textValues(formData);
+    if (error instanceof ValidationErrors) {
+      const fieldErrors = Object.fromEntries(error.errors.map((item) => [item.field ?? "", item.message]));
+      return { error: `Check the ${error.errors.length} highlighted fields and try again.`, fieldErrors, values };
+    }
     if (error instanceof ValidationError) {
       return {
         error: error.field ? "Check the highlighted field and try again." : error.message,

@@ -67,7 +67,7 @@ describeDb("matching pipeline end to end", () => {
 
   const save = (key: Key, aboutMe = PEOPLE[key]) => participants.saveProfile({
     eventId, attendeeId: ids[key], designation: "Engineer", domain: "Software", aboutMe, selfDescription: null,
-    yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], venueZone: null,
+    yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [],
   });
   const drain = async () => {
     for (let i = 0; i < 200; i++) {

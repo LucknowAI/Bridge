@@ -81,8 +81,8 @@ describeDb("shared search retrieval", () => {
     const matches = { save: vi.fn(), listForParticipant: vi.fn() };
     return { pipeline: new MatchingPipeline(participants, matches, embeddings, null, cache), retrievals };
   }
-  const search = (pipeline: MatchingPipeline, viewer: string, text: string, domain: string | null = null) =>
-    pipeline.run({ eventId, participantId: ids[viewer], mode: "search", query: text, filters: { intent: null, domain } })
+  const search = (pipeline: MatchingPipeline, viewer: string, text: string) =>
+    pipeline.run({ eventId, participantId: ids[viewer], mode: "search", query: text })
       .then((ranked) => ranked.map((match) => match.participant.name));
 
   it("coalesces concurrent identical searches across replicas, but ranks personally", async () => {
@@ -94,14 +94,12 @@ describeDb("shared search retrieval", () => {
     expect(forBen[0]).toBe("Shared dee");
   });
 
-  it("retrieves again after the corpus changes or with a different filter", async () => {
+  it("retrieves again after the corpus changes", async () => {
     const { pipeline, retrievals } = replica();
     await search(pipeline, "ana", "builds products");
     expect(retrievals).not.toHaveBeenCalled();
     await query(`update event_participants set interests = '{search,agents}' where event_id = $1 and attendee_id = $2`, [eventId, ids.cy]);
     await search(pipeline, "ana", "builds products");
     expect(retrievals).toHaveBeenCalledTimes(1);
-    await search(pipeline, "ana", "builds products", "AI");
-    expect(retrievals).toHaveBeenCalledTimes(2);
   });
 });

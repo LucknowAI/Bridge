@@ -4,6 +4,7 @@ import { FALLBACK_REASON } from "../domain/matching/stages/llm-rerank.stage";
 import { intentLabel } from "../domain/participant/intent";
 import type { MatchCandidate } from "../domain/matching/match-strategy";
 import type { ParticipantProfile } from "../domain/participant/participant.entity";
+import { linksOf, type ProfileLinks } from "../domain/participant/profile-links";
 
 /** What one attendee sees about another before they are connected. Never e-mail or phone. */
 export interface PersonCardData {
@@ -13,8 +14,7 @@ export interface PersonCardData {
   domain: string | null;
   aboutMe: string | null;
   mostImpressiveBuild: string | null;
-  linkedinUrl: string | null;
-  githubUrl: string | null;
+  links: ProfileLinks;
   /** What they came for, in words. */
   seeking: string;
   reason: string | null;
@@ -35,8 +35,7 @@ export function toPersonCard(viewer: ParticipantProfile, match: MatchCandidate, 
     domain: other.domain,
     aboutMe: other.aboutMe,
     mostImpressiveBuild: other.mostImpressiveBuild,
-    linkedinUrl: other.linkedinUrl ?? null,
-    githubUrl: other.githubUrl ?? null,
+    links: linksOf(other),
     seeking: intentLabel(other.intent),
     // The stock sentence says nothing the card does not already show.
     reason: match.reason === FALLBACK_REASON ? null : match.reason,

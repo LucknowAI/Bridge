@@ -79,7 +79,7 @@ describeDb("audit records and retention", () => {
     await explain(ids.max, ids.lou);
     await participants.saveProfile({
       eventId, attendeeId: ids.lou, designation: "Engineer", domain: "AI", aboutMe: "x", selfDescription: null,
-      yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], venueZone: null, visible: false,
+      yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], visible: false,
     });
     expect(await explanationsAbout(ids.lou)).toBe(0);
   });

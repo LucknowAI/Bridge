@@ -9,7 +9,7 @@ import type { LlmProvider } from "../../application/ports/llm-provider";
 import type { MatchRepository } from "../../application/ports/match-repository";
 import type { ParticipantRepository } from "../../application/ports/participant-repository";
 import { profileText, type ParticipantProfile } from "../participant/participant.entity";
-import { NO_FILTERS, queryRelevance, queryTerms, searchScore, type SearchFilters } from "./search-query";
+import { queryRelevance, queryTerms, searchScore } from "./search-query";
 import { ComplementarityScorer } from "./scorers/complementarity.scorer";
 import { DomainScorer } from "./scorers/domain.scorer";
 import { IntentScorer } from "./scorers/intent.scorer";
@@ -29,7 +29,6 @@ export interface MatchingInput {
   participantId: string;
   mode: "profile" | "search";
   query?: string;
-  filters?: SearchFilters;
   limit?: number;
   /** Profile runs from a background job: save only if the profile is still at this revision. */
   expectedRevision?: number;
@@ -151,7 +150,6 @@ export class MatchingPipeline {
       embedding: queryEmbedding,
       query,
       terms,
-      filters: input.filters ?? NO_FILTERS,
       embeddingSpace: this.embeddings.id,
       // Someone who searches has said who they want; what each came for only affects the order.
       welcomedIntents: null,

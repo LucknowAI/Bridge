@@ -1,5 +1,5 @@
 /**
- * Query-sensitive retrieval without embeddings, and search filters, against a
+ * Query-sensitive retrieval without embeddings, against a
  * real Postgres. Uses its own organization, event and attendees.
  * Skipped when DATABASE_URL is unset.
  */
@@ -7,7 +7,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { attendees, closePool, events, query } from "@match-maker/db";
 import { migrate } from "../../packages/db/src/migrate";
 import { PostgresParticipantRepository } from "../../apps/web/src/infrastructure/postgres/participant.repo";
-import { Intent } from "../../apps/web/src/domain/participant/intent";
 
 const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
 const RUN = Date.now().toString(36);
@@ -59,13 +58,14 @@ describeDb("search retrieval", () => {
     expect(await names({ eventId, excludeAttendeeId: null, terms: ["quantum"] })).toEqual([]);
   });
 
-  it("matches word prefixes", async () => {
-    expect(await names({ eventId, excludeAttendeeId: null, terms: ["design"] })).toEqual(["Ana Rao"]);
+  it("finds people by what they came for", async () => {
+    expect(await names({ eventId, excludeAttendeeId: null, terms: ["hiring"] })).toEqual(["Cy Das"]);
+    await query(`update event_participants set intent = 'LOOKING_FOR_WORK' where event_id = $1 and attendee_id = $2`, [eventId, ids.designer]);
+    expect(await names({ eventId, excludeAttendeeId: null, terms: ["work"] })).toEqual(["Ana Rao"]);
   });
 
-  it("applies intent and domain filters, ignoring domain case", async () => {
-    expect(await names({ eventId, excludeAttendeeId: null, terms: ["search"], filters: { intent: Intent.HIRING, domain: null } })).toEqual(["Cy Das"]);
-    expect((await names({ eventId, excludeAttendeeId: null, filters: { intent: null, domain: "AI" } })).sort()).toEqual(["Ben Iyer", "Cy Das"]);
+  it("matches word prefixes", async () => {
+    expect(await names({ eventId, excludeAttendeeId: null, terms: ["design"] })).toEqual(["Ana Rao"]);
   });
 
   it("ranks by vector only among candidates embedded by the query's model", async () => {
@@ -78,9 +78,5 @@ describeDb("search retrieval", () => {
     const ranked = await names({ eventId, excludeAttendeeId: null, embedding: unit(0), embeddingModel: "query-model" });
     expect(ranked[0]).toBe("Ben Iyer");
     expect(ranked).toContain("Ana Rao");
-  });
-
-  it("lists each domain present once", async () => {
-    expect(await repo.listDomains(eventId)).toEqual(["AI", "Design"]);
   });
 });

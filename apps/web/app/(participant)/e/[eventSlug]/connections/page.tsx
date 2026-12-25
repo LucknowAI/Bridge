@@ -3,15 +3,16 @@ import type { ReactNode } from "react";
 import AttendeeShell from "@/components/participant/AttendeeShell";
 import { PersonHeading, ProfileLinks } from "@/components/participant/PersonCard";
 import { ActionForm } from "@/components/ui/form";
+import { LOCATION_RULES } from "@/src/domain/connection/location.rules";
 import { eventAllows } from "@/src/domain/shared/event-lifecycle";
 import { requireParticipantEvent } from "@/src/lib/auth";
-import { answerLocationAction, getParticipantConnections, requestLocationAction, respondToParticipantIntro, shareContactAction, shareVenueZoneAction } from "../../../../actions/intro.actions";
+import { answerLocationAction, getParticipantConnections, requestLocationAction, respondToParticipantIntro, shareContactAction } from "../../../../actions/intro.actions";
 
 type Connection = Awaited<ReturnType<typeof getParticipantConnections>>[number];
 
 export default async function ConnectionsPage({ params, searchParams }: {
   params: Promise<{ eventSlug: string }>;
-  searchParams: Promise<{ requested?: string; location?: string; asked?: string; replied?: string; declined?: string; shared?: string }>;
+  searchParams: Promise<{ requested?: string; asked?: string; replied?: string; declined?: string; shared?: string }>;
 }) {
   const { eventSlug } = await params;
   const notice = await searchParams;
@@ -27,7 +28,6 @@ export default async function ConnectionsPage({ params, searchParams }: {
     <h1>Connections</h1>
     <p className="lede">People you are meeting, and people who want to meet you.</p>
     {notice.requested && <p role="status" className="notice">Asked. They get an e-mail, and you will see them here when they accept.</p>}
-    {notice.location && <p role="status" className="notice">All your connections can see where you are for 15 minutes.</p>}
     {notice.asked && <p role="status" className="notice">Asked. They decide whether to share where they are.</p>}
     {notice.replied && <p role="status" className="notice">They can see where you are for 15 minutes.</p>}
     {notice.declined && <p role="status" className="notice">Done. They have been told you would rather not share right now.</p>}
@@ -98,31 +98,30 @@ function SharedByMe({ mine }: { mine: Record<"email" | "phone", boolean> }) {
   return shared ? <p className="card-role" style={{ marginTop: 10 }}>They can see your {shared}.</p> : null;
 }
 
+/** On the day: one asks, the other chooses whether to say which place they are at. */
 function Whereabouts({ item, eventSlug, zones }: { item: Connection; eventSlug: string; zones: string[] }) {
   const { name } = item.participant;
   const asked = item.locationAsked;
   return <div className="card-section">
-    <h3>Find each other</h3>
-    {item.contact?.venueZone && <p>At the venue: {item.contact.venueZone}</p>}
-    {asked?.status === "answered" && <p>Replied: at {asked.zone}</p>}
-    {asked?.status === "pending" && <p className="card-role">Asked where they are. Waiting for a reply.</p>}
-    {asked?.status === "declined" && <p className="card-role">They would rather not share where they are right now.</p>}
-    {item.locationIncoming && <div className="opener" style={{ marginTop: 10 }}>
-      <strong>{name} is asking where you are.</strong> Only they will see your answer, for 15 minutes.
-      <div className="button-row" style={{ marginTop: 10 }}>
+    {item.locationIncoming && <div className="question-box">
+      <p><strong>{name} is asking where you are.</strong> Only they will see your answer, for {LOCATION_RULES.replyVisibleMinutes} minutes.</p>
+      <div className="button-row">
         <ActionForm action={answerLocationAction.bind(null, eventSlug, item.id, item.locationIncoming.id, true)} label={`Share with ${name}`} pendingLabel="Sharing…">
           <ZoneSelect id={`reply-${item.id}`} zones={zones} />
         </ActionForm>
         <ActionForm action={answerLocationAction.bind(null, eventSlug, item.id, item.locationIncoming.id, false)} label="Not now" pendingLabel="Sending…" look="secondary" />
       </div>
     </div>}
-    <div className="button-row" style={{ marginTop: 10 }}>
-      {asked?.status !== "pending" && <ActionForm action={requestLocationAction.bind(null, eventSlug, item.id)} label="Ask where they are" pendingLabel="Asking…" />}
-      <ActionForm action={shareVenueZoneAction.bind(null, eventSlug, item.id)} label="Tell all my connections" pendingLabel="Sharing…" look="secondary">
-        <ZoneSelect id={`zone-${item.id}`} zones={zones} />
-      </ActionForm>
-    </div>
+    {asked?.status === "answered" && <p>Last seen at <strong>{asked.zone}</strong>, {ago(asked.answeredAt)}</p>}
+    {asked?.status === "pending" && <p className="card-role">You asked where they are. Waiting for a reply.</p>}
+    {asked?.status === "declined" && <p className="card-role">They would rather not say where they are right now.</p>}
+    {asked?.status !== "pending" && <ActionForm action={requestLocationAction.bind(null, eventSlug, item.id)} label="Ask where they are" pendingLabel="Asking…" />}
   </div>;
+}
+
+function ago(time: Date | null): string {
+  const minutes = time ? Math.floor((Date.now() - time.getTime()) / 60_000) : 0;
+  return minutes < 1 ? "just now" : `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
 }
 
 function ZoneSelect({ id, zones }: { id: string; zones: string[] }) {

@@ -1,7 +1,7 @@
 import * as XLSX from "xlsx";
 import { attendees } from "@match-maker/db";
 import type { RosterAttendeeInput } from "../application/ports/event-repository";
-import { LIMITS, ValidationError } from "../domain/shared/validation";
+import { clip, LIMITS, ValidationError } from "../domain/shared/validation";
 import { parseProfileLink, type ProfileLinkKey } from "../domain/participant/profile-links";
 
 const COLUMN_NAMES = {
@@ -16,6 +16,7 @@ const COLUMN_NAMES = {
   most_impressive_build: ["what most impressive thing you have built with ai", "what's the most impressive thing you've built with ai", "most impressive build", "impressive build", "built with ai", "most_impressive_build"],
   linkedin_url: ["linkedin", "linkedin url", "linkedin profile", "linkedin link", "linkedin_url", "social profile links", "social links"],
   github_url: ["github", "github url", "github profile", "github username", "github_url", "github/portfolio url", "social profile links", "social links"],
+  portfolio_url: ["portfolio", "portfolio url", "portfolio link", "website", "personal website", "portfolio_url", "github/portfolio url", "social profile links", "social links"],
   registration_status: ["registration status", "rsvp status", "approval status", "approval_status"],
   coming: ["rsvp", "attending", "are you attending", "coming", "are you coming", "will you attend"],
 } as const;
@@ -35,6 +36,7 @@ const HEADER_SEARCH_ROWS = 20;
 const CONFIRMED = new Set(["confirmed", "approved", "accepted", "registered", "going", "attending", "coming", "yes", "y", "true"]);
 /** In a “coming?” column people also write things like “in person”, so only a clear no counts as one. */
 const NOT_COMING = /^(?:no|n|not|false|maybe|declined|cancell?ed|rejected|waiting|waitlist(?:ed)?|pending)\b/i;
+const SOCIAL_SITE = /(?:^|\/\/|\.)(?:linkedin|github|twitter|x|instagram|facebook)\.com\b/i;
 /** What people type when they have no link. */
 const NO_LINK = new Set(["na", "none", "nil", "null", "no", "yes", "not", "nope", "soon"]);
 
@@ -78,15 +80,16 @@ export function parseRosterWorkbook(bytes: ArrayBuffer): RosterParseResult {
       name: pick(row, COLUMN_NAMES.name),
       email,
       phone,
-      about_me: clip(pick(row, COLUMN_NAMES.about_me), LIMITS.aboutMe),
-      designation: clip(pick(row, COLUMN_NAMES.designation), LIMITS.designation),
-      domain: clip(pick(row, COLUMN_NAMES.domain), LIMITS.domain),
-      self_description: clip(pick(row, COLUMN_NAMES.self_description), LIMITS.selfDescription),
+      about_me: fit(pick(row, COLUMN_NAMES.about_me), LIMITS.aboutMe),
+      designation: fit(pick(row, COLUMN_NAMES.designation), LIMITS.designation),
+      domain: fit(pick(row, COLUMN_NAMES.domain), LIMITS.domain),
+      self_description: fit(pick(row, COLUMN_NAMES.self_description), LIMITS.selfDescription),
       years_of_experience: Number.isInteger(years) && years >= 0 && years <= 80 ? years : null,
-      most_impressive_build: clip(pick(row, COLUMN_NAMES.most_impressive_build), LIMITS.mostImpressiveBuild),
+      most_impressive_build: fit(pick(row, COLUMN_NAMES.most_impressive_build), LIMITS.mostImpressiveBuild),
       // A link that is not a real profile is left out; the row still imports.
       linkedin_url: findLink("linkedinUrl", row, COLUMN_NAMES.linkedin_url),
       github_url: findLink("githubUrl", row, COLUMN_NAMES.github_url),
+      portfolio_url: findLink("portfolioUrl", row, COLUMN_NAMES.portfolio_url),
     });
     seenEmails.add(email);
     if (phone) seenPhones.add(phone);
@@ -128,6 +131,8 @@ function findLink(key: ProfileLinkKey, row: Record<string, unknown>, columns: re
     for (const part of parts) {
       // A bare word is a handle only when it stands alone in the cell and is not "none".
       const isUrl = /[/.]/.test(part);
+      // In a column with all kinds of links, a portfolio is one that is not a profile elsewhere.
+      if (key === "portfolioUrl" && (!isUrl || SOCIAL_SITE.test(part))) continue;
       if (!isUrl && (parts.length > 1 || column.startsWith("social") || NO_LINK.has(part.toLowerCase()))) continue;
       const link = parseProfileLink(key, part);
       if (link) return link;
@@ -136,11 +141,8 @@ function findLink(key: ProfileLinkKey, row: Record<string, unknown>, columns: re
   return null;
 }
 
-/** Shortened at a word to what the profile form accepts, so the person can save it. */
-function clip(value: string | null, max: number): string | null {
-  if (!value || value.length <= max) return value;
-  return `${value.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
-}
+/** Cut to what the profile form accepts, so the person can save it. */
+const fit = (value: string | null, max: number) => value && clip(value, max);
 
 function normalizeHeader(value: string): string {
   return value.toLowerCase().replace(/[‘’]/g, "'").trim().replace(/\s+/g, " ").replace(/\s*[?:*.]+$/, "");

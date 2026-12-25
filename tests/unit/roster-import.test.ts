@@ -63,6 +63,18 @@ describe("parseRosterWorkbook", () => {
     expect(records[1]).toMatchObject({ linkedin_url: null, github_url: null });
   });
 
+  it("tells a portfolio from a GitHub profile when they share a column", () => {
+    const { records } = parseRosterWorkbook(workbook([
+      { Email: "a@example.com", "GitHub/Portfolio URL": "https://asha.dev" },
+      { Email: "b@example.com", "GitHub/Portfolio URL": "github.com/ravi" },
+      { Email: "c@example.com", "GitHub/Portfolio URL": "https://github.com/mina, mina.design" },
+      { Email: "d@example.com", "GitHub/Portfolio URL": "N/A" },
+    ]));
+    expect(records.map((row) => [row.github_url, row.portfolio_url])).toEqual([
+      [null, "https://asha.dev/"], ["https://github.com/ravi", null], ["https://github.com/mina", "https://mina.design/"], [null, null],
+    ]);
+  });
+
   it("reads a Commudle CSV export: title rows, confirmed people only, several links in a cell", () => {
     const csv = [
       "All entries for Demo Event", "", "Exported on Monday,,", "",

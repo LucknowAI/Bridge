@@ -11,7 +11,6 @@ export interface EventRecord {
   status: "draft" | "open" | "closed";
   intents: string[];
   zones: string[];
-  form_config: Record<string, unknown>;
   created_at: Date;
 }
 
@@ -27,6 +26,7 @@ export interface RosterAttendeeInput {
   most_impressive_build: string | null;
   linkedin_url?: string | null;
   github_url?: string | null;
+  portfolio_url?: string | null;
 }
 
 export interface RosterImportResult {
@@ -51,7 +51,7 @@ export interface EventRepository {
   hasOrganizationAccess(organizationSlug: string, attendeeId: string): Promise<boolean>;
   isOrganizer(eventId: string, attendeeId: string): Promise<boolean>;
   create(input: { organizationId: string; organizerId: string; name: string; slug: string; description?: string | null }): Promise<EventRecord>;
-  update(input: { eventId: string; organizerId: string; name?: string; description?: string | null; status?: EventRecord["status"]; intents?: string[]; zones?: string[]; formConfig?: Record<string, unknown> }): Promise<EventRecord | null>;
+  update(input: { eventId: string; organizerId: string; name?: string; description?: string | null; status?: EventRecord["status"]; intents?: string[]; zones?: string[] }): Promise<EventRecord | null>;
   roster(eventId: string): Promise<Array<Record<string, unknown>>>;
   attachRoster(eventId: string, attendeeIds: string[]): Promise<number>;
   participantIds(eventId: string): Promise<string[]>;

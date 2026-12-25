@@ -41,9 +41,9 @@ describe("search metrics", () => {
   const deps = (run: () => Promise<unknown>) => {
     const metrics: Metrics & { record: ReturnType<typeof vi.fn> } = { record: vi.fn() };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return { metrics, pipeline: { run } as any, participants: { listDomains: vi.fn(async () => []) } as any };
+    return { metrics, pipeline: { run } as any };
   };
-  const search = (d: ReturnType<typeof deps>) => searchParticipants({ eventId: "e", participantId: "p", query: "climate", eventIntents: [] }, d);
+  const search = (d: ReturnType<typeof deps>) => searchParticipants({ eventId: "e", participantId: "p", query: "climate" }, d);
   const failures = (d: ReturnType<typeof deps>) => d.metrics.record.mock.calls[0][0].find((metric: { name: string }) => metric.name === "SearchFailures").value;
 
   it("records how long a search took", async () => {

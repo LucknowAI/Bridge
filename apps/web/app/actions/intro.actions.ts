@@ -3,11 +3,11 @@
 import { redirect } from "next/navigation";
 import { requestIntro } from "../../src/application/use-cases/request-intro";
 import { respondToIntro } from "../../src/application/use-cases/respond-to-intro";
-import { shareVenueZone } from "../../src/application/use-cases/share-venue-zone";
 import { shareContact } from "../../src/application/use-cases/share-contact";
 import type { ContactKind } from "../../src/domain/connection/connection.rules";
 import { getContainer } from "../../src/composition/container";
 import { assertEventAllows } from "../../src/domain/shared/event-lifecycle";
+import { linksOf } from "../../src/domain/participant/profile-links";
 import { answerLocation, requestLocation } from "../../src/application/use-cases/location-requests";
 import { getSession } from "../../lib/session";
 import { runFormAction, type FormState } from "../../lib/form-state";
@@ -50,27 +50,6 @@ async function respondToIntroFor(eventSlug: string, introId: string, accept: boo
   redirect(`/e/${eventSlug}/connections`);
 }
 
-export async function shareVenueZoneAction(eventSlug: string, introId: string, _state: FormState, formData: FormData): Promise<FormState> {
-  return runFormAction(formData, () => shareZoneFor(eventSlug, introId, formData));
-}
-
-async function shareZoneFor(eventSlug: string, introId: string, formData: FormData) {
-  const session = await getSession();
-  if (!session) throw new Error("Sign in before sharing your location");
-  const container = getContainer();
-  const event = await container.events.findByEventSlug(eventSlug);
-  if (!event || !(await container.participants.hasEventAccess(event.id, session.attendeeId))) throw new Error("You are not registered for this event");
-  assertEventAllows(event.status, "shareZone");
-  await shareVenueZone({
-    eventId: event.id,
-    introId,
-    participantId: session.attendeeId,
-    zone: String(formData.get("venueZone") || ""),
-    allowedZones: event.zones,
-  }, container);
-  redirect(`/e/${eventSlug}/connections?location=shared`);
-}
-
 export async function getParticipantConnections(eventSlug: string) {
   const session = await getSession();
   if (!session) throw new Error("Sign in to view your connections");
@@ -95,7 +74,7 @@ export async function getParticipantConnections(eventSlug: string) {
       message: intro.message,
       createdAt: intro.createdAt.toISOString(),
       incoming: intro.recipientId === session.attendeeId,
-      participant: { id: otherId, name: other?.name ?? "Participant", designation: other?.designation, domain: other?.domain, linkedinUrl: other?.visible ? other.linkedinUrl ?? null : null, githubUrl: other?.visible ? other.githubUrl ?? null : null },
+      participant: { id: otherId, name: other?.name ?? "Participant", designation: other?.designation, domain: other?.domain, links: linksOf(other?.visible ? other : null) },
       contact: contacts.get(intro.id) ?? null,
       locationAsked: locationRequests.find((request) => request.introId === intro.id && request.direction === "outgoing") ?? null,
       locationIncoming: locationRequests.find((request) => request.introId === intro.id && request.direction === "incoming" && request.status === "pending") ?? null,

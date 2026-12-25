@@ -10,9 +10,9 @@ import { ORG, ORGANIZER, RUN, createEvent, phone, requestCode, rosterFile, signI
 
 const SLUG = `e2e-${RUN}`;
 const people = {
-  alice: { name: "Alice E2E", designation: "ML Engineer", domain: "Artificial Intelligence", about: "I build retrieval systems and LLM evaluation tooling for startups.", interests: "AI, search, startups", intent: "NETWORKING" },
-  bob: { name: "Bob E2E", designation: "Product Designer", domain: "Design", about: "Designing AI assistants for climate and health teams.", interests: "AI, design, climate", intent: "NETWORKING" },
-  carol: { name: "Carol E2E", designation: "Founder", domain: "Artificial Intelligence", about: "Founder hiring engineers for an AI search startup.", interests: "AI, hiring, search", intent: "HIRING" },
+  alice: { name: "Alice E2E", designation: "ML Engineer", field: "AI and data", ask: "Search that understands Hindi", interests: ["AI", "Startups", "Data"], intent: "Meeting new people" },
+  bob: { name: "Bob E2E", designation: "Product Designer", field: "Design", ask: "Designing for climate teams", interests: ["AI", "Design", "Climate"], intent: "Meeting new people" },
+  carol: { name: "Carol E2E", designation: "Founder", field: "Something else", ask: "Hiring your first engineer", interests: ["AI", "Finance"], intent: "Hiring" },
 };
 type Person = keyof typeof people;
 const email = (key: Person | "stranger") => `e2e-${key}-${RUN}@example.com`;
@@ -44,14 +44,26 @@ test.describe("organizer to meeting", () => {
     for (const key of Object.keys(people) as Person[]) {
       const page = pages[key] = await signIn(browser, email(key), `/e/${SLUG}/profile`);
       const person = people[key];
-      await page.getByLabel("Role or designation").fill(person.designation);
-      await page.getByLabel("Professional domain").fill(person.domain);
-      await page.getByLabel("About you").fill(person.about);
-      await page.getByLabel("Years of experience").fill("5");
-      await page.getByLabel("Interests").fill(person.interests);
-      await page.getByLabel("What are you looking for?").selectOption(person.intent);
+      await expect(page.getByRole("heading", { name: "Five quick questions" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Event" })).toHaveCount(0);
+      if (key === "alice") {
+        // An unfinished form says what is missing and keeps the answers given.
+        await page.getByLabel("What do you do?").fill(person.designation);
+        await page.getByRole("button", { name: "See who to meet" }).click();
+        for (const missing of ["Choose what you are looking for", "Choose your field", "Pick at least one interest", "Give people one thing to ask you about"]) {
+          await expect(page.getByText(missing)).toBeVisible();
+        }
+        await expect(page.getByLabel("What do you do?")).toHaveValue(person.designation);
+      }
+      await page.getByRole("radio", { name: person.intent }).check();
+      await page.getByLabel("What do you do?").fill(person.designation);
+      await page.getByRole("radio", { name: person.field, exact: true }).check();
+      if (person.field === "Something else") await page.getByLabel("Which field?").fill("Climate finance");
+      for (const interest of person.interests) await page.getByRole("checkbox", { name: interest, exact: true }).check();
+      await page.getByLabel("People can ask me about").fill(person.ask);
       await page.getByLabel("LinkedIn").fill(`linkedin.com/in/${key}-e2e?utm=x`);
-      await page.getByRole("button", { name: /Save profile/ }).click();
+      await page.getByLabel("Portfolio or website").fill(`${key}.example.com`);
+      await page.getByRole("button", { name: "See who to meet" }).click();
       await page.waitForURL(/\/matches\?saved=1/);
     }
   });
@@ -72,6 +84,9 @@ test.describe("organizer to meeting", () => {
     const results = alice.locator("article");
     await expect(results.filter({ hasText: people.bob.name })).toHaveCount(1);
     await expect(results.filter({ hasText: people.alice.name })).toHaveCount(0);
+    await alice.getByRole("button", { name: "Someone hiring" }).click();
+    await expect(results.filter({ hasText: people.carol.name })).toHaveCount(1);
+    await expect(results.first()).toContainText("Climate finance");
   });
 
   test("contacts appear only after acceptance, and only when their owner shares them", async () => {
@@ -94,6 +109,24 @@ test.describe("organizer to meeting", () => {
     await alice.reload();
     await expect(alice.locator("main")).toContainText(email("bob"));
     await expect(alice.getByRole("link", { name: /LinkedIn of Bob E2E/ })).toHaveAttribute("href", "https://www.linkedin.com/in/bob-e2e");
+    await expect(alice.getByRole("link", { name: /Portfolio of Bob E2E/ })).toHaveAttribute("href", "https://bob.example.com/");
+  });
+
+  test("a saved profile can be changed, and hiding it takes the person out of search", async () => {
+    const { alice, carol } = pages;
+    await carol.goto(`/e/${SLUG}/profile`);
+    await expect(carol.getByLabel("Which field?")).toHaveValue("Climate finance");
+    await carol.getByLabel("Your field").selectOption("Finance");
+    await expect(carol.getByLabel("Which field?")).toHaveCount(0);
+    await carol.getByLabel("Show my profile to other attendees").uncheck();
+    await carol.getByRole("button", { name: "Save profile" }).click();
+    await carol.waitForURL(/\/matches\?saved=1/);
+    await expect(carol.locator("main")).toContainText("Your profile is hidden");
+    await alice.goto(`/e/${SLUG}/search`);
+    await alice.getByRole("button", { name: "Someone hiring" }).click();
+    await expect(alice.locator("main")).toContainText(/Nobody fits|for “Someone hiring”/);
+    await expect(alice.locator("article", { hasText: people.carol.name })).toHaveCount(0);
+    await alice.goto(`/e/${SLUG}/connections`);
   });
 
   test("a venue question is answered voluntarily and only the asker sees the zone", async () => {
@@ -109,7 +142,7 @@ test.describe("organizer to meeting", () => {
     await bob.waitForURL(/replied=1/);
 
     await alice.goto(`/e/${SLUG}/connections`);
-    await expect(alice.locator("main")).toContainText("Replied: at Cafe");
+    await expect(alice.locator("main")).toContainText(/Last seen at Cafe, (just now|1 minute ago)/);
     await carol.goto(`/e/${SLUG}/connections`);
     const carolView = carol.locator("main");
     for (const hidden of [email("alice"), email("bob"), "Cafe"]) await expect(carolView).not.toContainText(hidden);

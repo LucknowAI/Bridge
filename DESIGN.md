@@ -20,7 +20,7 @@ Everything lives in `packages/brand`. Pages, icons, e-mails and the Keycloak scr
 
 After changing the theme or corner sizes, run `npm run brand:keycloak` and `npm test`. The tests fail if any theme has text that is hard to read. Then rebuild.
 
-Choices people pick from: goals and who they suit are in `apps/web/src/domain/participant/intent.ts`. Places at the venue and extra profile questions are set by the organiser, per event, on the event's Overview page.
+What we ask people, and the choices they pick from: `apps/web/src/domain/participant/profile-questions.ts`. Goals and who they suit: `intent.ts` beside it. Links on a profile: `profile-links.ts`. Places at the venue are set by the organiser, per event.
 
 ## Color
 
@@ -54,6 +54,7 @@ A 4px scale. Cards have a 20px radius, buttons 14px, inputs 10px, chips are roun
 - **Person card**: initials, name, role, what they came for, what joins you, an opener, links, one action.
 - **The bridge**: the Bridge mark beside what two people share. It appears only where two people are being connected.
 - **Tabs**: bottom bar on phones, top row on wider screens.
+- **Choices**: a short list to pick from is shown as large round buttons, one or several. Long or already answered lists are a select.
 - **Buttons**: one main button per card, in emerald. Secondary is white with a border. Quiet is a text link.
 
 ## Name

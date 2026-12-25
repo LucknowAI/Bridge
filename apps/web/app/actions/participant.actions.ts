@@ -3,9 +3,9 @@
 import { upsertParticipant } from "../../src/application/use-cases/upsert-participant";
 import { getContainer } from "../../src/composition/container";
 import { assertEventAllows } from "../../src/domain/shared/event-lifecycle";
-import { Intent } from "../../src/domain/participant/intent";
-import { ValidationError } from "../../src/domain/shared/validation";
-import { readProfileForm } from "../../src/domain/participant/profile-form";
+import type { Intent } from "../../src/domain/participant/intent";
+import { PROFILE_LINKS } from "../../src/domain/participant/profile-links";
+import { INTEREST_CHOICES, OTHER_FIELD } from "../../src/domain/participant/profile-questions";
 import { clearSession, endIdentityProviderSession, getSession } from "../../lib/session";
 import { runFormAction, type FormState } from "../../lib/form-state";
 import { redirect } from "next/navigation";
@@ -27,27 +27,25 @@ async function saveProfile(eventSlug: string, formData: FormData) {
   }
   assertEventAllows(event.status, "saveProfile");
 
-  const intentValue = String(formData.get("intent") || Intent.NETWORKING);
-  if (!event.intents.includes(intentValue) || !Object.values(Intent).includes(intentValue as Intent)) {
-    throw new ValidationError("intent", "Choose an intent configured for this event");
-  }
+  // A goal this event does not offer counts as not answered, and is reported with the other answers.
+  const goal = String(formData.get("intent") ?? "");
+  // The questions page leaves the sharing switches out, so they keep what they are.
+  const asked = formData.has("switches.submitted");
+  const onOff = (name: string) => asked ? formData.get(name) === "on" : undefined;
   await upsertParticipant({
     eventId: event.id,
     attendeeId: session.attendeeId,
-    intent: intentValue as Intent,
-    interests: String(formData.get("interests") || "").split(","),
+    intent: (event.intents.includes(goal) ? goal : "") as Intent,
+    interests: [...INTEREST_CHOICES.filter((choice) => formData.get(`interests.${choice}`) === "on"), ...String(formData.get("interests") ?? "").split(",")],
     aboutMe: nullable(formData.get("aboutMe")),
     designation: nullable(formData.get("designation")),
-    domain: nullable(formData.get("domain")),
-    selfDescription: nullable(formData.get("selfDescription")),
-    yearsOfExperience: parseYears(formData.get("yearsOfExperience")),
+    domain: nullable(formData.get(formData.get("domain") === OTHER_FIELD ? "domainOther" : "domain")),
     mostImpressiveBuild: nullable(formData.get("mostImpressiveBuild")),
-    visible: formData.get("visible") === "on",
-    linkedinUrl: nullable(formData.get("linkedinUrl")),
-    githubUrl: nullable(formData.get("githubUrl")),
-    shareEmail: formData.get("shareEmail") === "on",
-    sharePhone: formData.get("sharePhone") === "on",
-  }, { participants: container.participants }, readProfileForm(event.form_config));
+    visible: onOff("visible"),
+    ...Object.fromEntries(PROFILE_LINKS.map(({ key }) => [key, nullable(formData.get(key))])),
+    shareEmail: onOff("shareEmail"),
+    sharePhone: onOff("sharePhone"),
+  }, { participants: container.participants });
 }
 
 export async function signOutCurrentUser() {
@@ -60,12 +58,4 @@ export async function signOutCurrentUser() {
 function nullable(value: FormDataEntryValue | null): string | null {
   const result = String(value ?? "").trim();
   return result || null;
-}
-
-function parseYears(value: FormDataEntryValue | null): number | null {
-  const text = String(value ?? "").trim();
-  if (!text) return null;
-  const years = Number(text);
-  if (!Number.isInteger(years)) throw new ValidationError("yearsOfExperience", "Years of experience must be a whole number");
-  return years;
 }

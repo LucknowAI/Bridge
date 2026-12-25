@@ -11,7 +11,6 @@ export interface EventRecord {
   status: "draft" | "open" | "closed";
   intents: string[];
   zones: string[];
-  form_config: Record<string, unknown>;
   created_at: Date;
 }
 
@@ -128,7 +127,6 @@ export async function update(input: {
   status?: EventRecord["status"];
   intents?: string[];
   zones?: string[];
-  formConfig?: Record<string, unknown>;
 }): Promise<EventRecord | null> {
   const { rows } = await query<EventRecord>(
     `${EVENT_SELECT}
@@ -144,11 +142,10 @@ export async function update(input: {
   const updated = await query(
     `update events set
        name = $2, description = $3, status = $4, intents = $5::jsonb,
-       zones = $6::jsonb, form_config = $7::jsonb, updated_at = now()
+       zones = $6::jsonb, updated_at = now()
      where id = $1`,
     [input.eventId, input.name?.trim() || old.name, input.description === undefined ? old.description : input.description,
-      input.status ?? old.status, JSON.stringify(input.intents ?? old.intents), JSON.stringify(input.zones ?? old.zones),
-      JSON.stringify(input.formConfig ?? old.form_config)]
+      input.status ?? old.status, JSON.stringify(input.intents ?? old.intents), JSON.stringify(input.zones ?? old.zones)]
   );
   void updated;
   return findBySlug(old.organization_slug, old.slug);
@@ -310,6 +307,7 @@ export interface RosterRow {
   most_impressive_build: string | null;
   linkedin_url?: string | null;
   github_url?: string | null;
+  portfolio_url?: string | null;
 }
 
 export interface RosterImportResult {
@@ -325,7 +323,7 @@ export interface RosterImportResult {
   phoneConflicts: number;
 }
 
-const DETAIL_COLUMNS = ["name", "phone", "about_me", "designation", "domain", "self_description", "years_of_experience", "most_impressive_build", "linkedin_url", "github_url"] as const;
+const DETAIL_COLUMNS = ["name", "phone", "about_me", "designation", "domain", "self_description", "years_of_experience", "most_impressive_build", "linkedin_url", "github_url", "portfolio_url"] as const;
 
 /**
  * Imports a validated roster in one transaction, so a failure leaves nothing

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { PersonCardData } from "@/src/application/person-card";
+import { PROFILE_LINKS, type ProfileLinks as Links } from "@/src/domain/participant/profile-links";
 import { BridgeMark } from "../ui/Brand";
 import { ActionForm, type FormAction } from "../ui/form";
 
@@ -12,11 +13,13 @@ export function PersonHeading({ name, designation, domain }: { name: string; des
   </div>;
 }
 
-export function ProfileLinks({ name, linkedinUrl, githubUrl }: { name: string; linkedinUrl?: string | null; githubUrl?: string | null }) {
-  if (!linkedinUrl && !githubUrl) return null;
+export function ProfileLinks({ name, links }: { name: string; links: Links }) {
+  const given = PROFILE_LINKS.filter(({ key }) => links[key]);
+  if (!given.length) return null;
   return <div className="card-links">
-    {linkedinUrl && <a href={linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn<span className="visually-hidden"> of {name}, opens in a new tab</span></a>}
-    {githubUrl && <a href={githubUrl} target="_blank" rel="noopener noreferrer">GitHub<span className="visually-hidden"> of {name}, opens in a new tab</span></a>}
+    {given.map(({ key, label }) => <a key={key} href={links[key]!} target="_blank" rel="noopener noreferrer nofollow">
+      {label}<span className="visually-hidden"> of {name}, opens in a new tab</span>
+    </a>)}
   </div>;
 }
 
@@ -36,7 +39,7 @@ export default function PersonCard({ person, eventSlug, ask }: {
     <p className="opener"><strong>To start</strong> {person.opener}</p>
 
     <div className="card-foot">
-      <ProfileLinks name={person.name} linkedinUrl={person.linkedinUrl} githubUrl={person.githubUrl} />
+      <ProfileLinks name={person.name} links={person.links} />
       <NextStep person={person} eventSlug={eventSlug} ask={ask} />
     </div>
   </article>;
