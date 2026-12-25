@@ -13,5 +13,6 @@ export interface NotificationPort {
   introRequested(input: NotificationTarget): Promise<void>;
   introAccepted(input: NotificationTarget): Promise<void>;
   locationRequested(input: NotificationTarget): Promise<void>;
+  personReported(input: { recipientEmail: string; recipientName: string; eventName: string; link: string }): Promise<void>;
   locationAnswered(input: NotificationTarget & { zone: string | null }): Promise<void>;
 }

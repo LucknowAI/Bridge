@@ -1,4 +1,4 @@
-import { query, transaction } from "@match-maker/db";
+import { query, safety, transaction } from "@match-maker/db";
 import type { MatchRepository } from "../../application/ports/match-repository";
 import type { MatchCandidate } from "../../domain/matching/match-strategy";
 import type { ParticipantProfile } from "../../domain/participant/participant.entity";
@@ -69,7 +69,7 @@ export class PostgresMatchRepository implements MatchRepository {
          from event_matches m
          join event_participants p on p.event_id = m.event_id and p.attendee_id = m.candidate_id
          join registered_attendees a on a.id = p.attendee_id
-        where m.event_id = $1 and m.participant_id = $2 and ${ELIGIBLE_CANDIDATE}
+        where m.event_id = $1 and m.participant_id = $2 and ${safety.notHidden("m.event_id", "m.participant_id", "m.candidate_id")} and ${ELIGIBLE_CANDIDATE}
         order by m.rank, m.candidate_id limit $3`,
       [eventId, participantId, Math.max(1, Math.min(100, limit))]
     );

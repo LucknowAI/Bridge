@@ -77,7 +77,7 @@ describeDb("invitation lifecycle", () => {
     expect(await participants.hasEventAccess(eventId, ids.removed)).toBe(false);
     expect(await events.participantIds(eventId)).not.toContain(ids.removed);
     expect(await events.rosterState(eventId, ids.removed)).toBe("revoked");
-    const candidates = await participants.findCandidatesByIds(eventId, [ids.removed, ids.viewer]);
+    const candidates = await participants.findCandidatesByIds(eventId, [ids.removed, ids.viewer], ids.claimed);
     expect(candidates.map((candidate) => candidate.attendeeId)).toEqual([ids.viewer]);
   });
 

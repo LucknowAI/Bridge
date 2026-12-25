@@ -59,6 +59,8 @@ export interface RosterImportResult {
   alreadyOnRoster: number;
   keptExisting: number;
   phoneConflicts: number;
+  /** People who left this event and had their details deleted; not added again. */
+  optedOut: number;
 }
 
 export interface EventRepository {

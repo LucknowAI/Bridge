@@ -43,9 +43,12 @@ export type ParticipantProfileInput = Pick<
   | "interests"
 > & Partial<Pick<ParticipantProfile, "selfDescription" | "yearsOfExperience" | "visible" | ProfileLinkKey | "shareEmail" | "sharePhone">>;
 
+/**
+ * What the matching model reads about someone. Never their name, e-mail,
+ * phone or links: the model is run by another company.
+ */
 export function profileText(profile: ParticipantProfile): string {
   return [
-    profile.name,
     profile.designation,
     profile.domain,
     profile.aboutMe,

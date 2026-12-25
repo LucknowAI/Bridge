@@ -56,6 +56,7 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
       </>
       : <p>This event is not open yet. Come back when the organiser opens it.</p>}
     <form action={signOutCurrentUser} style={{ marginTop: 20 }}><button className="link-button" type="submit">Sign out</button></form>
+    <p style={{ marginTop: 14 }}><Link href={`/e/${eventSlug}/leave`}>Leave and delete my profile</Link></p>
   </Door>;
 }
 

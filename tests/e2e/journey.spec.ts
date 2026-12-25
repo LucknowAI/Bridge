@@ -148,6 +148,53 @@ test.describe("organizer to meeting", () => {
     for (const hidden of [email("alice"), email("bob"), "Cafe"]) await expect(carolView).not.toContainText(hidden);
   });
 
+  test("someone unwelcome is hidden and reported, and the organiser reads it", async () => {
+    const { alice, carol } = pages;
+    await carol.goto(`/e/${SLUG}/matches`);
+    await carol.locator("article", { hasText: people.alice.name }).getByRole("button", { name: "Want to meet" }).click();
+    await carol.waitForURL(/connections\?requested=1/);
+
+    await alice.goto(`/e/${SLUG}/connections`);
+    await alice.locator("article", { hasText: people.carol.name }).getByRole("link", { name: /Hide or report/ }).click();
+    await expect(alice.getByRole("heading", { name: `Hide ${people.carol.name}?` })).toBeVisible();
+    await alice.getByLabel(/Also tell the organiser/).check();
+    await alice.getByLabel("What happened?").fill("She kept calling after I said no.");
+    await alice.getByRole("button", { name: "Hide Carol" }).click();
+    await alice.waitForURL(/hidden=reported/);
+    await expect(alice.locator("main")).not.toContainText(people.carol.name);
+    await carol.goto(`/e/${SLUG}/connections`);
+    await expect(carol.locator("main")).not.toContainText(people.alice.name);
+
+    await organizer.goto(`/orgs/${ORG}/events/${SLUG}`);
+    await organizer.getByRole("link", { name: "Read" }).click();
+    await expect(organizer.locator("article")).toContainText("She kept calling after I said no.");
+    await organizer.getByRole("button", { name: "Mark as handled" }).click();
+    await expect(organizer.getByText("Handled", { exact: true })).toBeVisible();
+  });
+
+  test("leaving deletes the profile and, with no other event, the account", async () => {
+    const { bob, carol } = pages;
+    await carol.goto(`/e/${SLUG}/profile`);
+    await carol.getByRole("link", { name: "Leave and delete" }).click();
+    await carol.getByRole("button", { name: "Leave and delete" }).click();
+    await carol.waitForURL(/\/\?left=1/);
+    await expect(carol.locator("main")).toContainText("Your profile and your account are deleted");
+    expect((await requestCode(carol, email("carol"), "/")).outcome).toBe("unregistered");
+    await bob.goto(`/e/${SLUG}/search`);
+    await bob.getByLabel("Describe who you are looking for").fill("Carol");
+    await bob.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(bob.locator("article", { hasText: people.carol.name })).toHaveCount(0);
+  });
+
+  test("the policies are readable by anyone", async ({ browser }) => {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto("/");
+    await page.getByRole("link", { name: "Privacy Policy" }).click();
+    await expect(page.getByRole("heading", { name: "Who sees it" })).toBeVisible();
+    await page.getByRole("link", { name: "Terms" }).click();
+    await expect(page.getByRole("heading", { name: "For organisers" })).toBeVisible();
+  });
+
   test("analytics counts the accepted intro", async () => {
     await organizer.goto(`/orgs/${ORG}/events/${SLUG}/analytics`);
     await expect(organizer.locator("main")).toContainText(/Agreed to meet\s*1/);

@@ -1,4 +1,4 @@
-import { outbox, query, transaction } from "@match-maker/db";
+import { outbox, query, safety, transaction } from "@match-maker/db";
 import type { IntroRepository } from "../../application/ports/intro-repository";
 import type { IntroRequest, IntroStatus } from "../../domain/connection/intro-request.entity";
 import { introRequestRefusal, type ContactKind } from "../../domain/connection/connection.rules";
@@ -17,6 +17,8 @@ interface IntroRow {
 const INTRO_COLUMNS = "id, event_id, requester_id, recipient_id, status, message, created_at, responded_at";
 const INTRO_COLUMNS_R = "r.id, r.event_id, r.requester_id, r.recipient_id, r.status, r.message, r.created_at, r.responded_at";
 
+const NOT_HIDDEN = safety.notHidden("r.event_id", "r.requester_id", "r.recipient_id");
+
 export class PostgresIntroRepository implements IntroRepository {
   async create(input: { eventId: string; requesterId: string; recipientId: string; message?: string | null }): Promise<IntroRequest> {
     if (input.requesterId === input.recipientId) throw new Error("You cannot request an intro to yourself");
@@ -34,6 +36,9 @@ export class PostgresIntroRepository implements IntroRepository {
       );
       const refusal = introRequestRefusal(input.requesterId, existing.map(mapIntro));
       if (refusal) throw new Error(refusal);
+      const { rows: [pair] } = await client.query<{ visible: boolean }>(
+        `select ${safety.notHidden("$1", "$2", "$3")} as visible`, [input.eventId, input.requesterId, input.recipientId]);
+      if (!pair!.visible) throw new Error("This participant is unavailable");
       const { rows } = await client.query<IntroRow>(
         `insert into intro_requests (event_id, requester_id, recipient_id, message)
          values ($1, $2, $3, $4)
@@ -87,7 +92,7 @@ export class PostgresIntroRepository implements IntroRepository {
     const { rows } = await query<{ count: number }>(
       `select count(*)::int as count from intro_requests r
          join event_participants other on other.event_id = r.event_id and other.attendee_id = r.requester_id
-        where r.event_id = $1 and r.recipient_id = $2 and r.status = 'pending' and other.revoked_at is null`,
+        where r.event_id = $1 and r.recipient_id = $2 and r.status = 'pending' and other.revoked_at is null and ${NOT_HIDDEN}`,
       [eventId, recipientId]
     );
     return rows[0]?.count ?? 0;
@@ -106,7 +111,7 @@ export class PostgresIntroRepository implements IntroRepository {
       `select ${INTRO_COLUMNS_R} from intro_requests r
          join event_participants other on other.event_id = r.event_id
           and other.attendee_id = case when r.requester_id = $2 then r.recipient_id else r.requester_id end
-        where r.event_id = $1 and (r.requester_id = $2 or r.recipient_id = $2) and other.revoked_at is null
+        where r.event_id = $1 and (r.requester_id = $2 or r.recipient_id = $2) and other.revoked_at is null and ${NOT_HIDDEN}
         order by r.created_at desc`,
       [eventId, participantId]
     );
@@ -129,7 +134,7 @@ export class PostgresIntroRepository implements IntroRepository {
         where r.event_id = $1 and r.status = 'accepted'
           and (r.requester_id = $2 or r.recipient_id = $2)
           -- Someone removed from the event no longer has their contact shown.
-          and cp.revoked_at is null
+          and cp.revoked_at is null and ${NOT_HIDDEN}
         order by r.responded_at desc`,
       [eventId, participantId]
     );

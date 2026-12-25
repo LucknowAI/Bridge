@@ -90,7 +90,7 @@ describeDb("candidate eligibility", () => {
 
   it("re-checks eligibility when hydrating cached ids", async () => {
     const allIds = KEYS.map((key) => ids[key]);
-    expect(keysOf(await participants.findCandidatesByIds(eventId, allIds)).sort()).toEqual(["eligible", "viewer"]);
+    expect(keysOf(await participants.findCandidatesByIds(eventId, allIds, ids.viewer))).toEqual(["eligible"]);
 
     // A cache entry written before people became ineligible still yields only current candidates.
     const cache = { get: async () => allIds, set: async () => {} };

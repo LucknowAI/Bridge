@@ -15,6 +15,7 @@ export const LIMITS = {
   interestLength: 40,
   searchQuery: 300,
   introMessage: 500,
+  reportMessage: 1000,
   eventNameMin: 2,
   eventName: 120,
   eventDescription: 2000,

@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import AttendeeShell from "@/components/participant/AttendeeShell";
 import ProfileForm from "@/components/participant/ProfileForm";
 import QuestionsForm from "@/components/participant/QuestionsForm";
+import LegalLinks from "@/components/ui/LegalLinks";
 import { linksOf } from "@/src/domain/participant/profile-links";
 import { clip, LIMITS } from "@/src/domain/shared/validation";
 import { requireParticipantEvent } from "@/src/lib/auth";
@@ -37,5 +39,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ eventS
       links: linksOf(profile),
       email: profile.email ?? null, phone: profile.phone ?? null, shareEmail: profile.shareEmail ?? false, sharePhone: profile.sharePhone ?? false,
     }} />
+    <section className="panel">
+      <h2>Leave this event</h2>
+      <p className="lede">This deletes your profile and your requests here.</p>
+      <p><Link className="btn btn-danger" href={`/e/${eventSlug}/leave`}>Leave and delete</Link></p>
+      <LegalLinks />
+    </section>
   </AttendeeShell>;
 }

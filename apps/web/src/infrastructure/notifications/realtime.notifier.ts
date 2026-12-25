@@ -18,12 +18,16 @@ export class RealtimeNotifier implements NotificationPort {
     return send(input, `${input.otherName} is asking where you are`, `${input.otherName} would like to find you at ${input.eventName}. Sharing your venue zone is up to you.`, "Reply");
   }
 
+  personReported(input: { recipientEmail: string; recipientName: string; eventName: string; link: string }): Promise<void> {
+    return send(input, `Someone was reported at ${input.eventName}`, "An attendee asked for your help with another attendee. Please read it soon.", "Read the report");
+  }
+
   locationAnswered(input: NotificationTarget & { zone: string | null }): Promise<void> {
     const text = input.zone ? `${input.otherName} is at ${input.zone}.` : `${input.otherName} would rather not share their location right now.`;
     return send(input, input.zone ? `${input.otherName} is at ${input.zone}` : `${input.otherName} replied to your location request`, text, "Open connections");
   }
 }
 
-async function send(input: NotificationTarget, subject: string, line: string, action: string): Promise<void> {
+async function send(input: Omit<NotificationTarget, "otherName">, subject: string, line: string, action: string): Promise<void> {
   await sendNotificationEmail({ to: input.recipientEmail, ...renderNotificationEmail({ ...input, subject, line, action }) });
 }

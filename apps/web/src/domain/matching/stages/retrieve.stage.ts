@@ -6,7 +6,7 @@ import type { ParticipantProfile } from "../../participant/participant.entity";
 import { computeOnce } from "../../../application/shared-computation";
 
 /** Bump when retrieval semantics change, so cached candidate lists are not reused. */
-const RETRIEVAL_VERSION = "r4";
+const RETRIEVAL_VERSION = "r5";
 
 export class RetrieveStage {
   constructor(
@@ -56,10 +56,9 @@ export class RetrieveStage {
         })).map((candidate) => candidate.attendeeId),
       });
       // Re-check eligibility: the ids may come from another request.
-      const profiles = await this.participants.findCandidatesByIds(input.eventId, ids);
+      const profiles = await this.participants.findCandidatesByIds(input.eventId, ids, input.viewerId);
       const byId = new Map(profiles.map((profile) => [profile.attendeeId, profile]));
-      return ids.map((id) => byId.get(id))
-        .filter((row): row is ParticipantProfile => row !== undefined && row.attendeeId !== input.viewerId);
+      return ids.map((id) => byId.get(id)).filter((row): row is ParticipantProfile => row !== undefined && row.attendeeId !== input.viewerId);
     }
 
     return this.participants.listCandidates({
