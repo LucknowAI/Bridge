@@ -35,6 +35,25 @@ describe("parseRosterWorkbook", () => {
     expect({ skipped, repeatedPhones }).toEqual({ skipped: 3, repeatedPhones: 1 });
   });
 
+  it.each(["RSVP Status", "Attending", "Are you coming?", "approval_status"])("adds only the people who said yes in “%s”", (column) => {
+    const { records, notConfirmed } = parseRosterWorkbook(workbook([
+      { Name: "Asha", Email: "asha@example.com", [column]: "Yes" },
+      { Name: "Ravi", Email: "ravi@example.com", [column]: "No" },
+      { Name: "Isha", Email: "isha@example.com", [column]: "approved" },
+      { Name: "Omar", Email: "omar@example.com", [column]: "pending" },
+    ]));
+    expect(records.map((record) => record.name)).toEqual(["Asha", "Isha"]);
+    expect(notConfirmed).toBe(2);
+  });
+
+  it("keeps people whose answer is not a plain yes or no", () => {
+    expect(parseRosterWorkbook(workbook([{ Email: "asha@example.com", Attending: "In person" }, { Email: "ravi@example.com", Attending: "" }])).records).toHaveLength(2);
+  });
+
+  it("adds everyone when no column says who is coming", () => {
+    expect(parseRosterWorkbook(workbook([{ Name: "Asha", Email: "asha@example.com" }, { Email: "ravi@example.com" }])).records).toHaveLength(2);
+  });
+
   it("reads LinkedIn and GitHub columns, and drops links that are not profiles", () => {
     const { records } = parseRosterWorkbook(workbook([
       { Email: "a@example.com", LinkedIn: "https://in.linkedin.com/in/asha-k/?trk=x", GitHub: "asha" },
@@ -63,7 +82,7 @@ describe("parseRosterWorkbook", () => {
   });
 
   it("says so when nobody is confirmed, or there is no e-mail column", () => {
-    expect(fileError(() => parseRosterWorkbook(workbook([{ Email: "a@example.com", "Registration Status": "waiting" }]))).message).toMatch(/Nobody in this file is confirmed/);
+    expect(fileError(() => parseRosterWorkbook(workbook([{ Email: "a@example.com", "Registration Status": "waiting" }]))).message).toMatch(/Nobody in this file is coming/);
     expect(fileError(() => parseRosterWorkbook(workbook([{ Name: "Asha" }]))).message).toMatch(/No e-mail column/);
   });
 

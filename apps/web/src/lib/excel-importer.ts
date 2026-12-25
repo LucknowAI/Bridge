@@ -16,7 +16,8 @@ const COLUMN_NAMES = {
   most_impressive_build: ["what most impressive thing you have built with ai", "what's the most impressive thing you've built with ai", "most impressive build", "impressive build", "built with ai", "most_impressive_build"],
   linkedin_url: ["linkedin", "linkedin url", "linkedin profile", "linkedin link", "linkedin_url", "social profile links", "social links"],
   github_url: ["github", "github url", "github profile", "github username", "github_url", "github/portfolio url", "social profile links", "social links"],
-  registration_status: ["registration status", "rsvp status"],
+  registration_status: ["registration status", "rsvp status", "approval status", "approval_status"],
+  coming: ["rsvp", "attending", "are you attending", "coming", "are you coming", "will you attend"],
 } as const;
 
 export interface RosterParseResult {
@@ -31,7 +32,9 @@ export interface RosterParseResult {
 
 /** Some exports put a title and notes above the column names. */
 const HEADER_SEARCH_ROWS = 20;
-const CONFIRMED = new Set(["confirmed", "approved", "accepted", "registered", "going", "attending"]);
+const CONFIRMED = new Set(["confirmed", "approved", "accepted", "registered", "going", "attending", "coming", "yes", "y", "true"]);
+/** In a “coming?” column people also write things like “in person”, so only a clear no counts as one. */
+const NOT_COMING = /^(?:no|n|not|false|maybe|declined|cancell?ed|rejected|waiting|waitlist(?:ed)?|pending)\b/i;
 /** What people type when they have no link. */
 const NO_LINK = new Set(["na", "none", "nil", "null", "no", "yes", "not", "nope", "soon"]);
 
@@ -57,7 +60,7 @@ export function parseRosterWorkbook(bytes: ArrayBuffer): RosterParseResult {
     // The first column wins when a name repeats.
     headers.forEach((header, index) => { if (header && !(header in row)) row[header] = cells[index]; });
     const status = pick(row, COLUMN_NAMES.registration_status)?.toLowerCase();
-    if (status && !CONFIRMED.has(status)) {
+    if ((status && !CONFIRMED.has(status)) || NOT_COMING.test(pick(row, COLUMN_NAMES.coming) ?? "")) {
       notConfirmed += 1;
       continue;
     }
@@ -88,7 +91,7 @@ export function parseRosterWorkbook(bytes: ArrayBuffer): RosterParseResult {
     seenEmails.add(email);
     if (phone) seenPhones.add(phone);
   }
-  if (!result.length && notConfirmed) throw new ValidationError("file", "Nobody in this file is confirmed. Check its registration status column.");
+  if (!result.length && notConfirmed) throw new ValidationError("file", "Nobody in this file is coming. Check the column that says so, such as “Registration status” or “Attending”.");
   if (!result.length) throw new ValidationError("file", "No rows with a valid e-mail address were found. Check the e-mail column.");
   return { records: result, skipped: rawRows.length - result.length - notConfirmed, notConfirmed, repeatedPhones };
 }

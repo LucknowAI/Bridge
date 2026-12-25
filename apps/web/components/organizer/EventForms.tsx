@@ -54,7 +54,7 @@ export function RosterUploadForm({ action }: { action: FormAction }) {
       <label htmlFor="field-file">Attendee list (Excel or CSV)</label>
       <input id="field-file" type="file" name="file" accept=".xlsx,.xls,.csv" required aria-describedby={error ? "file-hint file-error" : "file-hint"}
         aria-invalid={error ? true : undefined} />
-      <small id="file-hint" className="field-hint">Up to 10 MB and {LIMITS.rosterRows.toLocaleString("en")} rows. Needs an e-mail column. If there is a registration status, only confirmed people are added.</small>
+      <small id="file-hint" className="field-hint">Up to 10 MB and {LIMITS.rosterRows.toLocaleString("en")} rows. Needs an e-mail column. If a column says who is coming, only they are added.</small>
       {error && <small id="file-error" className="field-error">{error}</small>}
     </div>
     <SubmitButton pendingLabel="Importing…">Add people</SubmitButton>

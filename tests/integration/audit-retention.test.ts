@@ -55,6 +55,12 @@ describeDb("audit records and retention", () => {
     expect(recent[1].details).toEqual({ attached: 3 });
   });
 
+  it("does not show organisers who agreed to meet or shared details with whom", async () => {
+    await audit.record({ eventId, actorId: ids.kim, action: "contacts.revealed", subjectId: ids.lou });
+    await audit.record({ eventId, actorId: ids.kim, action: "contacts.shared", subjectId: ids.lou });
+    expect((await audit.listForEvent(eventId)).filter((row) => row.action.startsWith("contacts."))).toEqual([]);
+  });
+
   it("sweeps records older than the retention period", async () => {
     await audit.record({ eventId, action: "old.action", subjectId: ids.lou });
     await query(`update audit_events set created_at = now() - interval '400 days' where action = 'old.action' and subject_id = $1`, [ids.lou]);
