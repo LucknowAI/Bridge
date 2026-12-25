@@ -277,6 +277,7 @@ interface KeycloakUser {
   email?: string;
   firstName?: string;
   lastName?: string;
+  enabled?: boolean;
 }
 
 async function adminFetch(path: string, init: RequestInit = {}): Promise<Response> {
@@ -402,25 +403,27 @@ export async function subjectFor(attendee: { id: string; email: string; name: st
  * Whether Keycloak still lets this user in. Someone seen before is answered
  * from memory at once, and an old answer is renewed behind the page, so no
  * page waits for Keycloak in the middle of an event. The database check of
- * the account, which every request makes, does not depend on it.
+ * the account, which every request makes, does not depend on it. A session
+ * that began without Keycloak is looked up by its address.
  */
-export async function isUserEnabled(sub: string, now = Date.now()): Promise<boolean> {
-  if (sub.startsWith(LOCAL_SUBJECT)) return true;
+export async function isUserEnabled({ sub, email }: { sub: string; email: string }, now = Date.now()): Promise<boolean> {
   const known = userStatus.get(sub);
   if (known) {
-    if (known.until <= now) void renewStatus(sub, now);
+    if (known.until <= now) void renewStatus(sub, email, now);
     return known.enabled;
   }
-  return await renewStatus(sub, now) ?? true;
+  return await renewStatus(sub, email, now) ?? true;
 }
 
 const renewing = new Map<string, Promise<boolean | null>>();
 
 /** One question to Keycloak per user at a time; null when it could not be asked. */
-function renewStatus(sub: string, now: number): Promise<boolean | null> {
+function renewStatus(sub: string, email: string, now: number): Promise<boolean | null> {
   const running = renewing.get(sub);
   if (running) return running;
   const asking = ifAvailable(async () => {
+    // Someone Keycloak has never seen was not disabled there.
+    if (sub.startsWith(LOCAL_SUBJECT)) return (await findUserByEmail(email))?.enabled !== false;
     const res = await adminFetch(`/users/${encodeURIComponent(sub)}`);
     if (res.status === 404) return false;
     if (!res.ok) throw new Error(`user lookup failed (${res.status})`);

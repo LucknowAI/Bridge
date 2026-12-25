@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { query, transaction } from "../client";
+import { inUse } from "./attendees";
 import * as outbox from "./outbox";
 
 /**
@@ -18,7 +19,9 @@ export async function areHidden(eventId: string, a: string, b: string): Promise<
 /**
  * Hides two people from each other and ends whatever was between them: open
  * or accepted requests, shared details and location questions. With a
- * message, also reports it to the event's managers.
+ * message, also reports it to the event's managers, but never to the person
+ * it is about: when nobody else is left, the Bridge team is told. More words
+ * about the same person join the open report instead of sending more e-mail.
  */
 export async function hide(input: { eventId: string; personId: string; hiddenId: string; report: string | null }): Promise<void> {
   const { eventId, personId, hiddenId } = input;
@@ -38,16 +41,22 @@ export async function hide(input: { eventId: string; personId: string; hiddenId:
       [eventId, personId, hiddenId]
     );
     if (!input.report) return;
+    const { rowCount: added } = await client.query(
+      `update reports set message = case when position($4::text in message) > 0 then message else message || E'\\n\\n' || $4::text end
+        where event_id = $1 and reporter_id = $2 and reported_id = $3 and handled_at is null`, [eventId, personId, hiddenId, input.report]);
+    if (added) return;
     const { rows: [report] } = await client.query<{ id: string }>(
       `insert into reports (event_id, reporter_id, reported_id, message) values ($1, $2, $3, $4) returning id`, [eventId, personId, hiddenId, input.report]);
     const { rows: managers } = await client.query<{ attendee_id: string }>(
-      `select attendee_id from event_organizers where event_id = $1 and role in ('owner', 'admin')
+      `select attendee_id from event_organizers where event_id = $1 and role in ('owner', 'admin') and attendee_id <> $2
        union select m.attendee_id from organization_members m join events e on e.organization_id = m.organization_id
-              where e.id = $1 and m.role in ('owner', 'admin')`,
-      [eventId]
+              where e.id = $1 and m.role in ('owner', 'admin') and m.attendee_id <> $2`,
+      [eventId, hiddenId]
     );
-    for (const { attendee_id } of managers) {
-      await outbox.enqueue({ eventId, recipientId: attendee_id, kind: "report.created", subjectId: report.id, dedupeKey: `report.created:${report.id}:${attendee_id}` }, client);
+    const kind = managers.length ? "report.created" : "report.about_team";
+    const readers = managers.length ? managers : (await client.query<{ attendee_id: string }>(`select attendee_id from bridge_keepers where attendee_id <> $1`, [hiddenId])).rows;
+    for (const { attendee_id } of readers) {
+      await outbox.enqueue({ eventId, recipientId: attendee_id, kind, subjectId: report!.id, dedupeKey: `${kind}:${report!.id}:${attendee_id}` }, client);
     }
   });
 }
@@ -63,29 +72,39 @@ export interface Report {
   removed: boolean;
 }
 
+/** What a manager may see: every report except those about themselves. */
+const READABLE = `event_id = $1 and reported_id <> $2`;
+
 /** An event's reports, those still to handle first. Who reported is kept back: it is never shown to the organiser. */
-export async function reports(eventId: string): Promise<Report[]> {
+export async function reports(eventId: string, readerId: string): Promise<Report[]> {
   const { rows } = await query<Report>(
     `select r.id, r.message, r.created_at, r.handled_at, r.reported_id, b.name as reported_name,
             coalesce(p.revoked_at is not null, true) as removed
        from reports r
        join registered_attendees b on b.id = r.reported_id
        left join event_participants p on p.event_id = r.event_id and p.attendee_id = r.reported_id
-      where r.event_id = $1
+      where r.event_id = $1 and r.reported_id <> $2
       order by r.handled_at is not null, r.created_at desc`,
-    [eventId]
+    [eventId, readerId]
   );
   return rows;
 }
 
-export async function openReports(eventId: string): Promise<number> {
-  const { rows } = await query<{ count: number }>(`select count(*)::int as count from reports where event_id = $1 and handled_at is null`, [eventId]);
+export async function openReports(eventId: string, readerId: string): Promise<number> {
+  const { rows } = await query<{ count: number }>(`select count(*)::int as count from reports where ${READABLE} and handled_at is null`, [eventId, readerId]);
   return rows[0]!.count;
 }
 
-export async function markHandled(eventId: string, reportId: string): Promise<boolean> {
-  const { rowCount } = await query(`update reports set handled_at = now() where event_id = $1 and id = $2 and handled_at is null`, [eventId, reportId]);
+export async function markHandled(eventId: string, readerId: string, reportId: string): Promise<boolean> {
+  const { rowCount } = await query(`update reports set handled_at = now() where ${READABLE} and id = $3 and handled_at is null`, [eventId, readerId, reportId]);
   return (rowCount ?? 0) > 0;
+}
+
+/** For the e-mail to the Bridge team, when a report is about the only person who could read it. */
+export async function findReport(eventId: string, id: string): Promise<{ message: string; reported_name: string | null } | null> {
+  const { rows } = await query<{ message: string; reported_name: string | null }>(
+    `select r.message, a.name as reported_name from reports r join registered_attendees a on a.id = r.reported_id where r.event_id = $1 and r.id = $2`, [eventId, id]);
+  return rows[0] ?? null;
 }
 
 export const optOutHash = (eventId: string, email: string) => createHash("sha256").update(`${eventId}:${email.trim().toLowerCase()}`).digest("hex");
@@ -108,10 +127,7 @@ export async function leaveEvent(eventId: string, attendeeId: string): Promise<{
     await client.query(`delete from notification_outbox where event_id = $1 and recipient_id = $2 and status = 'pending'`, [eventId, attendeeId]);
     await client.query(`delete from event_participants where event_id = $1 and attendee_id = $2`, [eventId, attendeeId]);
     const { rows: [rest] } = await client.query<{ elsewhere: boolean }>(
-      `select exists (select 1 from event_participants where attendee_id = $1)
-           or exists (select 1 from event_organizers where attendee_id = $1)
-           or exists (select 1 from organization_members where attendee_id = $1)
-           or exists (select 1 from bridge_keepers where attendee_id = $1) as elsewhere`, [attendeeId]);
+      `select ${inUse("$1::uuid")} as elsewhere`, [attendeeId]);
     return { email: person.email, elsewhere: rest!.elsewhere };
   });
 }

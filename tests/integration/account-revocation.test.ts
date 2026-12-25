@@ -54,7 +54,7 @@ describeLive("account disable and session revocation", () => {
     const report = await manageAccount("disable", EMAIL);
     expect(report.join("\n")).toMatch(/keycloak: user disabled/);
     resetCaches();
-    await expect(isUserEnabled(sub)).resolves.toBe(false);
+    await expect(isUserEnabled({ sub, email: EMAIL })).resolves.toBe(false);
     await expect(isSessionActive(existing)).resolves.toBe(false);
   });
 
@@ -62,7 +62,7 @@ describeLive("account disable and session revocation", () => {
     const beforeDisable = { ...session(), iat: Math.floor(Date.now() / 1000) - 3600 };
     await manageAccount("enable", EMAIL);
     resetCaches();
-    await expect(isUserEnabled(sub)).resolves.toBe(true);
+    await expect(isUserEnabled({ sub, email: EMAIL })).resolves.toBe(true);
     await expect(isSessionActive(beforeDisable)).resolves.toBe(false);
     await expect(isSessionActive({ ...session(), iat: Math.floor(Date.now() / 1000) + 1 })).resolves.toBe(true);
   });

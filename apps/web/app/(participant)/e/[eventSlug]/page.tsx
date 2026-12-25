@@ -22,15 +22,17 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
     .filter(Boolean).map((line) => <span key={line as string}>{line}</span>)}</p>;
   if (!session) {
     const intro = <><h1>{event.name}</h1>{place}{event.description && <p>{event.description}</p>}</>;
+    // Only the team sees a draft, so its name and place stay out of here.
+    if (event.status === "draft") return <Door><NotOpenYet /></Door>;
     // A finished event still lets people in to their connections.
-    return <Door>{event.status === "draft"
-      ? <>{intro}<p>This event is not open yet. Come back when the organiser opens it.</p></>
-      : <SignIn returnTo={`/e/${eventSlug}`} emailLabel="Your registered e-mail" googleEnabled={isGoogleSignInEnabled()}
-        intro={<>{intro}{event.status === "closed" && <p>This event has finished. Sign in to see the people you met.</p>}</>} />}
+    return <Door>
+      <SignIn returnTo={`/e/${eventSlug}`} emailLabel="Your registered e-mail" googleEnabled={isGoogleSignInEnabled()}
+        intro={<>{intro}{event.status === "closed" && <p>This event has finished. Sign in to see the people you met.</p>}</>} />
     </Door>;
   }
 
   if (!(await container.participants.hasEventAccess(event.id, session.attendeeId))) {
+    if (event.status === "draft") return <Door><NotOpenYet /></Door>;
     const removed = await container.events.rosterState(event.id, session.attendeeId) === "revoked";
     return <Door>
       <h1>{event.name}</h1>
@@ -59,6 +61,8 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
     <p style={{ marginTop: 14 }}><Link href={`/e/${eventSlug}/leave`}>Leave and delete my profile</Link></p>
   </Door>;
 }
+
+const NotOpenYet = () => <><h1>Not open yet</h1><p>This event is not open yet. Come back when the organiser opens it.</p></>;
 
 function Door({ children }: { children: ReactNode }) {
   return <main className="door">

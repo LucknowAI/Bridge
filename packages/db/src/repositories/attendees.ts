@@ -1,4 +1,4 @@
-import { query } from "../client";
+import { query, transaction } from "../client";
 import type { Attendee, PublicAttendee } from "../types";
 
 /**
@@ -98,22 +98,33 @@ export async function revokeSessions(email: string): Promise<boolean> {
   return (rowCount ?? 0) > 0;
 }
 
+/** SQL: whether someone, by an expression for their id, is on or runs anything. The one list of what keeps an account. */
+export const inUse = (id: string) => `(exists (select 1 from event_participants where attendee_id = ${id})
+  or exists (select 1 from event_organizers where attendee_id = ${id})
+  or exists (select 1 from organization_members where attendee_id = ${id})
+  or exists (select 1 from bridge_keepers where attendee_id = ${id}))`;
+
 /**
  * Erases a person for a deletion request: their attendee row and everything
  * that cascades from it (event participation, matches, introductions, login
  * challenges), plus cached explanations and login challenges by e-mail.
- * Returns the erased id, or null when the e-mail is unknown.
+ * Returns the erased id, or null when the e-mail is unknown. With
+ * `unlessInUse`, also null when another event or community has them by now.
  */
-export async function erase(email: string): Promise<string | null> {
+export async function erase(email: string, options: { unlessInUse?: boolean } = {}): Promise<string | null> {
   const normalized = normalizeEmail(email);
-  const { rows } = await query<{ id: string }>(`select id from registered_attendees where email = $1`, [normalized]);
-  const id = rows[0]?.id;
-  if (!id) return null;
-  await query(`delete from pair_explanations where viewer_id = $1 or candidate_id = $1`, [id]);
-  await query(`delete from rerank_orders where viewer_id = $1 or $1::uuid = any(candidate_ids)`, [id]);
-  await query(`delete from login_challenges where email = $1`, [normalized]);
-  await query(`delete from registered_attendees where id = $1`, [id]);
-  return id;
+  return transaction(async (client) => {
+    // The lock keeps anyone from adding them somewhere between the check and the delete.
+    const { rows } = await client.query<{ id: string }>(`select id from registered_attendees where email = $1 for update`, [normalized]);
+    const id = rows[0]?.id;
+    if (!id) return null;
+    if (options.unlessInUse && (await client.query<{ used: boolean }>(`select ${inUse("$1::uuid")} as used`, [id])).rows[0]!.used) return null;
+    await client.query(`delete from pair_explanations where viewer_id = $1 or candidate_id = $1`, [id]);
+    await client.query(`delete from rerank_orders where viewer_id = $1 or $1::uuid = any(candidate_ids)`, [id]);
+    await client.query(`delete from login_challenges where email = $1`, [normalized]);
+    await client.query(`delete from registered_attendees where id = $1`, [id]);
+    return id;
+  });
 }
 
 /** True when the e-mail is on the attendee roster — the gate for every login. */

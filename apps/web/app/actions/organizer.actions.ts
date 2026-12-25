@@ -74,6 +74,7 @@ export async function checkRosterAction(organizationSlug: string, eventSlug: str
 export async function importEventRosterAction(organizationSlug: string, eventSlug: string, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const { session, container, event } = await organizerEvent(organizationSlug, eventSlug);
+    await authorizeOrganizer(container.events, event.id, session.attendeeId, "importRoster");
     if (formData.get("consent") !== "on") throw new ValidationError("consent", "Tick this before you add them");
     const { records, problems, notComing, repeatedPhones } = await rosterFile(formData);
     if (!records.length) throw new ValidationError("file", "Nobody in this list can be added");

@@ -25,7 +25,7 @@ export default function PrivacyPage() {
       <li><strong>People you connect with</strong> see your e-mail or phone only if you share it.</li>
       <li><strong>One person who asks where you are</strong> sees the place you choose, for 15 minutes. We never track your location.</li>
       <li><strong>The organiser</strong> sees the registration list, who has signed in and who has finished a profile. They see how many people agreed to meet, never who.</li>
-      <li><strong>If you report someone</strong>, the organiser sees what you wrote, not who you are.</li>
+      <li><strong>If you report someone</strong>, the organiser sees what you wrote, not who you are. If it is about the only person who runs the event, the Bridge team gets it instead.</li>
     </ul>
     <p>If you run events, the {BRAND.name} team sees what you told us when you asked to join, your team&apos;s names and e-mails, and totals for your events. They do not see your attendees&apos; details in their pages.</p>
     <p>We do not sell your details, and we do not show advertisements.</p>

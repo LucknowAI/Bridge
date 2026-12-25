@@ -11,6 +11,6 @@ export class KeycloakAccountDirectory implements AccountDirectory {
       // Our own data must still go; without it the leftover identity opens nothing.
       console.error("[account] the sign-in identity could not be deleted; remove it by hand", error);
     }
-    await attendees.erase(email);
+    await attendees.erase(email, { unlessInUse: true });
   }
 }

@@ -3,7 +3,7 @@ import { attendees } from "@match-maker/db";
 import type { RosterAttendeeInput } from "../application/ports/event-repository";
 import { parseProfileLink, type ProfileLinkKey } from "../domain/participant/profile-links";
 import { guessFields, normalizeHeader, saysNo, type RosterField } from "../domain/participant/roster-columns";
-import { clip, LIMITS, ValidationError } from "../domain/shared/validation";
+import { clip, isEmailAddress, LIMITS, ValidationError } from "../domain/shared/validation";
 
 export interface RosterProblem {
   /** As the row is numbered in the file. */
@@ -26,7 +26,6 @@ export interface RosterFile {
 
 /** Some exports put a title and notes above the column names. */
 const HEADER_SEARCH_ROWS = 20;
-const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Reads an Excel or CSV list. `chosen` overrides the guess for each column, in order. */
 export function readRosterFile(bytes: ArrayBuffer, chosen?: Array<RosterField | null>): RosterFile {
@@ -34,7 +33,7 @@ export function readRosterFile(bytes: ArrayBuffer, chosen?: Array<RosterField | 
   const guessed = guessFields(headers);
   if (!guessed.includes("email")) {
     // No column is called e-mail, but one may still hold the addresses.
-    const index = headers.findIndex((_, column) => rows.some(({ cells }) => ADDRESS.test(cells[column] ?? "")));
+    const index = headers.findIndex((_, column) => rows.some(({ cells }) => isEmailAddress(cells[column] ?? "")));
     if (index >= 0) guessed[index] = "email";
   }
   const fields = chosen?.length === headers.length ? chosen : guessed;
@@ -55,7 +54,7 @@ export function readRosterFile(bytes: ArrayBuffer, chosen?: Array<RosterField | 
     const name = columnsOf("name").map((index) => cells[index]).filter(Boolean).join(" ") || null;
     const email = first("email")?.toLowerCase() ?? "";
     const problem = !email ? "There is no e-mail address."
-      : !ADDRESS.test(email) ? "The e-mail address is not complete."
+      : !isEmailAddress(email) ? "The e-mail address is not complete."
       : rowOfEmail.has(email) ? `The same e-mail address as row ${rowOfEmail.get(email)}.`
       : null;
     if (problem) {
@@ -99,7 +98,7 @@ function readTable(bytes: ArrayBuffer): { headers: string[]; rows: Array<{ numbe
     .map((cells, index) => ({ number: firstRow + index + 1, cells: cells.map((cell) => String(cell ?? "").trim()) }))
     .filter(({ cells }) => cells.some(Boolean));
   let header = lines.slice(0, HEADER_SEARCH_ROWS).findIndex(({ cells }) => guessFields(cells).includes("email"));
-  if (header < 0) header = lines.findIndex(({ cells }) => cells.some((cell) => ADDRESS.test(cell))) - 1;
+  if (header < 0) header = lines.findIndex(({ cells }) => cells.some((cell) => isEmailAddress(cell))) - 1;
   if (header < 0) throw new ValidationError("file", "No column names with an e-mail column were found. Put names above the columns, such as “Name” and “Email”.");
   return { headers: lines[header]!.cells, rows: lines.slice(header + 1) };
 }

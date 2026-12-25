@@ -39,5 +39,7 @@ export interface NotificationPort {
   locationRequested(input: NotificationTarget): Promise<void>;
   community(input: CommunityMail): Promise<void>;
   personReported(input: { recipientEmail: string; recipientName: string; eventName: string; link: string }): Promise<void>;
+  /** To the Bridge team, when the report is about the only person who runs the event. */
+  teamReported(input: { recipientEmail: string; recipientName: string; eventName: string; link: string; reportedName: string; words: string }): Promise<void>;
   locationAnswered(input: NotificationTarget & { zone: string | null }): Promise<void>;
 }

@@ -71,6 +71,8 @@ export async function issueChallenge(input: {
   email: string;
   attendeeId: string | null;
   ipAddress: string | null;
+  /** "confirm" proves an address and never signs anyone in. */
+  purpose?: loginChallenges.ChallengePurpose;
 }): Promise<IssuedChallenge> {
   const config = getOtpConfig();
 
@@ -87,6 +89,7 @@ export async function issueChallenge(input: {
     tokenHash: hashSecret(token),
     expiresAt,
     ipAddress: input.ipAddress,
+    purpose: input.purpose ?? "sign-in",
   }, { maxPerWindow: testCode ? 1000 : config.maxPerWindow, windowSeconds: config.rateLimitWindowSeconds });
   if (!created) throw new RateLimitError(config.rateLimitWindowSeconds);
 
@@ -107,10 +110,11 @@ export type VerifyResult =
 /** Verify a typed 6-digit code against the newest live challenge for an e-mail. */
 export async function verifyCode(
   email: string,
-  code: string
+  code: string,
+  purpose: loginChallenges.ChallengePurpose = "sign-in"
 ): Promise<VerifyResult> {
   // The attempt is spent before comparing, so parallel guesses share the limit.
-  const challenge = await loginChallenges.reserveAttempt(email);
+  const challenge = await loginChallenges.reserveAttempt(email, purpose);
   if (!challenge) return { ok: false, reason: "not_found" };
 
   if (!hashesMatch(challenge.code_hash, hashSecret(code))) {

@@ -1,6 +1,6 @@
 # Bridge v2: product plan
 
-Status: agreed direction, building in slices. Slice 1 is in progress.
+Status: slices 1, 2 and 4 are on `develop` (#58 to #73), waiting for acceptance testing. Slices 3, 5 and 6 are next.
 
 ## Problem
 
@@ -48,10 +48,10 @@ LinkedIn does not give apps a person's skills or work history, and scraping it b
 
 ## Slices
 
-1. **Attendee experience** (in review): new design in light and dark, sign-in, profile, matches, search and connections; ice-breakers; LinkedIn and GitHub links; the sharing rules above.
-2. **Organizer experience** (in review): same design, a next step on the overview, a list that works on a phone, plain words.
+1. **Attendee experience** (on develop, #58, #59, #64, #65, #67, #68): new design in light and dark, sign-in, profile, matches, search and connections; ice-breakers; LinkedIn and GitHub links; the sharing rules above.
+2. **Organizer experience** (on develop, #60, #61, #67, #69, #70): same design, a next step on the overview, a list that works on a phone, plain words.
 3. **People who have not joined**: show name, role, company and LinkedIn once the organizer confirms consent. "Want to meet" sends an invitation.
-4. **Bridge Keepers**: super admin panel. Onboard and suspend organizations, platform numbers, audit log. Needs a second sign-in factor.
+4. **Bridge Keepers** (on develop, #71): super admin panel. Requests to join, communities, pausing, a second sign-in factor. Still to do: platform numbers and an activity page.
 5. **GitHub skills in matching**, read from the public profile when the person agrees.
 6. **Pilot** at one of our own events, then paid organizers, then companies.
 

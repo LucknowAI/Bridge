@@ -56,6 +56,16 @@ describeDb("login challenge lifecycle", () => {
     expect(second.ok).toBe(false);
   });
 
+  it("never signs anyone in with a code sent to confirm an address, or the other way round", async () => {
+    const signIn = await freshChallenge();
+    const confirm = await issueChallenge({ email: EMAIL, attendeeId: null, ipAddress: null, purpose: "confirm" });
+    expect((await verifyCode(EMAIL, confirm.code)).ok).toBe(confirm.code === signIn.code);
+    expect((await verifyToken(confirm.token)).ok).toBe(false);
+    // Asking for one does not end the other.
+    expect((await verifyCode(EMAIL, confirm.code, "confirm")).ok).toBe(true);
+    expect((await verifyCode(EMAIL, signIn.code)).ok).toBe(true);
+  });
+
   it("accepts the magic-link token", async () => {
     const { token } = await freshChallenge();
     expect(await verifyToken(token)).toMatchObject({ ok: true, email: EMAIL });

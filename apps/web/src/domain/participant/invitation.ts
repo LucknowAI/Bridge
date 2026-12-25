@@ -9,6 +9,13 @@ export const RESEND_AFTER_MINUTES = 10;
 /** Nobody is reminded to finish their profile more often than this. */
 export const REMIND_EVERY_HOURS = 24;
 
+/**
+ * Invitations sent to people one by one, by the organisers of one community
+ * in 24 hours. Enough for a busy day at the door, too few to use Bridge for
+ * writing to strangers.
+ */
+export const INVITES_A_DAY = { toOneAddress: 5, together: 300 };
+
 export interface InvitationFacts {
   revokedAt: Date | null;
   profileUpdatedAt: Date | null;

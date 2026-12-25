@@ -4,6 +4,9 @@ import type { LoginChallenge } from "../types";
 /** A code may be mistyped a few times; beyond this the challenge is burned. */
 export const MAX_CODE_ATTEMPTS = 5;
 
+/** A code works only for what it was sent for. */
+export type ChallengePurpose = "sign-in" | "confirm";
+
 export interface CreateChallengeInput {
   email: string;
   attendeeId: string | null;
@@ -11,6 +14,7 @@ export interface CreateChallengeInput {
   tokenHash: string;
   expiresAt: Date;
   ipAddress: string | null;
+  purpose: ChallengePurpose;
 }
 
 /**
@@ -28,22 +32,22 @@ export async function createWithinLimit(
     await client.query(`select pg_advisory_xact_lock(hashtext('login-challenge:' || $1))`, [input.email]);
     const { rows: [recent] } = await client.query<{ count: number }>(
       `select count(*)::int as count from login_challenges
-        where email = $1 and created_at > now() - make_interval(secs => $2)`,
-      [input.email, limit.windowSeconds]
+        where email = $1 and purpose = $3 and created_at > now() - make_interval(secs => $2)`,
+      [input.email, limit.windowSeconds, input.purpose]
     );
     if ((recent?.count ?? 0) >= limit.maxPerWindow) return null;
 
     await client.query(
       `update login_challenges set expires_at = now()
-        where email = $1 and consumed_at is null and expires_at > now()`,
-      [input.email]
+        where email = $1 and purpose = $2 and consumed_at is null and expires_at > now()`,
+      [input.email, input.purpose]
     );
     const { rows } = await client.query<LoginChallenge>(
       `insert into login_challenges
-         (email, attendee_id, code_hash, token_hash, expires_at, ip_address)
-       values ($1, $2, $3, $4, $5, $6)
+         (email, attendee_id, code_hash, token_hash, expires_at, ip_address, purpose)
+       values ($1, $2, $3, $4, $5, $6, $7)
        returning *`,
-      [input.email, input.attendeeId, input.codeHash, input.tokenHash, input.expiresAt, input.ipAddress]
+      [input.email, input.attendeeId, input.codeHash, input.tokenHash, input.expiresAt, input.ipAddress, input.purpose]
     );
     return rows[0] ?? null;
   });
@@ -56,17 +60,17 @@ export async function createWithinLimit(
  * re-checks `attempts < max` under the row lock, so parallel guesses can never
  * get more than MAX_CODE_ATTEMPTS comparisons.
  */
-export async function reserveAttempt(email: string): Promise<LoginChallenge | null> {
+export async function reserveAttempt(email: string, purpose: ChallengePurpose = "sign-in"): Promise<LoginChallenge | null> {
   const { rows } = await query<LoginChallenge>(
     `update login_challenges set attempts = attempts + 1
       where id = (
               select id from login_challenges
-               where email = $1 and consumed_at is null and expires_at > now()
+               where email = $1 and purpose = $3 and consumed_at is null and expires_at > now()
                order by created_at desc limit 1
             )
         and attempts < $2 and consumed_at is null and expires_at > now()
       returning *`,
-    [email, MAX_CODE_ATTEMPTS]
+    [email, MAX_CODE_ATTEMPTS, purpose]
   );
   return rows[0] ?? null;
 }
@@ -77,7 +81,7 @@ export async function findLiveByTokenHash(
 ): Promise<LoginChallenge | null> {
   const { rows } = await query<LoginChallenge>(
     `select * from login_challenges
-      where token_hash = $1 and consumed_at is null and expires_at > now()
+      where token_hash = $1 and purpose = 'sign-in' and consumed_at is null and expires_at > now()
       limit 1`,
     [tokenHash]
   );

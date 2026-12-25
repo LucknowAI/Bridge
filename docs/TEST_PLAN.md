@@ -51,7 +51,7 @@ The code works only on this machine, and never for real attendees. Do not test w
 | B3 | Choose what people can come for, and the places |
 | B4 | Find one person in a long list |
 | B5 | Remove someone, see them lose access, and let them back in |
-| B5a | Read a report, remove the person or mark it handled. It never says who reported |
+| B5a | Read a report, remove the person or mark it handled. It never says who reported, and nobody can read a report about themselves |
 | B5b | Ask someone to join the team, change their role, take them off. They lose access at once |
 | B6 | Invitations and reminders cannot be sent by accident, and nobody is reminded twice in a day |
 | B6a | Print the QR poster, scan it with a phone, and sign in |
@@ -66,6 +66,8 @@ The code works only on this machine, and never for real attendees. Do not test w
 | S2 | A Bridge Builder cannot open another community's event |
 | S3 | Someone from one event cannot open another event's people |
 | S4 | Signed out, every inner page asks you to sign in |
+| S5 | The link to a draft event says "Not open yet" and nothing about the event |
+| S6 | Someone added to a team shows only as an address until they come |
 
 ## Joining
 

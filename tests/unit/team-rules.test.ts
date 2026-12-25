@@ -36,7 +36,8 @@ describe("managing a community", () => {
       member: vi.fn(async (_c: string, id: string) => roles[id] ? { id, role: roles[id] } : null),
       addMember: vi.fn(async () => true), setRole: vi.fn(async () => true), removeMember: vi.fn(async () => true), update: vi.fn(async () => {}),
     };
-    return { repository, deps: { communities: repository as unknown as CommunityRepository } };
+    const limiter = { consume: vi.fn(async () => true) };
+    return { repository, limiter, deps: { communities: repository as unknown as CommunityRepository, limiter } };
   };
 
   it("adds, changes and removes", async () => {
@@ -57,6 +58,15 @@ describe("managing a community", () => {
     await expect(updateCommunity({ ...by, form: { name: "X", city: "Y", website: "" } }, deps)).rejects.toThrow(/Only owners and admins/);
     await expect(changeTeamMember({ ...by, actorId: "me", memberId: "nobody", role: null }, deps)).rejects.toThrow(/not on your team/);
     for (const change of [repository.addMember, repository.removeMember, repository.update]) expect(change).not.toHaveBeenCalled();
+  });
+
+  it("stops adding and removing someone over and over, and keeps an owner", async () => {
+    const { repository, limiter, deps } = setup({ me: "owner", them: "owner" });
+    limiter.consume.mockResolvedValue(false);
+    await expect(addTeamMember({ community, actorId: "me", email: "a@example.com", role: "organizer" }, deps)).rejects.toThrow(/several times today/);
+    expect(repository.addMember).not.toHaveBeenCalled();
+    repository.removeMember.mockResolvedValue(false);
+    await expect(changeTeamMember({ community, actorId: "me", memberId: "them", role: null }, deps)).rejects.toThrow(/at least one owner/);
   });
 
   it("refuses an unknown role and a wrong web address", async () => {

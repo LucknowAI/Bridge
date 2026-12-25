@@ -58,7 +58,6 @@ export interface RosterPerson {
   id: string;
   name: string | null;
   email: string;
-  phone: string | null;
   designation: string | null;
   added_at: Date;
   invite_queued_at: Date | null;

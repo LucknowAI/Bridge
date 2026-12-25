@@ -12,5 +12,5 @@ export async function isSessionActive(session: Session): Promise<boolean> {
   const account = await attendees.accountState(session.attendeeId);
   if (!account || account.disabled_at) return false;
   if (account.sessions_revoked_at && session.iat * 1000 < account.sessions_revoked_at.getTime()) return false;
-  return isUserEnabled(session.sub);
+  return isUserEnabled(session);
 }

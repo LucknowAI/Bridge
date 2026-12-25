@@ -43,7 +43,7 @@ export default async function AttendeePage({ params, searchParams }: {
       {(state === "failed" || state === "invited" || state === "not_invited") && open && can("importRoster")
         ? <CorrectAddressForm action={correctAddressAction.bind(null, orgSlug, eventSlug, person.id)} email={person.email} />
         : <>
-          <dl className="detail-list"><div><dt>E-mail</dt><dd>{person.email}</dd></div>{person.phone && <div><dt>Phone</dt><dd>{person.phone}</dd></div>}</dl>
+          <dl className="detail-list"><div><dt>E-mail</dt><dd>{person.email}</dd></div></dl>
           {open && can("invite") && canInvite(factsOf(person)) && <ActionForm action={sendInvitationsAction.bind(null, orgSlug, eventSlug, person.id)} label="Invite" pendingLabel="Sending…" look="secondary" />}
         </>}
     </section>
