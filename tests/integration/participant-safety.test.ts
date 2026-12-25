@@ -28,7 +28,7 @@ describeDb("hiding, reporting and leaving", () => {
   let eventId: string;
   let otherEvent: string;
 
-  const seenBy = async (viewer: string) => (await participants.listCandidates({ eventId, excludeAttendeeId: viewer })).map((person) => person.attendeeId);
+  const seenBy = async (viewer: string) => (await participants.listCandidates({ eventId, viewerId: viewer })).map((person) => person.attendeeId);
 
   beforeAll(async () => {
     await migrate();
@@ -67,7 +67,7 @@ describeDb("hiding, reporting and leaving", () => {
     await hidePerson({ eventId, personId: ids.ann, hiddenId: ids.bo, tellOrganiser: true, message: "He kept following me." }, { safety, participants });
     for (const [me, other] of [[ids.ann, ids.bo], [ids.bo, ids.ann]]) {
       expect(await seenBy(me)).toEqual([ids.cy]);
-      expect(await participants.findCandidatesByIds(eventId, [other, ids.cy], me)).toHaveLength(1);
+      expect(await participants.findCandidatesByIds(eventId, [other, ids.cy], { viewerId: me })).toHaveLength(1);
       expect(await intros.listForParticipant(eventId, me)).toEqual([]);
       expect(await intros.getRevealedContacts(eventId, me)).toEqual([]);
       expect(await matches.listForParticipant(eventId, me)).toEqual([]);

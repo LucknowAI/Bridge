@@ -26,7 +26,11 @@ export interface ParticipantProfile extends Partial<ProfileLinks> {
   revision?: number;
   /** When the profile was last saved; part of cached explanation keys. */
   profileRevision?: string | null;
+  /** Read only for the person a list is made for; never for the candidates. */
   embedding?: number[] | null;
+  /** How close this candidate is to the viewer and to the search, 0–1, worked out by the database where the vectors are. */
+  viewerSimilarity?: number | null;
+  querySimilarity?: number | null;
   /** The provider/model that produced `embedding`; vectors are only compared within one model. */
   embeddingModel?: string | null;
 }

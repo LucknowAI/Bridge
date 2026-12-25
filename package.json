@@ -39,6 +39,7 @@
     "jobs:retry": "tsx tools/manage-jobs.ts retry",
     "models:usage": "tsx tools/model-usage.ts",
     "capacity:check": "tsx tools/capacity-check.ts",
+    "crowd": "tsx tools/crowd-test.ts",
     "db:verify": "tsx tools/verify-database.ts",
     "db:restore-rehearsal": "tsx tools/restore-rehearsal.ts",
     "brand:keycloak": "tsx tools/brand-keycloak.ts",

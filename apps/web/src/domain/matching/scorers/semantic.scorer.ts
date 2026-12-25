@@ -9,7 +9,8 @@ export class SemanticScorer implements Scorer {
   score(viewer: ParticipantProfile, candidate: ParticipantProfile): number {
     // Vectors from different models are not comparable; use the text fallback instead.
     const sameSpace = viewer.embeddingModel === undefined || candidate.embeddingModel === undefined || viewer.embeddingModel === candidate.embeddingModel;
-    const vectorScore = sameSpace ? cosineSimilarity(viewer.embedding, candidate.embedding) : 0;
+    // Closeness is the same both ways, so the reverse score, with the two swapped, uses it as well.
+    const vectorScore = candidate.viewerSimilarity ?? viewer.viewerSimilarity ?? (sameSpace ? cosineSimilarity(viewer.embedding, candidate.embedding) : 0);
     if (vectorScore > 0) return vectorScore;
     const left = tokenize([viewer.aboutMe, viewer.selfDescription, viewer.mostImpressiveBuild].join(" "));
     const right = tokenize([candidate.aboutMe, candidate.selfDescription, candidate.mostImpressiveBuild].join(" "));

@@ -1,7 +1,9 @@
+import type pg from "pg";
 import { matchingJobs, query, safety, transaction } from "@match-maker/db";
 import { lexicalTsQuery, nameTsQuery } from "../../domain/matching/search-query";
-import type { ParticipantRepository } from "../../application/ports/participant-repository";
+import type { CandidateQuery, ParticipantRepository } from "../../application/ports/participant-repository";
 import { Intent } from "../../domain/participant/intent";
+import { linksOf } from "../../domain/participant/profile-links";
 import type { ParticipantProfile, ParticipantProfileInput } from "../../domain/participant/participant.entity";
 
 interface ProfileRow {
@@ -24,7 +26,9 @@ interface ProfileRow {
   portfolio_url: string | null;
   share_email?: boolean;
   share_phone?: boolean;
-  embedding: string | number[] | null;
+  embedding?: string | null;
+  viewer_similarity?: number | null;
+  query_similarity?: number | null;
   profile_updated_at?: Date | null;
   profile_revision?: number;
   embedding_model?: string | null;
@@ -40,7 +44,7 @@ const OWN_COLUMNS = ["designation", "domain", "about_me", "self_description", "y
 const PROFILE_COLUMNS = `p.event_id, a.id as attendee_id, a.name,
   ${OWN_COLUMNS},
   p.intent, p.interests,
-  p.visible, p.linkedin_url, p.github_url, p.portfolio_url, p.embedding::text as embedding, p.profile_updated_at, p.profile_revision::int as profile_revision, p.embedding_model`;
+  p.visible, p.linkedin_url, p.github_url, p.portfolio_url, p.profile_updated_at, p.profile_revision::int as profile_revision, p.embedding_model`;
 const PROFILE_FROM = `from event_participants p
   join registered_attendees a on a.id = p.attendee_id`;
 /**
@@ -48,6 +52,9 @@ const PROFILE_FROM = `from event_participants p
  * join), visible, named, and with a saved event profile. Every results path —
  * fresh retrieval, cached ids, saved matches — applies this same rule.
  */
+/** Cosine similarity as 0 to 1, the scale the scorers use; null when either vector is missing. */
+const closeness = (one: string, other: string) => `(2 - (${one} <=> ${other})) / 2`;
+
 /** Profile text searched when no embeddings are available, with what they came for. */
 const SEARCH_DOCUMENT = `to_tsvector('simple', concat_ws(' ', a.name, replace(p.intent, '_', ' '), p.designation, p.domain, p.about_me,
   p.self_description, p.most_impressive_build, array_to_string(p.interests, ' ')))`;
@@ -55,13 +62,25 @@ const SEARCH_DOCUMENT = `to_tsvector('simple', concat_ws(' ', a.name, replace(p.
 export const ELIGIBLE_CANDIDATE = `p.visible = true and a.name is not null and p.profile_updated_at is not null and p.revoked_at is null`;
 
 export class PostgresParticipantRepository implements ParticipantRepository {
-  async findProfile(eventId: string, attendeeId: string): Promise<ParticipantProfile | null> {
+  async findProfile(eventId: string, attendeeId: string, options: { withVector?: boolean } = {}): Promise<ParticipantProfile | null> {
     const { rows } = await query<ProfileRow>(
-      `select ${PROFILE_COLUMNS}, a.email, a.phone, p.share_email, p.share_phone ${PROFILE_FROM}
+      `select ${PROFILE_COLUMNS}${options.withVector ? ", p.embedding::text as embedding" : ""}, a.email, a.phone, p.share_email, p.share_phone ${PROFILE_FROM}
         where p.event_id = $1 and a.id = $2 limit 1`,
       [eventId, attendeeId]
     );
     return rows[0] ? mapProfile(rows[0]) : null;
+  }
+
+  async findPeople(eventId: string, ids: string[]) {
+    if (!ids.length) return [];
+    const { rows } = await query<Pick<ProfileRow, "attendee_id" | "name" | "designation" | "domain" | "visible" | "linkedin_url" | "github_url" | "portfolio_url">>(
+      `select a.id as attendee_id, a.name, p.designation, p.domain, p.visible, p.linkedin_url, p.github_url, p.portfolio_url ${PROFILE_FROM}
+        where p.event_id = $1 and a.id = any($2::uuid[])`, [eventId, ids]);
+    return rows.map((row) => ({
+      id: row.attendee_id, name: row.name ?? "Participant", designation: row.designation, domain: row.domain,
+      // Someone who hides their profile keeps their links to themselves too.
+      links: linksOf(row.visible ? { linkedinUrl: row.linkedin_url, githubUrl: row.github_url, portfolioUrl: row.portfolio_url } : null),
+    }));
   }
 
   async rosterLinks(attendeeId: string) {
@@ -105,21 +124,22 @@ export class PostgresParticipantRepository implements ParticipantRepository {
     return saved;
   }
 
-  async listCandidates(input: {
-    eventId: string;
-    excludeAttendeeId: string | null;
-    embedding?: number[] | null;
-    terms?: string[];
-    welcomedIntents?: string[] | null;
-    /** The model that produced `embedding`; only candidates embedded by it are ranked by vector. */
-    embeddingModel?: string | null;
-    limit?: number;
-  }): Promise<ParticipantProfile[]> {
+  async listCandidates(input: CandidateQuery & { viewerId: string }): Promise<ParticipantProfile[]> {
+    const { rows } = await this.rankCandidates<ProfileRow>(
+      `${PROFILE_COLUMNS}, case when p.embedding_model is not distinct from $6 then ${closeness("p.embedding", "$3::vector")} end as viewer_similarity`, input, input.viewerId);
+    return rows.map(mapProfile);
+  }
+
+  async searchIds(input: CandidateQuery): Promise<string[]> {
+    return (await this.rankCandidates<{ id: string }>("a.id", input, null)).rows.map((row) => row.id);
+  }
+
+  private rankCandidates<T extends pg.QueryResultRow>(columns: string, input: CandidateQuery, viewerId: string | null) {
     const vector = toVector(input.embedding ?? null);
     // Lexical retrieval only when there is no query vector to rank by.
     const tsQuery = vector ? null : lexicalTsQuery(input.terms ?? []);
-    const { rows } = await query<ProfileRow>(
-      `select ${PROFILE_COLUMNS} ${PROFILE_FROM}
+    return query<T>(
+      `select ${columns} ${PROFILE_FROM}
         where p.event_id = $1 and ($2::uuid is null or a.id <> $2::uuid and ${safety.notHidden("p.event_id", "$2::uuid", "a.id")}) and ${ELIGIBLE_CANDIDATE}
           and ($5::text is null or ${SEARCH_DOCUMENT} @@ to_tsquery('simple', $5))
           and ($7::text[] is null or p.intent = any($7::text[]))
@@ -129,10 +149,9 @@ export class PostgresParticipantRepository implements ParticipantRepository {
                  case when $5::text is null then 0 else ts_rank(${SEARCH_DOCUMENT}, to_tsquery('simple', $5)) end desc,
                  a.name asc
         limit $4`,
-      [input.eventId, input.excludeAttendeeId, vector, Math.max(1, Math.min(100, input.limit ?? 50)),
+      [input.eventId, viewerId, vector, Math.max(1, Math.min(100, input.limit ?? 50)),
         tsQuery, input.embeddingModel ?? null, input.welcomedIntents ?? null, nameTsQuery(input.terms ?? [])]
     );
-    return rows.map(mapProfile);
   }
 
   async corpusRevision(eventId: string): Promise<number> {
@@ -140,13 +159,16 @@ export class PostgresParticipantRepository implements ParticipantRepository {
     return Number(rows[0]?.corpus_revision ?? 0);
   }
 
-  async findCandidatesByIds(eventId: string, ids: string[], viewerId: string): Promise<ParticipantProfile[]> {
+  async findCandidatesByIds(eventId: string, ids: string[], viewer: { viewerId: string; query?: number[] | null; model?: string | null }): Promise<ParticipantProfile[]> {
     if (!ids.length) return [];
     const { rows } = await query<ProfileRow>(
-      `select ${PROFILE_COLUMNS} ${PROFILE_FROM}
+      `select ${PROFILE_COLUMNS},
+              case when p.embedding_model is not distinct from me.embedding_model then ${closeness("p.embedding", "me.embedding")} end as viewer_similarity,
+              case when p.embedding_model is not distinct from $5 then ${closeness("p.embedding", "$4::vector")} end as query_similarity
+         ${PROFILE_FROM} left join event_participants me on me.event_id = p.event_id and me.attendee_id = $3
         where p.event_id = $1 and a.id = any($2::uuid[]) and a.id <> $3 and ${safety.notHidden("p.event_id", "$3::uuid", "a.id")} and ${ELIGIBLE_CANDIDATE}
         order by array_position($2::uuid[], a.id)`,
-      [eventId, ids, viewerId]
+      [eventId, ids, viewer.viewerId, toVector(viewer.query ?? null), viewer.model ?? null]
     );
     return rows.map(mapProfile);
   }
@@ -207,7 +229,9 @@ function mapProfile(row: ProfileRow): ParticipantProfile {
     revision: row.profile_revision ?? 0,
     embeddingModel: row.embedding_model ?? null,
     profileRevision: row.profile_updated_at ? new Date(row.profile_updated_at).toISOString() : null,
-    embedding: parseEmbedding(row.embedding),
+    embedding: parseEmbedding(row.embedding ?? null),
+    viewerSimilarity: row.viewer_similarity ?? null,
+    querySimilarity: row.query_similarity ?? null,
   };
 }
 
@@ -219,8 +243,7 @@ function toVector(vector: number[] | null): string | null {
   return `[${vector.join(",")}]`;
 }
 
-function parseEmbedding(value: ProfileRow["embedding"]): number[] | null {
-  if (Array.isArray(value)) return value.map(Number);
-  if (typeof value !== "string" || value.length < 2) return null;
+function parseEmbedding(value: string | null): number[] | null {
+  if (!value || value.length < 2) return null;
   return value.slice(1, -1).split(",").map(Number).filter(Number.isFinite);
 }

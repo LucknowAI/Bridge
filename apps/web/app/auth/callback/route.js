@@ -7,7 +7,7 @@ import {
   verifyIdToken,
   unsealOAuthState,
   verifyToken,
-  ensureUser,
+  subjectFor,
   sealSession,
   sessionCookieOptions,
   getSessionConfig,
@@ -64,7 +64,7 @@ async function handleMagicLink(token, origin, returnTo) {
     if (!attendee) return redirectTo(origin, loginErrorPath("unregistered", returnTo));
     if (!(await canReturnToPath(returnTo, attendee.id))) return redirectTo(origin, loginErrorPath("unregistered", returnTo));
 
-    const subject = await ensureUser(attendee.email, attendee.name);
+    const subject = await subjectFor(attendee);
     return await redirectWithSession(origin, returnTo, {
       sub: subject,
       email: attendee.email,

@@ -7,6 +7,7 @@ import { computeOnce } from "../../application/shared-computation";
 import { createHash } from "node:crypto";
 import type { LlmProvider } from "../../application/ports/llm-provider";
 import type { MatchRepository } from "../../application/ports/match-repository";
+import type { MatchCandidate } from "./match-strategy";
 import type { ParticipantRepository } from "../../application/ports/participant-repository";
 import { profileText, type ParticipantProfile } from "../participant/participant.entity";
 import { queryRelevance, queryTerms, searchScore } from "./search-query";
@@ -75,7 +76,7 @@ export class MatchingPipeline {
 
   constructor(
     private readonly participants: ParticipantRepository,
-    matches: MatchRepository,
+    private readonly matches: MatchRepository,
     private readonly embeddings: EmbeddingProvider,
     llm: LlmProvider | null,
     private readonly cache: CandidateCache,
@@ -88,7 +89,7 @@ export class MatchingPipeline {
 
   async run(input: MatchingInput) {
     if (input.mode === "search" && !input.query?.trim()) throw new Error("Enter a search query");
-    const storedProfile = await this.participants.findProfile(input.eventId, input.participantId);
+    const storedProfile = await this.participants.findProfile(input.eventId, input.participantId, { withVector: input.mode === "profile" });
     // Hidden viewers may still browse; only a saved profile is required.
     if (!storedProfile?.profileComplete) throw new Error("Complete your event profile before continuing");
 
@@ -96,7 +97,11 @@ export class MatchingPipeline {
 
     // A vector from another model is a different space: embed again with the current one.
     const current = storedProfile.embeddingModel === this.embeddings.id ? storedProfile.embedding ?? null : null;
-    const embedding = current ?? await this.embeddings.embed(profileText(storedProfile), "profile");
+    // Without the model service the list is made from words and answers, which beats no list.
+    const embedding = current ?? await this.embeddings.embed(profileText(storedProfile), "profile").catch((error) => {
+      console.warn("[matching] no vector for this profile; matching by its answers", (error as Error).message);
+      return null;
+    });
     if (embedding && !current) {
       await this.participants.setEmbedding(input.eventId, input.participantId, embedding, this.embeddings.id);
     }
@@ -113,10 +118,15 @@ export class MatchingPipeline {
     const compatible = this.filter.execute(viewer, retrieved);
     const scored = this.score.execute(viewer, compatible);
     const top = this.topK.execute(scored, input.limit ?? 12);
+    const publish = async (list: MatchCandidate[], rankedBy: string) => {
+      if (await this.persist.execute(input.eventId, input.participantId, list, `${MATCHING_PIPELINE_VERSION}+${rankedBy}`, input.expectedRevision) === false) throw new StaleRevisionError();
+    };
+    // Someone's very first list appears at once, in scored order; the model's order replaces it seconds later.
+    if (this.rerank.usesModel && top.length && !(await this.matches.listForParticipant(input.eventId, input.participantId, 1)).length) {
+      await publish(this.rerank.withoutModel(top), "score");
+    }
     const { candidates: ranked, rankedBy } = await this.rerank.execute(viewer, top);
-
-    const saved = await this.persist.execute(input.eventId, input.participantId, ranked, `${MATCHING_PIPELINE_VERSION}+${rankedBy}`, input.expectedRevision);
-    if (saved === false) throw new StaleRevisionError();
+    await publish(ranked, rankedBy);
     return ranked;
   }
 

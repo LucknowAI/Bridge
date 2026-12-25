@@ -13,6 +13,14 @@ const person = (attendeeId: string, overrides: Partial<ParticipantProfile> = {})
 });
 
 describe("embeddings from different models", () => {
+  it("uses the closeness the database worked out, the same in both directions", () => {
+    const scorer = new SemanticScorer();
+    const viewer = person("a");
+    const candidate = person("b", { viewerSimilarity: 0.8 });
+    expect(scorer.score(viewer, candidate)).toBe(0.8);
+    expect(scorer.score(candidate, viewer)).toBe(0.8);
+  });
+
   it("are never compared by the semantic scorer", () => {
     const scorer = new SemanticScorer();
     const a = person("a", { embedding: [1, 0], embeddingModel: "model-a" });

@@ -64,4 +64,17 @@ describe("computeOnce", () => {
     expect(result).toBeNull();
     expect(values.size).toBe(0);
   });
+
+  it("does not keep a crowd waiting for a result that will not come", async () => {
+    // The model service gives no answer, so the first caller has nothing to share.
+    const { cache, locks } = memoryCache();
+    const compute = vi.fn(() => slow<number[] | null>(null, 20));
+    const run = () => computeOnce<number[] | null>({
+      cache, key: "q", read: () => cache.getVector("q"), write: (v) => cache.setVector("q", v!, 60), compute, shouldStore: (v) => v !== null, waitMs: 5_000,
+    });
+    const started = Date.now();
+    expect(await Promise.all(Array.from({ length: 20 }, run))).toEqual(Array(20).fill(null));
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(locks.size).toBe(0);
+  });
 });

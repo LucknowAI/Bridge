@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   findByEmail: vi.fn(), noteSignIn: vi.fn(), findByPhone: vi.fn(), canReturnToPath: vi.fn(),
   issueChallenge: vi.fn(), sendLoginEmail: vi.fn(), verifyCode: vi.fn(),
-  ensureUser: vi.fn(), setSession: vi.fn(), exchangeCodeForTokens: vi.fn(),
+  subjectFor: vi.fn(), setSession: vi.fn(), exchangeCodeForTokens: vi.fn(),
   verifyIdToken: vi.fn(), unsealOAuthState: vi.fn(), sealSession: vi.fn(),
   buildAuthorizationUrl: vi.fn(), sealOAuthState: vi.fn(), verifyToken: vi.fn(),
   isGoogleSignInEnabled: vi.fn(),
@@ -53,7 +53,7 @@ beforeEach(() => {
   mocks.issueChallenge.mockResolvedValue({ code: "123456", token: "magic-token", expiresAt: new Date("2030-01-01") });
   mocks.sendLoginEmail.mockResolvedValue({ delivered: true });
   mocks.verifyCode.mockResolvedValue({ ok: true });
-  mocks.ensureUser.mockResolvedValue("kc-user");
+  mocks.subjectFor.mockResolvedValue("kc-user");
   mocks.unsealOAuthState.mockResolvedValue({ state: "expected", nonce: "nonce", codeVerifier: "verifier", returnTo: "/e/demo" });
   mocks.exchangeCodeForTokens.mockResolvedValue({ id_token: "id-token" });
   mocks.verifyIdToken.mockResolvedValue({ sub: "kc-user", email: attendee.email, email_verified: true });
@@ -86,7 +86,7 @@ describe("on-site email and phone login", () => {
     const response = await verifyOtp(jsonRequest({ email: attendee.email, code: "123456", returnTo: "/e/demo" }));
     expect(response.status).toBe(200);
     expect(response.headers.get("location")).toBeNull();
-    expect(mocks.ensureUser).toHaveBeenCalledWith(attendee.email, attendee.name);
+    expect(mocks.subjectFor).toHaveBeenCalledWith(attendee);
     expect(mocks.setSession).toHaveBeenCalledWith(expect.objectContaining({ sub: "kc-user", attendeeId: attendee.id, method: "email" }));
   });
 });

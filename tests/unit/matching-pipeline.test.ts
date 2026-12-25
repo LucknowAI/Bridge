@@ -17,17 +17,17 @@ const viewer = profile("viewer", { domain: "Machine Learning", interests: ["rag"
 const strong = profile("strong", { domain: "Machine Learning", interests: ["rag", "agents"] });
 const weak = profile("weak", { domain: "Cybersecurity", interests: ["kubernetes"] });
 
-function setup(llm: LlmProvider | null) {
+function setup(llm: LlmProvider | null, earlier: unknown[] = [strong]) {
   const participants = {
     findProfile: vi.fn(async () => viewer),
     listCandidates: vi.fn(async () => [weak, strong]),
     setEmbedding: vi.fn(),
   } as unknown as ParticipantRepository;
-  const matches = { save: vi.fn(), listForParticipant: vi.fn() } satisfies MatchRepository;
-  const embeddings = { embed: vi.fn(async () => null) };
+  const matches = { save: vi.fn(), listForParticipant: vi.fn(async () => earlier as never[]) } satisfies MatchRepository;
+  const embeddings = { id: "test", embed: vi.fn(async (): Promise<number[] | null> => null) };
   const cache = { get: vi.fn(), set: vi.fn() };
   const pipeline = new MatchingPipeline(participants, matches, embeddings, llm, cache);
-  return { pipeline, matches };
+  return { pipeline, matches, embeddings };
 }
 
 const run = (pipeline: MatchingPipeline) =>
@@ -67,5 +67,27 @@ describe("matching pipeline persistence", () => {
     const { pipeline } = setup(llm);
     const result = await run(pipeline);
     expect(result.every((candidate) => Boolean(candidate.reason))).toBe(true);
+  });
+
+  it("shows someone's very first list at once, then replaces it with the model's order", async () => {
+    let answer!: () => void;
+    const llm: LlmProvider = { id: "test-model", promptVersion: "p", rerank: vi.fn((_viewer, candidates) => new Promise((resolve) => { answer = () => resolve([...candidates].reverse()); })) };
+    const { pipeline, matches } = setup(llm, []);
+    const running = run(pipeline);
+    await vi.waitFor(() => expect(llm.rerank).toHaveBeenCalled());
+    // The model is still thinking, and the person has a list already.
+    expect(matches.save).toHaveBeenCalledTimes(1);
+    expect(ids(matches.save.mock.calls[0][2])).toEqual(["strong", "weak"]);
+    answer();
+    await running;
+    expect(ids(matches.save.mock.calls[1][2])).toEqual(["weak", "strong"]);
+  });
+
+  it("still makes a list when the profile cannot be turned into a vector", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { pipeline, embeddings, matches } = setup(null);
+    embeddings.embed.mockRejectedValue(new Error("service down"));
+    expect(ids(await run(pipeline))).toEqual(["strong", "weak"]);
+    expect(matches.save).toHaveBeenCalledTimes(1);
   });
 });

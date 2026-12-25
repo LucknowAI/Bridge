@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { attendees } from "@match-maker/db";
-import { verifyCode, ensureUser, CODE_LENGTH } from "@match-maker/auth";
+import { verifyCode, subjectFor, CODE_LENGTH } from "@match-maker/auth";
 import { canReturnToPath, setSession } from "@/lib/session";
 import { limitByIp, requireJson } from "@/lib/rate-limit";
 
@@ -61,7 +61,7 @@ export async function POST(request) {
 
     // Give the account a Keycloak identity so an e-mail login and a later
     // Google login for the same address resolve to the same `sub`.
-    const subject = await ensureUser(attendee.email, attendee.name);
+    const subject = await subjectFor(attendee);
 
     await attendees.noteSignIn(attendee.id);
     await setSession({

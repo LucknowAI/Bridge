@@ -15,6 +15,34 @@ function getFromAddress(): string {
   return process.env.EMAIL_FROM || `${BRAND.name} <onboarding@resend.dev>`;
 }
 
+/** Resend takes 10 a second for the whole account; web and worker share it. */
+const PER_SECOND = 5;
+/** A sign-in code is worth a short wait, but nobody waits longer than this for it. */
+const TRIES = 4;
+let nextSlot = 0;
+
+/**
+ * Sends one e-mail at a pace the provider accepts, and tries again when it
+ * still answers "too many". A room full of people asking for a code together
+ * waits a moment longer instead of seeing an error.
+ */
+async function deliver(resend: Resend, message: { from: string; to: string[]; subject: string; html: string; text: string }): Promise<{ id: string | null }> {
+  for (let attempt = 1; ; attempt++) {
+    const now = Date.now();
+    const slot = Math.max(now, nextSlot);
+    nextSlot = slot + 1000 / PER_SECOND;
+    if (slot > now) await new Promise((resolve) => setTimeout(resolve, slot - now));
+    const { data, error } = await resend.emails.send(message);
+    if (!error) return { id: data?.id ?? null };
+    if (!isTooMany(error) || attempt >= TRIES) throw new Error(error.message);
+    await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** (attempt - 1) + Math.random() * 300));
+  }
+}
+
+/** Too many this second; not a used-up daily or monthly quota, which a retry cannot help. */
+const isTooMany = (error: { name?: string; message?: string; statusCode?: number | null }) =>
+  !/quota/i.test(`${error.name} ${error.message}`) && (error.statusCode === 429 || error.name === "rate_limit_exceeded" || /too many requests/i.test(error.message ?? ""));
+
 export interface SendResult {
   /** False when the message was logged locally instead of actually sent. */
   delivered: boolean;
@@ -61,19 +89,7 @@ export async function sendLoginEmail(
     return { delivered: false, id: null };
   }
 
-  const { data, error } = await resend.emails.send({
-    from: getFromAddress(),
-    to: [to],
-    subject,
-    html,
-    text,
-  });
-
-  if (error) {
-    throw new Error(`Resend failed to send login e-mail: ${error.message}`);
-  }
-
-  return { delivered: true, id: data?.id ?? null };
+  return { delivered: true, ...await deliver(resend, { from: getFromAddress(), to: [to], subject, html, text }) };
 }
 
 export async function sendNotificationEmail(input: {
@@ -90,13 +106,6 @@ export async function sendNotificationEmail(input: {
     console.info(`[email:dev] ${input.subject} -> ${input.to}\n${input.text}`);
     return { delivered: false, id: null };
   }
-  const { data, error } = await resend.emails.send({
-    from: getFromAddress(),
-    to: [input.to],
-    subject: input.subject,
-    html: input.html,
-    text: input.text,
-  });
-  if (error) throw new Error(`Resend notification failed: ${error.message}`);
-  return { delivered: true, id: data?.id ?? null };
+  const { to, ...message } = input;
+  return { delivered: true, ...await deliver(resend, { from: getFromAddress(), to: [to], ...message }) };
 }

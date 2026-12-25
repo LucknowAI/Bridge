@@ -65,20 +65,18 @@ export async function getParticipantConnections(eventSlug: string) {
   ]);
   const canShare = { email: Boolean(me?.email), phone: Boolean(me?.phone) };
   const contacts = new Map(revealed.map(({ intro, contact, mine }) => [intro.id, { ...contact, mine, canShare }]));
-  return Promise.all(requests.map(async (intro) => {
-    const otherId = intro.requesterId === session.attendeeId ? intro.recipientId : intro.requesterId;
-    const other = await container.participants.findProfile(event.id, otherId);
-    return {
-      id: intro.id,
-      status: intro.status,
-      message: intro.message,
-      createdAt: intro.createdAt.toISOString(),
-      incoming: intro.recipientId === session.attendeeId,
-      participant: { id: otherId, name: other?.name ?? "Participant", designation: other?.designation, domain: other?.domain, links: linksOf(other?.visible ? other : null) },
-      contact: contacts.get(intro.id) ?? null,
-      locationAsked: locationRequests.find((request) => request.introId === intro.id && request.direction === "outgoing") ?? null,
-      locationIncoming: locationRequests.find((request) => request.introId === intro.id && request.direction === "incoming" && request.status === "pending") ?? null,
-    };
+  const otherOf = (intro: (typeof requests)[number]) => intro.requesterId === session.attendeeId ? intro.recipientId : intro.requesterId;
+  const people = new Map((await container.participants.findPeople(event.id, requests.map(otherOf))).map((person) => [person.id, person]));
+  return requests.map((intro) => ({
+    id: intro.id,
+    status: intro.status,
+    message: intro.message,
+    createdAt: intro.createdAt.toISOString(),
+    incoming: intro.recipientId === session.attendeeId,
+    participant: people.get(otherOf(intro)) ?? { id: otherOf(intro), name: "Participant", designation: null, domain: null, links: linksOf(null) },
+    contact: contacts.get(intro.id) ?? null,
+    locationAsked: locationRequests.find((request) => request.introId === intro.id && request.direction === "outgoing") ?? null,
+    locationIncoming: locationRequests.find((request) => request.introId === intro.id && request.direction === "incoming" && request.status === "pending") ?? null,
   }));
 }
 

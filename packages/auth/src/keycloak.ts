@@ -356,27 +356,82 @@ export async function ensureUser(
 
 // ── User status ──────────────────────────────────────────────────────────────
 // Sessions outlive a Keycloak disable or delete, so requests re-check the user.
-// The answer is cached briefly per replica; when Keycloak cannot be reached the
-// user is treated as enabled, and the database checks still apply.
+// The answer is kept for five to ten minutes per replica; when Keycloak cannot be reached the last
+// answer stands, and the database checks still apply.
 
 const USER_STATUS_TTL_MS = 5 * 60 * 1000;
 const userStatus = new Map<string, { enabled: boolean; until: number }>();
 
-export async function isUserEnabled(sub: string, now = Date.now()): Promise<boolean> {
-  const cached = userStatus.get(sub);
-  if (cached && cached.until > now) return cached.enabled;
-  let enabled: boolean;
+/**
+ * Nobody at an event should notice when Keycloak is slow or down. The first
+ * call that fails, or takes longer than a moment, stops further calls for a
+ * while, so an outage costs one short wait and not one on every page.
+ */
+const PATIENCE_MS = 2_500;
+const REST_AFTER_FAILURE_MS = 30_000;
+let restUntil = 0;
+
+async function ifAvailable<T>(call: () => Promise<T>, now: number): Promise<T | null> {
+  if (now < restUntil) return null;
+  let timer: NodeJS.Timeout | undefined;
   try {
-    const res = await adminFetch(`/users/${encodeURIComponent(sub)}`);
-    if (res.status === 404) enabled = false;
-    else if (!res.ok) throw new Error(`Keycloak user lookup failed (${res.status})`);
-    else enabled = ((await res.json()) as { enabled?: boolean }).enabled !== false;
+    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("no answer in time")), PATIENCE_MS); });
+    return await Promise.race([call(), late]);
   } catch (error) {
-    console.warn("[auth] could not check Keycloak user status; allowing:", (error as Error).message);
-    return true;
+    restUntil = now + REST_AFTER_FAILURE_MS;
+    console.warn(`[auth] Keycloak unavailable; going on without it for ${REST_AFTER_FAILURE_MS / 1000}s:`, (error as Error).message);
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
-  userStatus.set(sub, { enabled, until: now + USER_STATUS_TTL_MS });
-  return enabled;
+}
+
+/** The start of a session id that is ours alone, because Keycloak could not be asked. */
+const LOCAL_SUBJECT = "attendee:";
+
+/**
+ * The session id for someone who proved their address with a code: their
+ * Keycloak user, so that Google and e-mail sign-in are the same account. An
+ * e-mail sign-in does not need Keycloak otherwise, so it goes on without it.
+ */
+export async function subjectFor(attendee: { id: string; email: string; name: string | null }, now = Date.now()): Promise<string> {
+  return await ifAvailable(() => ensureUser(attendee.email, attendee.name), now) ?? `${LOCAL_SUBJECT}${attendee.id}`;
+}
+
+/**
+ * Whether Keycloak still lets this user in. Someone seen before is answered
+ * from memory at once, and an old answer is renewed behind the page, so no
+ * page waits for Keycloak in the middle of an event. The database check of
+ * the account, which every request makes, does not depend on it.
+ */
+export async function isUserEnabled(sub: string, now = Date.now()): Promise<boolean> {
+  if (sub.startsWith(LOCAL_SUBJECT)) return true;
+  const known = userStatus.get(sub);
+  if (known) {
+    if (known.until <= now) void renewStatus(sub, now);
+    return known.enabled;
+  }
+  return await renewStatus(sub, now) ?? true;
+}
+
+const renewing = new Map<string, Promise<boolean | null>>();
+
+/** One question to Keycloak per user at a time; null when it could not be asked. */
+function renewStatus(sub: string, now: number): Promise<boolean | null> {
+  const running = renewing.get(sub);
+  if (running) return running;
+  const asking = ifAvailable(async () => {
+    const res = await adminFetch(`/users/${encodeURIComponent(sub)}`);
+    if (res.status === 404) return false;
+    if (!res.ok) throw new Error(`user lookup failed (${res.status})`);
+    return ((await res.json()) as { enabled?: boolean }).enabled !== false;
+  }, now).then((enabled) => {
+    // Not all at the same moment for people who arrived together.
+    if (enabled !== null) userStatus.set(sub, { enabled, until: now + USER_STATUS_TTL_MS * (1 + Math.random()) });
+    return enabled;
+  }).finally(() => renewing.delete(sub));
+  renewing.set(sub, asking);
+  return asking;
 }
 
 /** Enables or disables a Keycloak user, ending their Keycloak sessions on disable. */
@@ -384,14 +439,14 @@ export async function setUserEnabled(sub: string, enabled: boolean): Promise<voi
   const res = await adminFetch(`/users/${encodeURIComponent(sub)}`, { method: "PUT", body: JSON.stringify({ enabled }) });
   if (!res.ok) throw new Error(`Keycloak user update failed (${res.status})`);
   if (!enabled) await logoutUser(sub);
-  userStatus.delete(sub);
+  userStatus.set(sub, { enabled, until: Date.now() + USER_STATUS_TTL_MS });
 }
 
 /** Deletes the Keycloak user (account erasure). Missing users are fine. */
 export async function deleteUser(sub: string): Promise<void> {
   const res = await adminFetch(`/users/${encodeURIComponent(sub)}`, { method: "DELETE" });
   if (!res.ok && res.status !== 404) throw new Error(`Keycloak user deletion failed (${res.status})`);
-  userStatus.delete(sub);
+  userStatus.set(sub, { enabled: false, until: Date.now() + USER_STATUS_TTL_MS });
 }
 
 /** Ends the user's Keycloak (SSO) sessions, so Google sign-in asks again. */
@@ -405,6 +460,8 @@ export function resetCaches(): void {
   discoveryCache = null;
   adminToken = null;
   userStatus.clear();
+  renewing.clear();
+  restUntil = 0;
   jwks = null;
   jwksUri = null;
 }

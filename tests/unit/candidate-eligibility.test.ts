@@ -31,6 +31,7 @@ describe("matching pipeline viewer", () => {
     const participants = {
       findProfile: vi.fn(async () => viewer),
       listCandidates: vi.fn(async () => [eligible, hidden, incomplete]),
+      searchIds: vi.fn(async () => [eligible, hidden, incomplete].map((person) => person.attendeeId)),
       findCandidatesByIds: vi.fn(async (_event: string, ids: string[]) => [eligible, hidden, incomplete].filter((p) => ids.includes(p.attendeeId))),
       corpusRevision: vi.fn(async () => 1),
       setEmbedding: vi.fn(),

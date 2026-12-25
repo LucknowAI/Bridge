@@ -57,6 +57,13 @@ export async function computeOnce<T>(input: {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     const shared = await read();
     if (shared !== null) return shared;
+    // The lock is free again but nothing was shared: there is no result to wait
+    // for (the model service gave none), so stop here instead of at the deadline.
+    const free = await input.cache.acquire(`compute:${input.key}`, SHARED_LOCK_MS).catch(() => null);
+    if (free) {
+      await input.cache.release(`compute:${input.key}`, free).catch(() => {});
+      break;
+    }
   }
   const value = await input.compute();
   await store(value);

@@ -31,6 +31,8 @@ export async function processEmbedJob(onlyEventId: string | null = null): Promis
   } catch (error) {
     console.error(`[worker:embed] job ${job.id} failed`, error);
     await matchingJobs.fail(job.id, error instanceof Error ? error.message : String(error));
+    // Nobody waits for the model service to come back: a list from their answers now, a better one after a retry.
+    if (job.attempts === 1) await matchingJobs.enqueue(job.event_id, job.participant_id, "match", { revision: job.revision, trigger: job.trigger_kind });
   }
   return true;
 }

@@ -50,7 +50,7 @@ export function queryRelevance(terms: string[], queryEmbedding: number[] | null,
   const name = new Set(wordsOf(profile.name));
   if (terms.length && terms.every((term) => name.has(term))) return 1;
   const comparable = queryModel === undefined || profile.embeddingModel === undefined || profile.embeddingModel === queryModel;
-  const semantic = comparable ? cosineSimilarity(queryEmbedding, profile.embedding) : 0;
+  const semantic = profile.querySimilarity ?? (comparable ? cosineSimilarity(queryEmbedding, profile.embedding) : 0);
   return semantic > 0 ? semantic : lexicalRelevance(terms, profile);
 }
 
