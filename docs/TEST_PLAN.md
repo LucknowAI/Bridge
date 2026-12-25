@@ -23,7 +23,8 @@ The code works only on this machine, and never for real attendees. Do not test w
 
 | # | Check |
 | --- | --- |
-| P1 | Sign in from the first page and land in your own event |
+| P1 | Sign in from the first page. With one live event you land in it; with several you choose one |
+| P1a | Open an event link and sign in right there. Its date and place are shown |
 | P2 | An address that is not on the list is told so, and what to do |
 | P3 | A wrong code is refused, and the right one still works |
 | P4 | First visit: five questions, all answerable before the event. Everything missing is pointed out at once, and nothing typed is lost |
@@ -41,14 +42,14 @@ The code works only on this machine, and never for real attendees. Do not test w
 
 | # | Check |
 | --- | --- |
-| B1 | Create an event, and be told the next step |
+| B1 | Create an event with a date and venue, follow the four steps, and open it |
 | B2 | Add people from Excel and from CSV. A bad file is explained |
 | B3 | Choose what people can come for, and the places |
 | B4 | Find one person in a long list |
 | B5 | Remove someone, see them lose access, and let them back in |
 | B6 | Invitations cannot be sent by accident |
 | B7 | Results match what happened |
-| B8 | Finish the event: people keep their connections, nothing new starts |
+| B8 | Finish the event: people keep their connections, nothing new starts. Open it again |
 
 ## Nobody gets in who should not
 

@@ -7,10 +7,6 @@ export class PostgresMatchQueue implements MatchQueue {
     const row = await matchingJobs.latestForParticipant(eventId, participantId);
     return row ? toSnapshot(row) : null;
   }
-
-  async latestJobsForEvent(eventId: string): Promise<JobSnapshot[]> {
-    return (await matchingJobs.latestForEvent(eventId)).map(toSnapshot);
-  }
 }
 
 function toSnapshot(row: matchingJobs.JobSnapshot): JobSnapshot {

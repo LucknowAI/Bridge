@@ -3,9 +3,9 @@ import { boundedList, boundedText, LIMITS, ValidationError, type ValidationError
 import { fieldChoice, OTHER_FIELD } from "@/src/domain/participant/profile-questions";
 import { validateProfile, type ParticipantProfileInput } from "@/src/domain/participant/participant.entity";
 import { Intent } from "@/src/domain/participant/intent";
-import { createEvent, updateEvent } from "@/src/application/use-cases/manage-event";
+import { createEvent, setEventStatus, updateEvent, type EventForm } from "@/src/application/use-cases/manage-event";
 import { searchParticipants } from "@/src/application/use-cases/search-participants";
-import type { EventRepository } from "@/src/application/ports/event-repository";
+import type { EventRecord, EventRepository } from "@/src/application/ports/event-repository";
 import type { MatchingPipeline } from "@/src/domain/matching/pipeline";
 
 /** Runs `action` and returns the ValidationError it throws. */
@@ -101,26 +101,40 @@ describe("event settings", () => {
     hasOrganizationAccess: vi.fn(async () => true),
     organizerRoles: vi.fn(async () => ({ event: "owner", organization: null })),
     create: vi.fn(async (record) => record),
-    update: vi.fn(async (record) => record),
-  } as unknown as EventRepository;
-  const create = (overrides: Record<string, string>) =>
-    createEvent({ organizationSlug: "org", organizerId: "me", name: "AI Meetup", ...overrides }, events);
-  const update = (overrides: Record<string, unknown>) =>
-    updateEvent({ eventId: "event", organizerId: "me", ...overrides }, events);
+    update: vi.fn(async (_id, details) => details),
+    setStatus: vi.fn(async () => {}),
+  };
+  const repository = events as unknown as EventRepository;
+  const form: EventForm = { name: "AI Meetup", description: "An evening of demos", startsAt: "2027-01-09T17:00", endsAt: "2027-01-09T21:00", venue: "Riverside Hall" };
+  const now = new Date("2026-12-25T00:00:00Z");
+  const create = (overrides: Partial<EventForm> = {}) => createEvent({ ...form, organizationSlug: "org", organizerId: "me", now, ...overrides }, repository);
+  const update = (overrides: Record<string, unknown> = {}) =>
+    updateEvent({ ...form, eventId: "event", organizerId: "me", timeZone: "Asia/Kolkata", intents: ["NETWORKING"], zones: [], ...overrides }, repository);
 
-  it("builds the slug from the name and clears a blank description", async () => {
-    await expect(create({ description: " " })).resolves.toMatchObject({ slug: "ai-meetup", description: null });
+  it("makes the link from the name, and reads the times in the event's zone", async () => {
+    await expect(create()).resolves.toMatchObject({ slug: "ai-meetup", startsAt: new Date("2027-01-09T11:30:00Z"), endsAt: new Date("2027-01-09T15:30:00Z") });
+  });
+
+  it("finds another link when the name is taken by any community", async () => {
+    events.create.mockRejectedValueOnce(Object.assign(new Error("duplicate"), { code: "23505" }));
+    await expect(create()).resolves.toMatchObject({ slug: "ai-meetup-2027-01" });
+  });
+
+  it("reports everything missing together", async () => {
+    const error = await create({ name: "", description: " ", startsAt: "", endsAt: "soon", venue: "" }).catch((caught) => caught);
+    expect((error as ValidationErrors).errors.map((item) => item.field)).toEqual(["name", "description", "startsAt", "endsAt", "venue"]);
   });
 
   it.each([
     ["name", { name: "A" }],
-    ["slug", { slug: "!!!", name: "??" }],
     ["description", { description: "x".repeat(LIMITS.eventDescription + 1) }],
-  ] as const)("rejects an invalid %s on create", async (field, overrides) => {
+    ["endsAt", { endsAt: "2027-01-09T16:00" }],
+    ["endsAt", { startsAt: "2026-01-09T16:00", endsAt: "2026-01-09T18:00" }],
+  ] as const)("rejects a wrong %s", async (field, overrides) => {
     expect((await rejection(() => create(overrides))).field).toBe(field);
   });
 
-  it("normalises intents and zones on update", async () => {
+  it("tidies goals and places on update", async () => {
     await expect(update({ intents: ["networking", " hiring "], zones: ["Hall", "", "Hall"] }))
       .resolves.toMatchObject({ intents: ["NETWORKING", "HIRING"], zones: ["Hall"] });
   });
@@ -129,8 +143,17 @@ describe("event settings", () => {
     ["intents", { intents: ["PARTYING"] }],
     ["intents", { intents: [""] }],
     ["zones", { zones: Array.from({ length: LIMITS.zoneCount + 1 }, (_, i) => `Zone ${i}`) }],
-  ] as const)("rejects invalid %s on update", async (field, overrides) => {
+  ] as const)("rejects wrong %s on update", async (field, overrides) => {
     expect((await rejection(() => update(overrides))).field).toBe(field);
+  });
+
+  it("opens an event only once it has a date and a venue, and never finishes a draft", async () => {
+    const event = { id: "event", status: "draft", starts_at: new Date(), ends_at: new Date(), venue: "Hall" } as EventRecord;
+    const set = (changes: Partial<EventRecord>, status: "open" | "closed") => setEventStatus({ event: { ...event, ...changes }, organizerId: "me", status }, repository);
+    await expect(set({ venue: null }, "open")).rejects.toThrow(/date and venue/);
+    await expect(set({}, "closed")).rejects.toThrow(/Open the event/);
+    await set({}, "open");
+    expect(events.setStatus).toHaveBeenCalledWith("event", "open");
   });
 });
 

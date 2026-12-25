@@ -1,5 +1,5 @@
 import { events, query } from "@match-maker/db";
-import type { EventRepository, EventRecord } from "../../application/ports/event-repository";
+import type { EventDetails, EventRecord, EventRepository } from "../../application/ports/event-repository";
 
 export class PostgresEventRepository implements EventRepository {
   findBySlug(organizationSlug: string, eventSlug: string) {
@@ -11,8 +11,8 @@ export class PostgresEventRepository implements EventRepository {
   listForAttendee(attendeeId: string) {
     return events.listForAttendee(attendeeId);
   }
-  startingPoint(attendeeId: string) {
-    return events.startingPoint(attendeeId);
+  organizationsOf(attendeeId: string) {
+    return events.organizationsOf(attendeeId);
   }
   findOrganization(slug: string) {
     return events.findOrganization(slug);
@@ -29,13 +29,14 @@ export class PostgresEventRepository implements EventRepository {
   isOrganizer(eventId: string, attendeeId: string) {
     return events.isOrganizer(eventId, attendeeId);
   }
-  async create(input: { organizationId: string; organizerId: string; name: string; slug: string; description?: string | null }) {
-    const created = await events.create(input);
-    const resolved = await events.findBySlug(created.organization_slug || "", input.slug);
-    return (resolved ?? created) as EventRecord;
+  create(input: Parameters<EventRepository["create"]>[0]) {
+    return events.create(input);
   }
-  update(input: Parameters<EventRepository["update"]>[0]) {
-    return events.update(input);
+  update(eventId: string, details: EventDetails) {
+    return events.update(eventId, details);
+  }
+  setStatus(eventId: string, status: EventRecord["status"]) {
+    return events.setStatus(eventId, status);
   }
   roster(eventId: string) {
     return events.roster(eventId);
@@ -69,6 +70,8 @@ export class PostgresEventRepository implements EventRepository {
   async analytics(eventId: string) {
     const { rows } = await query<{
       roster: string;
+      not_invited: string;
+      invite_failed: string;
       invited: string;
       claimed: string;
       removed: string;
@@ -79,6 +82,8 @@ export class PostgresEventRepository implements EventRepository {
     }>(
       `select
          (select count(*) from event_participants where event_id = $1 and revoked_at is null) as roster,
+         (select count(*) from event_participants where event_id = $1 and revoked_at is null and invited_at is null and invite_error is null and claimed_at is null) as not_invited,
+         (select count(*) from event_participants where event_id = $1 and revoked_at is null and invite_error is not null and claimed_at is null) as invite_failed,
          (select count(*) from event_participants where event_id = $1 and revoked_at is null and invited_at is not null) as invited,
          (select count(*) from event_participants where event_id = $1 and revoked_at is null and claimed_at is not null) as claimed,
          (select count(*) from event_participants where event_id = $1 and revoked_at is not null) as removed,
@@ -90,6 +95,8 @@ export class PostgresEventRepository implements EventRepository {
     );
     return {
       roster: Number(rows[0]?.roster ?? 0),
+      notInvited: Number(rows[0]?.not_invited ?? 0),
+      inviteFailed: Number(rows[0]?.invite_failed ?? 0),
       invited: Number(rows[0]?.invited ?? 0),
       claimed: Number(rows[0]?.claimed ?? 0),
       removed: Number(rows[0]?.removed ?? 0),

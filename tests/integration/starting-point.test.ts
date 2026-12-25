@@ -4,6 +4,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { attendees, closePool, events, query } from "@match-maker/db";
+import { eventChoices, startingPath } from "../../apps/web/src/application/use-cases/choose-event";
+import { PostgresEventRepository } from "../../apps/web/src/infrastructure/postgres/event.repo";
 import { migrate } from "../../packages/db/src/migrate";
 
 const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
@@ -34,15 +36,37 @@ describeDb("starting point", () => {
     await closePool();
   });
 
-  it("sends an organizer to their events, even when they also attend", async () => {
-    expect(await events.startingPoint(ids.owner)).toEqual({ organizationSlug: ORG });
-  });
+  const start = async (key: string) => startingPath(await eventChoices(ids[key], new PostgresEventRepository()));
 
-  it("sends an attendee to an open event before a newer closed one, and never to one they were removed from", async () => {
-    expect(await events.startingPoint(ids.guest)).toEqual({ eventSlug: `${ORG}-open` });
+  it("asks an organiser who also attends which one they are here for", async () => expect(await start("owner")).toBe("/my-events"));
+
+  it("sends an attendee to their open event, and never to one they were removed from", async () => {
+    expect(await start("guest")).toBe(`/e/${ORG}-open`);
     await events.setRevoked(eventIds.open, ids.guest, true);
-    expect(await events.startingPoint(ids.guest)).toEqual({ eventSlug: `${ORG}-closed` });
+    expect(await start("guest")).toBe(`/e/${ORG}-closed`);
+    await events.setRevoked(eventIds.open, ids.guest, false);
   });
 
-  it("has nowhere to send someone on no event", async () => expect(await events.startingPoint(ids.nobody)).toBeNull());
+  it("asks someone on two open events, the soonest first", async () => {
+    await query(`update events set status = 'open', starts_at = now() + interval '1 day' where id = $1`, [eventIds.closed]);
+    await query(`update events set starts_at = now() + interval '2 days' where id = $1`, [eventIds.open]);
+    expect(await start("guest")).toBe("/my-events");
+    expect((await events.listForAttendee(ids.guest)).map((event) => event.slug)).toEqual([`${ORG}-closed`, `${ORG}-open`]);
+  });
+
+  it("has nowhere to send someone on no event", async () => expect(await start("nobody")).toBeNull());
+
+  it("finishes an event a week after it ends, counting again when it is opened again", async () => {
+    const status = async () => (await events.findById(eventIds.open))!.status;
+    const end = (days: number) => query(`update events set starts_at = now() - interval '30 days', ends_at = now() - make_interval(days => $2) where id = $1`, [eventIds.open, days]);
+    await end(6);
+    await events.finishPast(7);
+    expect(await status()).toBe("open");
+    await end(8);
+    expect(await events.finishPast(7)).toContain(eventIds.open);
+    expect(await status()).toBe("closed");
+    await events.setStatus(eventIds.open, "open");
+    await events.finishPast(7);
+    expect(await status()).toBe("open");
+  });
 });

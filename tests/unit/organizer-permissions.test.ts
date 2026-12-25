@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assertOrganizerCan, canCreateEvent, organizerCan, type OrganizerAction, type OrganizerRole } from "@/src/domain/shared/organizer-permissions";
 
-const ACTIONS: OrganizerAction[] = ["view", "invite", "computeMatches", "configure", "importRoster", "manageAccess"];
+const ACTIONS: OrganizerAction[] = ["view", "invite", "configure", "importRoster", "manageAccess"];
 type Row = [string, OrganizerRole | null, OrganizerRole | null, OrganizerAction[]];
 
 const POLICY: Row[] = [
@@ -10,7 +10,7 @@ const POLICY: Row[] = [
   ["organization organizer without an event role", null, "organizer", []],
   ["event owner", "owner", "organizer", ACTIONS],
   ["event admin", "admin", null, ACTIONS],
-  ["event organizer", "organizer", "organizer", ["view", "invite", "computeMatches"]],
+  ["event organizer", "organizer", "organizer", ["view", "invite"]],
   ["nobody", null, null, []],
 ];
 

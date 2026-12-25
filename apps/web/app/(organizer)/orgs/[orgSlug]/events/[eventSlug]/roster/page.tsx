@@ -63,7 +63,7 @@ export default async function RosterPage({ params, searchParams }: {
       <h2>Add people</h2>
       <RosterUploadForm action={importEventRosterAction.bind(null, orgSlug, eventSlug)} />
     </section>}
-    {pending > 0 && can("invite") && <section className="panel">
+    {pending > 0 && can("invite") && <section className="panel" id="invite">
       <h2>Invite by e-mail</h2>
       <p className="lede">{pending} {pending === 1 ? "person has" : "people have"} not been invited yet.</p>
       <ActionForm action={sendInvitationsAction.bind(null, orgSlug, eventSlug, null)} label={`Send ${pending} invitation${pending === 1 ? "" : "s"}`} pendingLabel="Sending invitations…">

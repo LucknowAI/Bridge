@@ -103,9 +103,11 @@ export async function seed(): Promise<number> {
   const organizationId = organizationRows[0]?.id;
   if (!organizationId) throw new Error("Could not seed the demo organization");
   const { rows: eventRows } = await query<{ id: string }>(
-    `insert into events (organization_id, name, slug, description, status, zones)
-     values ($1, 'Builders Meetup', 'demo', 'A local demo event for Bridge.', 'open', '["Main hall","Workshop room","Registration desk"]'::jsonb)
-     on conflict (organization_id, slug) do update set status = 'open', name = excluded.name, description = excluded.description returning id`,
+    `insert into events (organization_id, name, slug, description, status, zones, starts_at, ends_at, venue)
+     values ($1, 'Builders Meetup', 'demo', 'A local demo event for Bridge.', 'open', '["Main hall","Workshop room","Registration desk"]'::jsonb,
+             date_trunc('day', now()) + interval '14 days 11 hours', date_trunc('day', now()) + interval '14 days 15 hours', 'Riverside Hall, Lucknow')
+     on conflict (organization_id, slug) do update set status = 'open', name = excluded.name, description = excluded.description,
+       starts_at = excluded.starts_at, ends_at = excluded.ends_at, venue = excluded.venue returning id`,
     [organizationId]
   );
   const eventId = eventRows[0]?.id;

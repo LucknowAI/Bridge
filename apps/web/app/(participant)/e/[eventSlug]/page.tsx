@@ -1,12 +1,15 @@
+import { isGoogleSignInEnabled } from "@match-maker/auth";
 import { BRAND } from "@match-maker/brand";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import SignIn from "@/components/SignIn";
 import Brand from "@/components/ui/Brand";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getContainer } from "@/src/composition/container";
 import { signOutCurrentUser } from "../../../actions/participant.actions";
 import { eventAllows } from "@/src/domain/shared/event-lifecycle";
+import { formatWhen } from "@/src/domain/shared/event-schedule";
 
 export default async function EventLandingPage({ params }: { params: Promise<{ eventSlug: string }> }) {
   const { eventSlug } = await params;
@@ -15,22 +18,22 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
   if (!event) notFound();
 
   const session = await getSession();
-  const returnTo = `/e/${eventSlug}/profile`;
+  const place = <p className="door-place">{[event.starts_at && formatWhen(event.starts_at, event.time_zone), event.venue, `By ${event.organization_name}`]
+    .filter(Boolean).map((line) => <span key={line as string}>{line}</span>)}</p>;
   if (!session) {
-    return <Door title={event.name}>
-      <p>{event.description || "Meet the right people at this event."}</p>
-      {event.status === "open"
-        ? <>
-          <p>See who is worth meeting before you walk in.</p>
-          <Link className="btn" href={`/login?returnTo=${encodeURIComponent(returnTo)}`}>Sign in with your invited e-mail</Link>
-        </>
-        : <p>Registration is {event.status}.</p>}
+    const intro = <><h1>{event.name}</h1>{place}{event.description && <p>{event.description}</p>}</>;
+    // A finished event still lets people in to their connections.
+    return <Door>{event.status === "draft"
+      ? <>{intro}<p>This event is not open yet. Come back when the organiser opens it.</p></>
+      : <SignIn returnTo={`/e/${eventSlug}`} emailLabel="Your registered e-mail" googleEnabled={isGoogleSignInEnabled()}
+        intro={<>{intro}{event.status === "closed" && <p>This event has finished. Sign in to see the people you met.</p>}</>} />}
     </Door>;
   }
 
   if (!(await container.participants.hasEventAccess(event.id, session.attendeeId))) {
     const removed = await container.events.rosterState(event.id, session.attendeeId) === "revoked";
-    return <Door title={event.name}>
+    return <Door>
+      <h1>{event.name}</h1>
       <p>{removed
         ? "The organiser removed this account's access to the event. Contact them if you think this is a mistake."
         : "This account is not on the list for this event. If you registered with a different e-mail, sign out and use that one, or ask the organiser to add this e-mail."}</p>
@@ -42,22 +45,23 @@ export default async function EventLandingPage({ params }: { params: Promise<{ e
   const profile = await container.participants.findProfile(event.id, session.attendeeId);
   if (event.status === "open") redirect(profile?.profileComplete ? `/e/${eventSlug}/matches` : `/e/${eventSlug}/profile`);
 
-  return <Door title={event.name}>
+  return <Door>
+    <h1>{event.name}</h1>
+    {place}
     {eventAllows(event.status, "viewMatches")
       ? <>
-        <p>This event has closed. Your people and connections stay available, and you can still answer anyone who asked to meet you.</p>
+        <p>This event has finished. Your people and connections stay available, and you can still answer anyone who asked to meet you.</p>
         <Link className="btn" href={`/e/${eventSlug}/matches`}>See your people</Link>
         <Link className="btn btn-secondary" href={`/e/${eventSlug}/connections`}>Connections</Link>
       </>
-      : <p>This event has not opened yet. Come back when the organiser opens registration.</p>}
+      : <p>This event is not open yet. Come back when the organiser opens it.</p>}
     <form action={signOutCurrentUser} style={{ marginTop: 20 }}><button className="link-button" type="submit">Sign out</button></form>
   </Door>;
 }
 
-function Door({ title, children }: { title: string; children: ReactNode }) {
+function Door({ children }: { children: ReactNode }) {
   return <main className="door">
     <Brand />
-    <h1>{title}</h1>
     {children}
     <p className="door-foot">{BRAND.poweredBy}</p>
   </main>;

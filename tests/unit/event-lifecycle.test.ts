@@ -22,7 +22,6 @@ const POLICY: Array<[EventAction, boolean, boolean, boolean]> = [
   ["shareZone", false, true, false],
   ["viewMatches", false, true, true],
   ["respondToIntro", false, true, true],
-  ["computeMatches", true, true, false],
   ["processJob", false, true, false],
 ];
 

@@ -4,6 +4,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { attendees, closePool, events, query } from "@match-maker/db";
+import { PostgresEventRepository } from "../../apps/web/src/infrastructure/postgres/event.repo";
+import { updateEvent } from "../../apps/web/src/application/use-cases/manage-event";
 import { migrate } from "../../packages/db/src/migrate";
 
 const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
@@ -64,10 +66,16 @@ describeDb("organizer roles and roster import ownership", () => {
     expect(await events.isOrganizer(eventB, ids.admin)).toBe(false);
   });
 
-  it("lets an organization admin save settings of an event they did not create", async () => {
-    const updated = await events.update({ eventId: eventA, organizerId: ids.admin, zones: ["Hall"] });
-    expect(updated?.zones).toEqual(["Hall"]);
-    expect(await events.update({ eventId: eventA2, organizerId: ids.member, zones: ["Nope"] })).toBeNull();
+  it("lets an organization admin save settings of an event they did not create, and nobody without a role", async () => {
+    const repository = new PostgresEventRepository();
+    const save = (eventId: string, organizerId: string, zone: string) => updateEvent({
+      eventId, organizerId, timeZone: "Asia/Kolkata", intents: ["NETWORKING"], zones: [zone],
+      name: "A event", description: "About it", startsAt: "2027-01-09T17:00", endsAt: "2027-01-09T21:00", venue: "Hall",
+    }, repository);
+    await expect(save(eventA, ids.admin, "Hall")).resolves.toMatchObject({ zones: ["Hall"], venue: "Hall" });
+    await expect(save(eventA2, ids.member, "Nope")).rejects.toThrow(/Only event owners and admins/);
+    await expect(save(eventA, ids.helper, "Nope")).rejects.toThrow(/Only event owners and admins/);
+    expect((await events.findById(eventA2))!.zones).toEqual([]);
   });
 
   it("lists only the events a viewer may open", async () => {

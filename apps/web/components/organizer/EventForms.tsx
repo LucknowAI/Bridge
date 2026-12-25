@@ -1,47 +1,67 @@
 "use client";
 
 import { useActionState } from "react";
-import { initialFormState } from "@/lib/form-state";
+import { initialFormState, type FormState } from "@/lib/form-state";
 import { Intent, intentLabel } from "@/src/domain/participant/intent";
 import { LIMITS } from "@/src/domain/shared/validation";
-import { FormAlert, SelectField, SubmitButton, TextField, type FormAction } from "../ui/form";
+import { FormAlert, SubmitButton, TextField, type FormAction } from "../ui/form";
+
+export interface EventFormValues {
+  name: string;
+  description: string | null;
+  /** As a date-and-time input holds them. */
+  startsAt: string;
+  endsAt: string;
+  venue: string | null;
+}
+
+function EventFields({ state, event }: { state: FormState; event?: EventFormValues }) {
+  return <>
+    <TextField label="Event name" name="name" state={state} defaultValue={event?.name} required maxLength={LIMITS.eventName} />
+    <TextField label="What is it about?" name="description" state={state} defaultValue={event?.description} required multiline maxLength={LIMITS.eventDescription} />
+  </>;
+}
+
+function WhenAndWhereFields({ state, event }: { state: FormState; event?: EventFormValues }) {
+  return <>
+    <TextField label="Starts" name="startsAt" type="datetime-local" state={state} defaultValue={event?.startsAt} required />
+    <TextField label="Ends" name="endsAt" type="datetime-local" state={state} defaultValue={event?.endsAt} required />
+    <TextField label="Venue" name="venue" state={state} defaultValue={event?.venue} required maxLength={LIMITS.venue} hint="Write “Online” for an online event." />
+  </>;
+}
 
 export function NewEventForm({ action }: { action: FormAction }) {
   const [state, formAction] = useActionState(action, initialFormState);
-  return <form action={formAction} className="form-stack">
+  return <form action={formAction} className="stack">
     <FormAlert state={state} />
-    <TextField label="Event name" name="name" state={state} required maxLength={LIMITS.eventName} placeholder="Builders Meetup" />
-    <TextField label="Web address" name="slug" state={state} maxLength={LIMITS.eventSlug} placeholder="meetup-2026"
-      hint="The last part of the event link. Leave it empty and we make one from the name." />
-    <TextField label="Description" name="description" state={state} multiline maxLength={LIMITS.eventDescription} />
+    <fieldset className="form-section"><legend>The event</legend><EventFields state={state} /></fieldset>
+    <fieldset className="form-section"><legend>When and where</legend><WhenAndWhereFields state={state} /></fieldset>
     <div className="form-actions"><SubmitButton pendingLabel="Creating event…">Create event</SubmitButton></div>
   </form>;
 }
 
-export function EventSetupForm({ action, event }: {
-  action: FormAction;
-  event: { name: string; description: string | null; status: string; intents: string[]; zones: string[] };
-}) {
+export function EventSettingsForm({ action, event }: { action: FormAction; event: EventFormValues & { intents: string[]; zones: string[] } }) {
   const [state, formAction] = useActionState(action, initialFormState);
-  return <form action={formAction} className="form-stack">
+  return <form action={formAction} className="stack">
     <FormAlert state={state} />
-    <TextField label="Event name" name="name" state={state} defaultValue={event.name} required maxLength={LIMITS.eventName} />
-    <TextField label="Description" name="description" state={state} defaultValue={event.description} multiline maxLength={LIMITS.eventDescription} />
-    <SelectField label="Who can use it" name="status" state={state} defaultValue={event.status} options={[
-      { value: "draft", label: "Draft, only organisers" }, { value: "open", label: "Open to attendees" }, { value: "closed", label: "Finished, read only" },
-    ]} />
-    <fieldset className="checks">
+    <fieldset className="form-section"><legend>The event</legend><EventFields state={state} event={event} /><WhenAndWhereFields state={state} event={event} /></fieldset>
+    <fieldset className="form-section">
+      <legend>Places in the venue</legend>
+      <TextField label="Places" name="zones" state={state} defaultValue={event.zones.join(", ")} placeholder="Main hall, Food area, Help desk"
+        hint="Separate with commas. People use these to find each other." />
+    </fieldset>
+    <fieldset className="form-section" id="goals">
       <legend>What people can come for</legend>
       <input type="hidden" name="intents.submitted" value="1" />
-      {Object.values(Intent).map((intent) => <label key={intent} className="switch">
-        <input type="checkbox" name={`intent.${intent}`} defaultChecked={state.values["intents.submitted"] ? state.values[`intent.${intent}`] === "on" : event.intents.includes(intent)} />
-        <span>{intentLabel(intent)}</span>
-      </label>)}
+      <div className="checks">
+        {Object.values(Intent).map((intent) => <label key={intent} className="switch">
+          <input type="checkbox" name={`intent.${intent}`} defaultChecked={state.values["intents.submitted"] ? state.values[`intent.${intent}`] === "on" : event.intents.includes(intent)} />
+          <span>{intentLabel(intent)}</span>
+        </label>)}
+      </div>
       {state.fieldErrors.intents && <p className="field-error">{state.fieldErrors.intents}</p>}
     </fieldset>
-    <TextField label="Places inside the venue" name="zones" state={state} defaultValue={event.zones.join(", ")} placeholder="Main hall, Workshop room"
-      hint="Separate with commas. On the day, two people who agreed to meet can tell each other which one they are at." />
-    <div className="form-actions"><SubmitButton pendingLabel="Saving…">Save settings</SubmitButton></div>
+    <div className="form-actions"><SubmitButton pendingLabel="Saving…">Save changes</SubmitButton></div>
   </form>;
 }
 

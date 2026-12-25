@@ -154,10 +154,10 @@ test.describe("organizer to meeting", () => {
   });
 
   test("closing the event keeps matches readable and stops changes", async () => {
-    await organizer.goto(`/orgs/${ORG}/events/${SLUG}`);
-    await organizer.getByLabel("Who can use it").selectOption("closed");
-    await organizer.getByRole("button", { name: "Save settings" }).click();
-    await expect(organizer.getByText("Event settings saved")).toBeVisible();
+    await organizer.goto(`/orgs/${ORG}/events/${SLUG}/settings`);
+    await organizer.getByRole("link", { name: "Finish now" }).click();
+    await organizer.getByRole("button", { name: "Finish event" }).click();
+    await expect(organizer.getByText("Finished", { exact: true })).toBeVisible();
 
     const { alice } = pages;
     await alice.goto(`/e/${SLUG}/matches`);

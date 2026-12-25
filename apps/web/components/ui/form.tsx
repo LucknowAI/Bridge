@@ -53,7 +53,7 @@ export function TextField({ label, name, state, defaultValue, hint, required, mu
   multiline?: boolean;
   rows?: number;
   maxLength?: number;
-  type?: "text" | "number";
+  type?: "text" | "number" | "datetime-local";
   min?: number;
   max?: number;
   placeholder?: string;

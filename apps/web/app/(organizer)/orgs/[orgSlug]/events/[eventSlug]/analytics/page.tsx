@@ -30,6 +30,8 @@ const ACTIVITY_LABELS: Record<string, string> = {
   "access.removed": "Access removed",
   "access.restored": "Access restored",
   "event.updated": "Settings changed",
+  "event.opened": "Event opened",
+  "event.finished": "Event finished",
   "profile_form.updated": "Questions changed",
 };
 
