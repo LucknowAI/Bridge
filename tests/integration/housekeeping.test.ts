@@ -51,8 +51,8 @@ describeDb("expired-row sweep", () => {
   });
 
   it("deletes dead rows and keeps live or recent ones", async () => {
-    const result = await housekeeping.sweepExpired();
-    expect(result.loginChallenges).toBeGreaterThanOrEqual(1);
+    // Only the rows left matter: another suite's sweep may have removed some of these first.
+    await housekeeping.sweepExpired();
 
     const challenges = await query<{ ip_address: string }>(
       `select ip_address from login_challenges where email = $1 order by ip_address`, [EMAIL]);
