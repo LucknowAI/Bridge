@@ -4,7 +4,7 @@ import { issueChallenge, getOtpConfig, RateLimitError } from "@match-maker/auth"
 import { sendLoginEmail } from "@match-maker/email";
 import { canReturnToPath, clientIp } from "@/lib/session";
 import { safeReturnTo } from "@/lib/safe-return-to";
-import { limitByIp, requireJson } from "@/lib/rate-limit";
+import { limitByIp, refuseGuessing, requireJson } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request) {
   try {
-    const refused = requireJson(request) ?? await limitByIp(request, "otpRequest");
+    const refused = requireJson(request) ?? await refuseGuessing(request) ?? await limitByIp(request, "otpRequest");
     if (refused) return refused;
     const { phone, email, returnTo: requestedReturnTo } = await request.json().catch(() => ({}));
     const returnTo = safeReturnTo(requestedReturnTo);
@@ -36,10 +36,10 @@ export async function POST(request) {
       ? await attendees.findByPhone(String(phone))
       : await attendees.findByEmail(String(email));
 
-    if (!attendee?.email) {
+    if (!attendee?.email || !(await canReturnToPath(returnTo, attendee.id))) {
+      await limitByIp(request, "otpUnknown");
       return NextResponse.json({ registered: false });
     }
-    if (!(await canReturnToPath(returnTo, attendee.id))) return NextResponse.json({ registered: false });
 
     const { code, token, expiresAt } = await issueChallenge({
       email: attendee.email,
