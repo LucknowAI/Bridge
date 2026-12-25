@@ -33,12 +33,3 @@ export function queueState(job: JobSnapshot | null, now = Date.now()): QueueStat
 export function isInProgress(state: QueueState): boolean {
   return state === "queued" || state === "running";
 }
-
-export function summarizeQueue(jobs: JobSnapshot[], now = Date.now()): Record<Exclude<QueueState, "none">, number> {
-  const counts = { queued: 0, running: 0, stuck: 0, failed: 0, done: 0 };
-  for (const job of jobs) {
-    const state = queueState(job, now);
-    if (state !== "none") counts[state] += 1;
-  }
-  return counts;
-}

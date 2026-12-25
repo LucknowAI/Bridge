@@ -70,8 +70,9 @@ async function main() {
   await query(`insert into organization_members (organization_id, attendee_id, role) values ($1, $2, 'owner') on conflict do nothing`, [org.id, builder]);
   await query(`delete from events where organization_id = $1 and slug = $2`, [org.id, EVENT]);
   const { rows: [event] } = await query<{ id: string }>(
-    `insert into events (organization_id, name, slug, description, status, zones)
-     values ($1, 'Bridge Test Event', $2, 'A pretend event full of made-up people.', 'open', '["Main hall","Food area","Help desk","Lawn"]'::jsonb) returning id`,
+    `insert into events (organization_id, name, slug, description, status, zones, starts_at, ends_at, venue)
+     values ($1, 'Bridge Test Event', $2, 'A pretend event full of made-up people.', 'open', '["Main hall","Food area","Help desk","Lawn"]'::jsonb,
+             date_trunc('hour', now()) + interval '1 hour', date_trunc('hour', now()) + interval '6 hours', 'Riverside Hall, Lucknow') returning id`,
     [org.id, EVENT]);
   await query(`insert into event_organizers (event_id, attendee_id, role) values ($1, $2, 'owner')`, [event.id, builder]);
 

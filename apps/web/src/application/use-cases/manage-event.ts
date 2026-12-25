@@ -1,8 +1,9 @@
-import type { EventRepository, RosterAttendeeInput } from "../ports/event-repository";
+import type { EventRecord, EventRepository, RosterAttendeeInput } from "../ports/event-repository";
 import type { AuditLog } from "../ports/audit-log";
 import { slugify } from "../../domain/shared/value-objects";
 import { Intent } from "../../domain/participant/intent";
-import { boundedItems, boundedText, LIMITS, ValidationError } from "../../domain/shared/validation";
+import { DEFAULT_TIME_ZONE, fromLocalInput } from "../../domain/shared/event-schedule";
+import { boundedItems, boundedText, checkAll, LIMITS, ValidationError } from "../../domain/shared/validation";
 import { assertOrganizerCan, type OrganizerAction } from "../../domain/shared/organizer-permissions";
 
 /** Throws unless the attendee's role on the event allows the action. */
@@ -10,40 +11,59 @@ export async function authorizeOrganizer(events: EventRepository, eventId: strin
   assertOrganizerCan(await events.organizerRoles(eventId, attendeeId), action);
 }
 
-export async function createEvent(input: { organizationSlug: string; organizerId: string; name: string; slug?: string; description?: string }, events: EventRepository) {
+/** What an organiser types for an event. Dates are as the date input gives them, in the event's time zone. */
+export interface EventForm {
+  name: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+}
+
+export async function createEvent(input: EventForm & { organizationSlug: string; organizerId: string; now?: Date }, events: EventRepository) {
   const organization = await events.findOrganization(input.organizationSlug);
   if (!organization) throw new Error("Organization not found");
   if (!(await events.hasOrganizationAccess(input.organizationSlug, input.organizerId))) throw new Error("You are not an organiser for this community");
-  const name = eventName(input.name)!;
-  const slug = slugify(boundedText(input.slug, "slug", "URL slug", LIMITS.eventSlug) || name).slice(0, LIMITS.eventSlug);
-  if (!slug) throw new ValidationError("slug", "Use letters or numbers in the event name or URL slug");
-  const description = boundedText(input.description, "description", "Description", LIMITS.eventDescription);
-  return events.create({ organizationId: organization.id, organizerId: input.organizerId, name, slug, description });
+  const details = eventDetails(input, DEFAULT_TIME_ZONE);
+  if (details.endsAt < (input.now ?? new Date())) throw new ValidationError("endsAt", "This is in the past");
+  const event = { ...details, organizationId: organization.id, organizerId: input.organizerId, timeZone: DEFAULT_TIME_ZONE };
+  for (const slug of slugChoices(details.name, details.startsAt)) {
+    try {
+      return await events.create({ ...event, slug });
+    } catch (error) {
+      // Links are shared by every community, so a popular name may be taken already.
+      if ((error as { code?: string }).code !== "23505") throw error;
+    }
+  }
+  throw new ValidationError("name", "That name is taken. Add a word to it");
 }
 
-export async function updateEvent(input: {
-  eventId: string;
-  organizerId: string;
-  name?: string;
-  description?: string | null;
-  status?: "draft" | "open" | "closed";
-  intents?: string[];
-  zones?: string[];
-}, events: EventRepository, audit?: AuditLog) {
+export async function updateEvent(
+  input: EventForm & { eventId: string; organizerId: string; timeZone: string; intents: string[]; zones: string[] },
+  events: EventRepository, audit?: AuditLog
+) {
   await authorizeOrganizer(events, input.eventId, input.organizerId, "configure");
-  const updated = await events.update({
-    ...input,
-    name: input.name === undefined ? undefined : eventName(input.name)!,
-    description: input.description === undefined ? undefined
-      : boundedText(input.description, "description", "Description", LIMITS.eventDescription),
-    intents: input.intents === undefined ? undefined : eventIntents(input.intents),
-    zones: input.zones === undefined ? undefined
-      : boundedItems(input.zones, "zones", "venue zones", { count: LIMITS.zoneCount, length: LIMITS.zoneLength }),
+  const updated = await events.update(input.eventId, {
+    ...eventDetails(input, input.timeZone),
+    ...checkAll({
+      intents: () => eventIntents(input.intents),
+      zones: () => boundedItems(input.zones, "zones", "places", { count: LIMITS.zoneCount, length: LIMITS.zoneLength }),
+    }),
   });
   if (!updated) throw new Error("Event not found");
-  const fields = Object.keys(input).filter((key) => !["eventId", "organizerId"].includes(key) && input[key as keyof typeof input] !== undefined);
-  await audit?.record({ eventId: input.eventId, actorId: input.organizerId, action: "event.updated", details: { fields, status: updated.status } });
+  await audit?.record({ eventId: input.eventId, actorId: input.organizerId, action: "event.updated" });
   return updated;
+}
+
+/** Opens a draft, finishes an open event, or opens a finished one again. */
+export async function setEventStatus(input: { event: EventRecord; organizerId: string; status: "open" | "closed" }, events: EventRepository, audit?: AuditLog) {
+  const { event, status } = input;
+  await authorizeOrganizer(events, event.id, input.organizerId, "configure");
+  if (event.status === status) return;
+  if (status === "closed" && event.status === "draft") throw new Error("Open the event before you finish it");
+  if (status === "open" && !(event.starts_at && event.ends_at && event.venue)) throw new Error("Add the date and venue in Settings first");
+  await events.setStatus(event.id, status);
+  await audit?.record({ eventId: event.id, actorId: input.organizerId, action: status === "open" ? "event.opened" : "event.finished" });
 }
 
 export async function importEventRoster(input: { eventId: string; organizerId: string; records: RosterAttendeeInput[] }, events: EventRepository, audit?: AuditLog) {
@@ -54,15 +74,33 @@ export async function importEventRoster(input: { eventId: string; organizerId: s
   return result;
 }
 
-export async function queueEventMatches(input: { eventId: string; organizerId: string }, events: EventRepository, enqueue: (eventId: string, participantId: string) => Promise<void>) {
-  await authorizeOrganizer(events, input.eventId, input.organizerId, "computeMatches");
-  const participants = await events.participantIds(input.eventId);
-  for (const participantId of participants) await enqueue(input.eventId, participantId);
-  return participants.length;
+/** Checks the form and reports every mistake together. */
+function eventDetails(form: EventForm, timeZone: string) {
+  const required = (key: "name" | "description" | "venue", label: string, max: number, missing: string) => () => {
+    if (!form[key].trim()) throw new ValidationError(key, missing);
+    return boundedText(form[key], key, label, max, key === "name" ? { min: LIMITS.eventNameMin } : {})!;
+  };
+  const moment = (key: "startsAt" | "endsAt", missing: string) => () => {
+    const date = fromLocalInput(form[key], timeZone);
+    if (!date) throw new ValidationError(key, missing);
+    return date;
+  };
+  const details = checkAll({
+    name: required("name", "Event name", LIMITS.eventName, "Give the event a name"),
+    description: required("description", "This", LIMITS.eventDescription, "Say what it is about"),
+    startsAt: moment("startsAt", "Choose when it starts"),
+    endsAt: moment("endsAt", "Choose when it ends"),
+    venue: required("venue", "Venue", LIMITS.venue, "Say where it is, or write “Online”"),
+  });
+  if (details.endsAt <= details.startsAt) throw new ValidationError("endsAt", "It must end after it starts");
+  return details;
 }
 
-function eventName(value: string) {
-  return boundedText(value, "name", "Event name", LIMITS.eventName, { required: true, min: LIMITS.eventNameMin });
+/** The link's last part: the name, then the name with its month, then with a few letters. */
+function slugChoices(name: string, startsAt: Date): string[] {
+  const base = slugify(name).slice(0, LIMITS.eventSlug - 10) || "event";
+  const month = startsAt.toISOString().slice(0, 7);
+  return [base, `${base}-${month}`, ...Array.from({ length: 3 }, () => `${base}-${Math.random().toString(36).slice(2, 6)}`)];
 }
 
 function eventIntents(values: string[]) {

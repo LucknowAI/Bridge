@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInProgress, queueState, STUCK_AFTER_MS, summarizeQueue, type JobSnapshot } from "@/src/domain/matching/match-status";
+import { isInProgress, queueState, STUCK_AFTER_MS, type JobSnapshot } from "@/src/domain/matching/match-status";
 
 const NOW = Date.parse("2026-10-18T12:00:00Z");
 const job = (overrides: Partial<JobSnapshot>): JobSnapshot => ({ type: "match", status: "pending", startedAt: null, ...overrides });
@@ -21,19 +21,5 @@ describe("queueState", () => {
   it("only treats queued and running as in progress", () => {
     expect((["queued", "running"] as const).every(isInProgress)).toBe(true);
     expect((["none", "stuck", "failed", "done"] as const).some(isInProgress)).toBe(false);
-  });
-});
-
-describe("summarizeQueue", () => {
-  it("counts each participant's latest job by state", () => {
-    expect(summarizeQueue([
-      job({ status: "pending" }),
-      job({ type: "embed", status: "done" }),
-      job({ status: "running", startedAt: startedAgo(1000) }),
-      job({ status: "running", startedAt: startedAgo(STUCK_AFTER_MS * 2) }),
-      job({ status: "failed" }),
-      job({ status: "done" }),
-      job({ status: "done" }),
-    ], NOW)).toEqual({ queued: 2, running: 1, stuck: 1, failed: 1, done: 2 });
   });
 });

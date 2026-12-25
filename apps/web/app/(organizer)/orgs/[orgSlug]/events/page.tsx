@@ -1,6 +1,8 @@
 import { BRAND } from "@match-maker/brand";
 import Link from "next/link";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
+import type { EventSummary } from "@/src/application/ports/event-repository";
+import { formatDay } from "@/src/domain/shared/event-schedule";
 import { requireOrganizationMember } from "@/src/lib/auth";
 
 const STATUS = { open: "Open", closed: "Finished", draft: "Draft" } as const;
@@ -9,14 +11,32 @@ export default async function OrganizationEventsPage({ params }: { params: Promi
   const { orgSlug } = await params;
   const { session, organization, container, isMember } = await requireOrganizationMember(orgSlug, `/orgs/${orgSlug}/events`, { allowEventOrganizers: true });
   const events = await container.events.listForOrganization(orgSlug, session.attendeeId);
+  const finished = events.filter((event) => event.status === "closed").reverse();
   return <OrganizerShell orgSlug={orgSlug} orgName={organization.name}>
     <h1>Your events</h1>
     <p className="lede">You are a {BRAND.name} Builder for {organization.name}.</p>
     {isMember && <p><Link className="btn" href={`/orgs/${orgSlug}/events/new`}>Create event</Link></p>}
-    {events.length
-      ? <ul className="rows">{events.map((event) => <li key={event.id}>
-        <Link className="row-link" href={`/orgs/${orgSlug}/events/${event.slug}`}><strong>{event.name}</strong><span className="tag">{STATUS[event.status]}</span></Link>
-      </li>)}</ul>
-      : <p className="empty-state">No events yet. Create the first one, then add your attendee list.</p>}
+    {!events.length && <p className="empty-state">No events yet. Create the first one, then add your attendee list.</p>}
+    <EventList title="Coming up" orgSlug={orgSlug} events={events.filter((event) => event.status !== "closed")} />
+    <EventList title="Finished" orgSlug={orgSlug} events={finished} />
   </OrganizerShell>;
+}
+
+function EventList({ title, orgSlug, events }: { title: string; orgSlug: string; events: EventSummary[] }) {
+  if (!events.length) return null;
+  return <section><h2 className="section-title">{title}</h2>
+    <ul className="rows">{events.map((event) => <li key={event.id}>
+      <Link className="row-link" href={`/orgs/${orgSlug}/events/${event.slug}`}>
+        <span><strong>{event.name}</strong><small>{summary(event)}</small></span>
+        <span className={event.status === "open" ? "tag tag-good" : "tag"}>{STATUS[event.status]}</span>
+      </Link>
+    </li>)}</ul>
+  </section>;
+}
+
+/** "9 Jan · 25 people", and for a finished event how many agreed to meet. */
+function summary(event: EventSummary) {
+  const people = event.people ? `${event.people} ${event.people === 1 ? "person" : "people"}` : "Nobody added yet";
+  const met = event.status === "closed" && event.agreed ? `, ${event.agreed} agreed to meet` : "";
+  return [event.starts_at && formatDay(event.starts_at, event.time_zone), people + met].filter(Boolean).join(" · ");
 }

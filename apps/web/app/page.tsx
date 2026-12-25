@@ -3,16 +3,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BridgeMark } from "@/components/ui/Brand";
 import { getSession } from "@/lib/session";
+import { eventChoices, startingPath } from "@/src/application/use-cases/choose-event";
 import { getContainer } from "@/src/composition/container";
 import { signOutCurrentUser } from "./actions/participant.actions";
 
 export const dynamic = "force-dynamic";
 
-/** The first page. Someone already signed in goes straight to their event. */
+/** The first page. Someone already signed in goes to their event, or chooses between several. */
 export default async function HomePage() {
   const session = await getSession();
-  const start = session && await getContainer().events.startingPoint(session.attendeeId);
-  if (start) redirect("eventSlug" in start ? `/e/${start.eventSlug}` : `/orgs/${start.organizationSlug}/events`);
+  const start = session && startingPath(await eventChoices(session.attendeeId, getContainer().events));
+  if (start) redirect(start);
 
   return <main className="front">
     <div className="front-center">

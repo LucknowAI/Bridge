@@ -2,18 +2,18 @@
  * What each organizer role may do with an event. Organization owners and
  * admins manage every event in their organization; on a single event, owners
  * and admins configure it and control its roster, while an "organizer" runs
- * it day to day (view, invite, start matching).
+ * it day to day (view, invite).
  */
 export type OrganizerRole = "owner" | "admin" | "organizer";
 
-export type OrganizerAction = "view" | "invite" | "computeMatches" | "configure" | "importRoster" | "manageAccess";
+export type OrganizerAction = "view" | "invite" | "configure" | "importRoster" | "manageAccess";
 
 export interface OrganizerRoles {
   event: OrganizerRole | null;
   organization: OrganizerRole | null;
 }
 
-const DAY_TO_DAY: readonly OrganizerAction[] = ["view", "invite", "computeMatches"];
+const DAY_TO_DAY: readonly OrganizerAction[] = ["view", "invite"];
 
 const isManager = (role: OrganizerRole | null) => role === "owner" || role === "admin";
 
@@ -31,7 +31,6 @@ export function canCreateEvent(organizationRole: OrganizerRole | null): boolean 
 const LABELS: Record<OrganizerAction, string> = {
   view: "view this event",
   invite: "send invitations",
-  computeMatches: "start matching",
   configure: "change this event's settings",
   importRoster: "import attendees",
   manageAccess: "remove or restore attendees",

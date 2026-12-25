@@ -85,9 +85,4 @@ describeDb("match queue status", () => {
     expect(reclaimed).toMatchObject({ participant_id: ids.b, attempts: 1 });
     await matchingJobs.complete(reclaimed!.id);
   });
-
-  it("lists one latest job per participant in the event", async () => {
-    const jobs = await queue.latestJobsForEvent(eventId);
-    expect(jobs.map((row) => row.status).sort()).toEqual(["done", "done", "pending"]);
-  });
 });

@@ -81,7 +81,7 @@ Invalid web configuration:
 
 ## Organizer and roster setup
 
-Organizers can create an event from `/orgs/<organization-slug>/events/new`, import `.xlsx`, `.xls` or `.csv` attendee rosters (Commudle exports work as they are; only confirmed people are added) from the event's Roster page, configure profile intents and venue zones, and start matching from the Matching page.
+Organizers can create an event from `/orgs/<organization-slug>/events/new`, import `.xlsx`, `.xls` or `.csv` attendee rosters (Commudle exports work as they are; only confirmed people are added) from the event's Attendees page, choose goals and places in Settings, and open the event. Matching runs by itself whenever a profile is saved.
 
 For a new production database, first import the attendee identities, create the organization and its first event, then associate the roster with that event:
 

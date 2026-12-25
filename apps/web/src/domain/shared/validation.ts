@@ -19,6 +19,7 @@ export const LIMITS = {
   eventName: 120,
   eventDescription: 2000,
   eventSlug: 80,
+  venue: 160,
   zoneCount: 30,
   zoneLength: 80,
   rosterBytes: 10 * 1024 * 1024,

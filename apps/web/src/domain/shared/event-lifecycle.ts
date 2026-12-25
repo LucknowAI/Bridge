@@ -1,8 +1,11 @@
 /**
- * What each event status permits. Every participant action, the organizer's
- * compute button, and the background worker check this one table, so draft,
+ * What each event status permits. Every participant action and
+ * the background worker check this one table, so draft,
  * open, and closed events behave the same way everywhere.
  */
+/** An open event finishes by itself this many days after it ends, so people can still connect afterwards. */
+export const FINISH_AFTER_DAYS = 7;
+
 export type EventStatus = "draft" | "open" | "closed";
 
 export type EventAction =
@@ -13,7 +16,6 @@ export type EventAction =
   | "shareZone"
   | "viewMatches"
   | "respondToIntro"
-  | "computeMatches"
   | "processJob";
 
 const ALLOWED: Record<EventAction, readonly EventStatus[]> = {
@@ -25,8 +27,6 @@ const ALLOWED: Record<EventAction, readonly EventStatus[]> = {
   // After an event closes, people keep their results and can answer requests already sent.
   viewMatches: ["open", "closed"],
   respondToIntro: ["open", "closed"],
-  // Computing on a draft opens it first; a closed event is never silently reopened.
-  computeMatches: ["draft", "open"],
   processJob: ["open"],
 };
 
@@ -38,7 +38,6 @@ const LABELS: Record<EventAction, string> = {
   shareZone: "Sharing your venue zone",
   viewMatches: "Matches",
   respondToIntro: "Replying to introductions",
-  computeMatches: "Computing matches",
   processJob: "Matching",
 };
 

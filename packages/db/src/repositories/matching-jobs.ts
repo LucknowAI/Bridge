@@ -94,17 +94,6 @@ export async function latestForParticipant(eventId: string, participantId: strin
   return rows[0] ?? null;
 }
 
-/** The latest job of every participant in the event that has one. */
-export async function latestForEvent(eventId: string): Promise<JobSnapshot[]> {
-  const { rows } = await query<JobSnapshot>(
-    `select distinct on (participant_id) participant_id, job_type, status, started_at from matching_jobs
-      where event_id = $1
-      order by participant_id, ${LATEST_ORDER}`,
-    [eventId]
-  );
-  return rows;
-}
-
 export async function complete(id: number): Promise<void> {
   await query(`update matching_jobs set status = 'done', lease_until = null where id = $1`, [id]);
 }

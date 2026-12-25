@@ -12,6 +12,16 @@ export interface EventRecord {
   intents: string[];
   zones: string[];
   created_at: Date;
+  starts_at: Date | null;
+  ends_at: Date | null;
+  venue: string | null;
+  time_zone: string;
+}
+
+/** An event with how far it has come, for a list of events. */
+export interface EventSummary extends EventRecord {
+  people: number;
+  agreed: number;
 }
 
 const EVENT_SELECT = `select e.*, o.name as organization_name, o.slug as organization_slug
@@ -35,49 +45,50 @@ export async function findOrganization(slug: string): Promise<{ id: string; name
 }
 
 /**
- * The organization's events. With a viewer, only those they may open:
- * everything for organization owners and admins, otherwise their own events.
+ * The organization's events, soonest first. With a viewer, only those they
+ * may open: everything for organization owners and admins, otherwise their own.
  */
-export async function listForOrganization(orgSlug: string, viewerId?: string): Promise<EventRecord[]> {
-  const { rows } = await query<EventRecord>(
-    `${EVENT_SELECT}
+export async function listForOrganization(orgSlug: string, viewerId?: string): Promise<EventSummary[]> {
+  const { rows } = await query<EventSummary>(
+    `select e.*, o.name as organization_name, o.slug as organization_slug,
+            (select count(*)::int from event_participants p where p.event_id = e.id and p.revoked_at is null) as people,
+            (select count(*)::int from intro_requests r where r.event_id = e.id and r.status = 'accepted') as agreed
+       from events e join organizations o on o.id = e.organization_id
       where o.slug = $1
         and ($2::uuid is null
              or exists (select 1 from organization_members m
                          where m.organization_id = o.id and m.attendee_id = $2 and m.role in ('owner', 'admin'))
              or exists (select 1 from event_organizers eo where eo.event_id = e.id and eo.attendee_id = $2))
-      order by e.created_at desc`,
+      order by e.starts_at nulls last, e.created_at desc`,
     [orgSlug, viewerId ?? null]
   );
   return rows;
 }
 
-/** The events someone attends, open ones first. */
-export async function listForAttendee(attendeeId: string): Promise<Array<Pick<EventRecord, "name" | "slug" | "status">>> {
-  const { rows } = await query<Pick<EventRecord, "name" | "slug" | "status">>(
-    `select e.name, e.slug, e.status from event_participants p join events e on e.id = p.event_id
+export type AttendedEvent = Pick<EventRecord, "name" | "slug" | "status" | "starts_at" | "ends_at" | "venue" | "time_zone">;
+
+/** The events someone attends: open ones first, the soonest at the top. */
+export async function listForAttendee(attendeeId: string): Promise<AttendedEvent[]> {
+  const { rows } = await query<AttendedEvent>(
+    `select e.name, e.slug, e.status, e.starts_at, e.ends_at, e.venue, e.time_zone
+       from event_participants p join events e on e.id = p.event_id
       where p.attendee_id = $1 and p.revoked_at is null
-      order by array_position(array['open', 'closed', 'draft'], e.status), e.created_at desc`,
+      order by array_position(array['open', 'draft', 'closed'], e.status), e.starts_at nulls last, e.created_at desc`,
     [attendeeId]
   );
   return rows;
 }
 
-/**
- * Where a signed-in person starts: their organization's events if they run
- * any, otherwise the event they attend, an open one first. Null when neither.
- */
-export async function startingPoint(attendeeId: string): Promise<{ organizationSlug: string } | { eventSlug: string } | null> {
-  const { rows: [organizes] } = await query<{ slug: string }>(
-    `select o.slug from organizations o
+/** The communities someone runs events for, as a member or for one event. */
+export async function organizationsOf(attendeeId: string): Promise<Array<{ slug: string; name: string }>> {
+  const { rows } = await query<{ slug: string; name: string }>(
+    `select o.slug, o.name from organizations o
       where exists (select 1 from organization_members m where m.organization_id = o.id and m.attendee_id = $1)
          or exists (select 1 from event_organizers eo join events e on e.id = eo.event_id where e.organization_id = o.id and eo.attendee_id = $1)
-      order by o.slug limit 1`,
+      order by o.name`,
     [attendeeId]
   );
-  if (organizes) return { organizationSlug: organizes.slug };
-  const [attends] = await listForAttendee(attendeeId);
-  return attends ? { eventSlug: attends.slug } : null;
+  return rows;
 }
 
 export type OrganizerRole = "owner" | "admin" | "organizer";
@@ -93,62 +104,73 @@ export async function organizerRoles(eventId: string, attendeeId: string): Promi
   return { event: rows[0]?.event_role ?? null, organization: rows[0]?.organization_role ?? null };
 }
 
-export async function create(input: {
-  organizationId: string;
-  organizerId: string;
-  name: string;
-  slug: string;
+/** What an organizer can set on an event; a field left undefined keeps its value. */
+export interface EventDetails {
+  name?: string;
   description?: string | null;
-}): Promise<EventRecord> {
-  return transaction(async (client) => {
-    const { rows } = await client.query<EventRecord>(
-      `insert into events (organization_id, name, slug, description)
-       select $1, $3, $4, $5
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  venue?: string | null;
+  intents?: string[];
+  zones?: string[];
+}
+
+export async function create(input: EventDetails & { organizationId: string; organizerId: string; name: string; slug: string; timeZone?: string }): Promise<EventRecord> {
+  const id = await transaction(async (client) => {
+    const { rows: [event] } = await client.query<{ id: string }>(
+      `insert into events (organization_id, name, slug, description, starts_at, ends_at, venue, time_zone)
+       select $1, $3, $4, $5, $6, $7, $8, coalesce($9, 'Asia/Kolkata')
         where exists (select 1 from organization_members where organization_id = $1 and attendee_id = $2)
-       returning *, ''::text as organization_name, ''::text as organization_slug`,
-      [input.organizationId, input.organizerId, input.name.trim(), input.slug, input.description?.trim() || null]
+       returning id`,
+      [input.organizationId, input.organizerId, input.name, input.slug, input.description ?? null, input.startsAt ?? null, input.endsAt ?? null,
+        input.venue ?? null, input.timeZone ?? null]
     );
-    const event = rows[0];
     if (!event) throw new Error("You do not have permission to create events for this organization");
     await client.query(
       `insert into event_organizers (event_id, attendee_id, role)
        values ($1, $2, 'owner') on conflict (event_id, attendee_id) do nothing`,
       [event.id, input.organizerId]
     );
-    return event;
+    return event.id;
   });
+  return (await findById(id))!;
 }
 
-export async function update(input: {
-  eventId: string;
-  organizerId: string;
-  name?: string;
-  description?: string | null;
-  status?: EventRecord["status"];
-  intents?: string[];
-  zones?: string[];
-}): Promise<EventRecord | null> {
-  const { rows } = await query<EventRecord>(
-    `${EVENT_SELECT}
-      where e.id = $1
-        and (exists (select 1 from event_organizers eo where eo.event_id = e.id and eo.attendee_id = $2)
-             or exists (select 1 from organization_members m
-                         where m.organization_id = e.organization_id and m.attendee_id = $2 and m.role in ('owner', 'admin')))
-      limit 1`,
-    [input.eventId, input.organizerId]
+export async function findById(eventId: string): Promise<EventRecord | null> {
+  const { rows } = await query<EventRecord>(`${EVENT_SELECT} where e.id = $1`, [eventId]);
+  return rows[0] ?? null;
+}
+
+const DETAIL_FIELDS = { name: "name", description: "description", startsAt: "starts_at", endsAt: "ends_at", venue: "venue", intents: "intents", zones: "zones" } as const;
+
+export async function update(eventId: string, details: EventDetails): Promise<EventRecord | null> {
+  const given = (Object.keys(DETAIL_FIELDS) as Array<keyof typeof DETAIL_FIELDS>).filter((key) => details[key] !== undefined);
+  if (given.length) {
+    await query(
+      `update events set ${given.map((key, index) => `${DETAIL_FIELDS[key]} = $${index + 2}`).join(", ")}, updated_at = now() where id = $1`,
+      [eventId, ...given.map((key) => key === "intents" || key === "zones" ? JSON.stringify(details[key]) : details[key])]
+    );
+  }
+  return findById(eventId);
+}
+
+/** Opens or closes an event; opening it notes when, which finishPast counts from. */
+export async function setStatus(eventId: string, status: EventRecord["status"]): Promise<void> {
+  await query(
+    `update events set status = $2, opened_at = case when $2 = 'open' and status <> 'open' then now() else opened_at end, updated_at = now() where id = $1`,
+    [eventId, status]
   );
-  if (!rows[0]) return null;
-  const old = rows[0];
-  const updated = await query(
-    `update events set
-       name = $2, description = $3, status = $4, intents = $5::jsonb,
-       zones = $6::jsonb, updated_at = now()
-     where id = $1`,
-    [input.eventId, input.name?.trim() || old.name, input.description === undefined ? old.description : input.description,
-      input.status ?? old.status, JSON.stringify(input.intents ?? old.intents), JSON.stringify(input.zones ?? old.zones)]
+}
+
+/** Closes open events that ended (or were opened again) more than `days` ago. Returns their ids. */
+export async function finishPast(days: number): Promise<string[]> {
+  const { rows } = await query<{ id: string }>(
+    `update events set status = 'closed', updated_at = now()
+      where status = 'open' and ends_at < now() - make_interval(days => $1) and coalesce(opened_at, ends_at) < now() - make_interval(days => $1)
+      returning id`,
+    [days]
   );
-  void updated;
-  return findBySlug(old.organization_slug, old.slug);
+  return rows.map((row) => row.id);
 }
 
 /** Name and public slug, for notification text and links. */

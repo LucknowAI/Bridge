@@ -65,6 +65,13 @@ export async function migrate(): Promise<void> {
     const client = await getPool().connect();
     try {
       await client.query("BEGIN");
+      // Two servers starting together take turns; the second finds the work done.
+      await client.query(`select pg_advisory_xact_lock(hashtext('bridge:migrate'))`);
+      const { rowCount: done } = await client.query(`select 1 from schema_migrations where name = $1`, [file]);
+      if (done) {
+        await client.query("ROLLBACK");
+        continue;
+      }
       await client.query(sql);
       await client.query(
         `insert into schema_migrations (name, checksum) values ($1, $2)`,
