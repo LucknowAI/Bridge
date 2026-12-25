@@ -43,6 +43,7 @@ export {
 export {
   CODE_LENGTH,
   generateCode,
+  testCodeFor,
   generateToken,
   hashSecret,
   issueChallenge,

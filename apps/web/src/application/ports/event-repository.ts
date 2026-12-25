@@ -40,6 +40,8 @@ export interface RosterImportResult {
 export interface EventRepository {
   findBySlug(organizationSlug: string, eventSlug: string): Promise<EventRecord | null>;
   findByEventSlug(eventSlug: string): Promise<EventRecord | null>;
+  /** The events someone attends, open ones first. */
+  listForAttendee(attendeeId: string): Promise<Array<Pick<EventRecord, "name" | "slug" | "status">>>;
   /** Where a signed-in person starts; null when they neither run nor attend an event. */
   startingPoint(attendeeId: string): Promise<{ organizationSlug: string } | { eventSlug: string } | null>;
   findOrganization(slug: string): Promise<{ id: string; name: string; slug: string } | null>;

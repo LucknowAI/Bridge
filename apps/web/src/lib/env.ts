@@ -93,6 +93,11 @@ export function checkEnv(role: EnvRole, env: Env = process.env): string[] {
     if (!value("RESEND_API_KEY") && value("EMAIL_DEV_FALLBACK") !== "true") {
       problems.push("RESEND_API_KEY is required to send login e-mail (EMAIL_DEV_FALLBACK=true logs codes instead, local only).");
     }
+    if (value("TEST_LOGIN_CODE")) {
+      const base = value("APP_BASE_URL");
+      if (!/^\d{6}$/.test(value("TEST_LOGIN_CODE")!)) problems.push("TEST_LOGIN_CODE must be 6 digits.");
+      if (!base || !isLocalHost(base)) problems.push("TEST_LOGIN_CODE is for a copy on your own machine; remove it, or set APP_BASE_URL to http://localhost.");
+    }
     const from = value("EMAIL_FROM");
     if (value("RESEND_API_KEY") && !from) {
       problems.push("EMAIL_FROM is required when RESEND_API_KEY is set, using a sender on a domain verified in Resend.");

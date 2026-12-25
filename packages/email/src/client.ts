@@ -1,3 +1,4 @@
+import { BRAND } from "@match-maker/brand";
 import { Resend } from "resend";
 import { renderLoginEmail, type LoginEmailInput } from "./templates/login-email";
 
@@ -11,7 +12,7 @@ function getClient(): Resend | null {
 }
 
 function getFromAddress(): string {
-  return process.env.EMAIL_FROM || "Bridge <onboarding@resend.dev>";
+  return process.env.EMAIL_FROM || `${BRAND.name} <onboarding@resend.dev>`;
 }
 
 export interface SendResult {

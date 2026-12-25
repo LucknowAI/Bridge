@@ -17,7 +17,6 @@ export interface ProfileFormValues {
   yearsOfExperience: number | null;
   interests: string[];
   intent: string;
-  venueZone: string | null;
   visible: boolean;
   linkedinUrl: string | null;
   githubUrl: string | null;
@@ -29,11 +28,10 @@ export interface ProfileFormValues {
 }
 
 /** The participant profile, shaped by the event's profile form (labels, hidden and required fields). */
-export default function ProfileForm({ action, profile, intents, zones, form }: {
+export default function ProfileForm({ action, profile, intents, form }: {
   action: FormAction;
   profile: ProfileFormValues;
   intents: string[];
-  zones: string[];
   form: ProfileFormConfig;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
@@ -67,8 +65,6 @@ export default function ProfileForm({ action, profile, intents, zones, form }: {
         hint="People often start a conversation with this." />}
       {field.yearsOfExperience.shown && <TextField label={field.yearsOfExperience.label} name="yearsOfExperience" state={state}
         defaultValue={profile.yearsOfExperience} required={field.yearsOfExperience.required} type="number" min={0} max={LIMITS.yearsOfExperience} />}
-      {zones.length > 0 && <SelectField label="Where can people find you?" name="venueZone" state={state} defaultValue={profile.venueZone}
-        placeholder="Choose a place in the venue" options={zones.map((zone) => ({ value: zone, label: zone }))} />}
     </fieldset>
 
     <fieldset className="form-section">
@@ -90,7 +86,7 @@ export default function ProfileForm({ action, profile, intents, zones, form }: {
 
 function Switch({ name, label, hint, defaultChecked }: { name: string; label: string; hint: string; defaultChecked: boolean }) {
   return <label className="switch">
-    <input type="checkbox" name={name} defaultChecked={defaultChecked} />
+    <input key={String(defaultChecked)} type="checkbox" name={name} defaultChecked={defaultChecked} />
     <span>{label}<small>{hint}</small></span>
   </label>;
 }

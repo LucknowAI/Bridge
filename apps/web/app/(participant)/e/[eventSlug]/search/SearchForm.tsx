@@ -8,7 +8,7 @@ import { LIMITS } from "@/src/domain/shared/validation";
 import { searchEventParticipants } from "../../../../actions/match.actions";
 import { requestParticipantIntro } from "../../../../actions/intro.actions";
 
-export default function SearchForm({ eventSlug, viewerName, intents, domains }: { eventSlug: string; viewerName: string; intents: string[]; domains: string[] }) {
+export default function SearchForm({ eventSlug, intents, domains }: { eventSlug: string; intents: string[]; domains: string[] }) {
   const [query, setQuery] = useState("");
   const [intent, setIntent] = useState("");
   const [domain, setDomain] = useState("");
@@ -67,7 +67,7 @@ export default function SearchForm({ eventSlug, viewerName, intents, domains }: 
       <p>Try fewer words, or a skill instead of a job title. More people appear as they save their profiles.</p>
     </div>}
     <div className="card-list">
-      {results.map((person) => <PersonCard key={person.id} person={person} viewerName={viewerName} eventSlug={eventSlug} ask={requestParticipantIntro.bind(null, eventSlug)} />)}
+      {results.map((person) => <PersonCard key={person.id} person={person} eventSlug={eventSlug} ask={requestParticipantIntro.bind(null, eventSlug)} />)}
     </div>
   </section>;
 }

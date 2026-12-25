@@ -5,6 +5,7 @@ import { configureProfileForm, createEvent, importEventRoster, queueEventMatches
 import { PROFILE_FIELD_KEYS, type ProfileFieldKey, type ProfileFieldSetting } from "../../src/domain/participant/profile-form";
 import { getContainer } from "../../src/composition/container";
 import { assertEventAllows } from "../../src/domain/shared/event-lifecycle";
+import { Intent } from "../../src/domain/participant/intent";
 import { LIMITS, ValidationError } from "../../src/domain/shared/validation";
 import { runFormAction, type FormState } from "../../lib/form-state";
 import { parseRosterWorkbook } from "../../src/lib/excel-importer";
@@ -14,7 +15,7 @@ import { sendInvitations, setAttendeeAccess } from "../../src/application/use-ca
 export async function createEventAction(organizationSlug: string, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const session = await getSession();
-    if (!session) throw new Error("Sign in as an organizer first");
+    if (!session) throw new Error("Sign in as an organiser first");
     const event = await createEvent({
       organizationSlug,
       organizerId: session.attendeeId,
@@ -35,7 +36,7 @@ export async function importEventRosterAction(organizationSlug: string, eventSlu
 
 async function importRoster(organizationSlug: string, eventSlug: string, formData: FormData) {
   const session = await getSession();
-  if (!session) throw new Error("Sign in as an organizer first");
+  if (!session) throw new Error("Sign in as an organiser first");
   const file = formData.get("file");
   if (!(file instanceof File) || !file.size) throw new ValidationError("file", "Choose a roster file");
   if (file.size > LIMITS.rosterBytes) throw new ValidationError("file", "Roster files are limited to 10 MB");
@@ -57,13 +58,13 @@ export async function updateEventAction(organizationSlug: string, eventSlug: str
 
 async function saveEvent(organizationSlug: string, eventSlug: string, formData: FormData) {
   const session = await getSession();
-  if (!session) throw new Error("Sign in as an organizer first");
+  if (!session) throw new Error("Sign in as an organiser first");
   const container = getContainer();
   const event = await container.events.findBySlug(organizationSlug, eventSlug);
   if (!event) throw new Error("Event not found");
   const status = String(formData.get("status") || event.status);
   if (!["draft", "open", "closed"].includes(status)) throw new ValidationError("status", "Choose a valid event status");
-  const intents = String(formData.get("intents") ?? "").split(",");
+  const intents = Object.values(Intent).filter((intent) => formData.get(`intent.${intent}`) === "on");
   const zones = String(formData.get("zones") ?? "").split(",");
   await updateEvent({
     eventId: event.id,
@@ -83,7 +84,7 @@ export async function computeEventMatchesAction(organizationSlug: string, eventS
 
 async function queueMatches(organizationSlug: string, eventSlug: string) {
   const session = await getSession();
-  if (!session) throw new Error("Sign in as an organizer first");
+  if (!session) throw new Error("Sign in as an organiser first");
   const container = getContainer();
   const event = await container.events.findBySlug(organizationSlug, eventSlug);
   if (!event) throw new Error("Event not found");
@@ -97,7 +98,7 @@ async function queueMatches(organizationSlug: string, eventSlug: string) {
 export async function sendInvitationsAction(organizationSlug: string, eventSlug: string, attendeeId: string | null, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const session = await getSession();
-    if (!session) throw new Error("Sign in as an organizer first");
+    if (!session) throw new Error("Sign in as an organiser first");
     const container = getContainer();
     const event = await container.events.findBySlug(organizationSlug, eventSlug);
     if (!event) throw new Error("Event not found");
@@ -117,7 +118,7 @@ export async function sendInvitationsAction(organizationSlug: string, eventSlug:
 export async function setAttendeeAccessAction(organizationSlug: string, eventSlug: string, attendeeId: string, revoked: boolean, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const session = await getSession();
-    if (!session) throw new Error("Sign in as an organizer first");
+    if (!session) throw new Error("Sign in as an organiser first");
     const container = getContainer();
     const event = await container.events.findBySlug(organizationSlug, eventSlug);
     if (!event) throw new Error("Event not found");
@@ -129,7 +130,7 @@ export async function setAttendeeAccessAction(organizationSlug: string, eventSlu
 export async function updateProfileFormAction(organizationSlug: string, eventSlug: string, _state: FormState, formData: FormData): Promise<FormState> {
   return runFormAction(formData, async () => {
     const session = await getSession();
-    if (!session) throw new Error("Sign in as an organizer first");
+    if (!session) throw new Error("Sign in as an organiser first");
     const container = getContainer();
     const event = await container.events.findBySlug(organizationSlug, eventSlug);
     if (!event) throw new Error("Event not found");

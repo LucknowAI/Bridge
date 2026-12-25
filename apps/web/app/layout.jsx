@@ -1,24 +1,24 @@
-import { Bricolage_Grotesque, Manrope } from "next/font/google";
+import { BRAND, theme, themeCss } from "@match-maker/brand";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
-const body = Manrope({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 
 export const metadata = {
-  title: "Bridge · Meet the right people at your event",
-  description: "Bridge shows you who is worth meeting at your event, why, and how to start the conversation. Powered by UPAI Labs Foundation.",
+  title: `${BRAND.name} · ${BRAND.pageTitle}`,
+  description: `${BRAND.description} ${BRAND.poweredBy}.`,
 };
 
 export const viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef4f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1a1d" },
-  ],
+  themeColor: theme.dark
+    ? [{ media: "(prefers-color-scheme: light)", color: theme.light.bg }, { media: "(prefers-color-scheme: dark)", color: theme.dark.bg }]
+    : theme.light.bg,
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={figtree.variable}>
+      <head><style dangerouslySetInnerHTML={{ __html: themeCss(theme) }} /></head>
       <body>{children}</body>
     </html>
   );

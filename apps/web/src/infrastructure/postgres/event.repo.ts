@@ -8,6 +8,9 @@ export class PostgresEventRepository implements EventRepository {
   findByEventSlug(eventSlug: string) {
     return events.findByEventSlug(eventSlug);
   }
+  listForAttendee(attendeeId: string) {
+    return events.listForAttendee(attendeeId);
+  }
   startingPoint(attendeeId: string) {
     return events.startingPoint(attendeeId);
   }

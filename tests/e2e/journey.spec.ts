@@ -29,7 +29,7 @@ test.describe("organizer to meeting", () => {
     await organizer.goto(`/orgs/${ORG}/events/${SLUG}/roster`);
     const rows = (Object.keys(people) as Person[]).map((key) => ({ Name: people[key].name, Email: email(key), Phone: phone() }));
     await organizer.locator("#field-file").setInputFiles(rosterFile([...rows, { Name: "Broken Row", Email: "not-an-email" }]));
-    await organizer.getByRole("button", { name: "Import roster" }).click();
+    await organizer.getByRole("button", { name: "Add people" }).click();
     const status = organizer.getByRole("status").first();
     await expect(status).toContainText("Added 3 attendee");
     await expect(status).toContainText("Skipped 1 row");
@@ -50,7 +50,6 @@ test.describe("organizer to meeting", () => {
       await page.getByLabel("Years of experience").fill("5");
       await page.getByLabel("Interests").fill(person.interests);
       await page.getByLabel("What are you looking for?").selectOption(person.intent);
-      await page.getByLabel("Where can people find you?").selectOption("Main hall");
       await page.getByLabel("LinkedIn").fill(`linkedin.com/in/${key}-e2e?utm=x`);
       await page.getByRole("button", { name: /Save profile/ }).click();
       await page.waitForURL(/\/matches\?saved=1/);
@@ -105,7 +104,7 @@ test.describe("organizer to meeting", () => {
 
     await bob.goto(`/e/${SLUG}/connections`);
     await expect(bob.locator("main")).toContainText(`${people.alice.name} is asking where you are`);
-    await bob.getByLabel("Your venue zone").first().selectOption("Cafe");
+    await bob.getByLabel("Where you are").first().selectOption("Cafe");
     await bob.getByRole("button", { name: `Share with ${people.alice.name}` }).click();
     await bob.waitForURL(/replied=1/);
 
@@ -118,14 +117,14 @@ test.describe("organizer to meeting", () => {
 
   test("analytics counts the accepted intro", async () => {
     await organizer.goto(`/orgs/${ORG}/events/${SLUG}/analytics`);
-    await expect(organizer.locator("main")).toContainText(/Accepted introductions\s*1/);
+    await expect(organizer.locator("main")).toContainText(/Agreed to meet\s*1/);
   });
 
   test("closing the event keeps matches readable and stops changes", async () => {
     await organizer.goto(`/orgs/${ORG}/events/${SLUG}`);
-    await organizer.getByLabel("Registration status").selectOption("closed");
-    await organizer.getByRole("button", { name: "Save event configuration" }).click();
-    await expect(organizer.getByText("Event configuration saved")).toBeVisible();
+    await organizer.getByLabel("Who can use it").selectOption("closed");
+    await organizer.getByRole("button", { name: "Save settings" }).click();
+    await expect(organizer.getByText("Event settings saved")).toBeVisible();
 
     const { alice } = pages;
     await alice.goto(`/e/${SLUG}/matches`);

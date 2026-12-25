@@ -53,11 +53,20 @@ export function matchesFilters(profile: ParticipantProfile, filters: SearchFilte
   return true;
 }
 
+/**
+ * The part of a word its other forms start with, so "robots" finds "robot"
+ * and "hiring" finds "hire". English endings only, and never below three letters.
+ */
+export function wordStem(word: string): string {
+  const stem = word.replace(/(?:ies|ing|ers|er|es|s|y)$/, "");
+  return word.endsWith("ss") || stem.length < 3 ? word : stem;
+}
+
 /** Fraction of query terms that start a word of the candidate's profile (0–1). */
 export function lexicalRelevance(terms: string[], profile: ParticipantProfile): number {
   if (!terms.length) return 0;
   const words = profileText(profile).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  const found = terms.filter((term) => words.some((word) => word.startsWith(term)));
+  const found = terms.filter((term) => words.some((word) => word.startsWith(wordStem(term))));
   return found.length / terms.length;
 }
 
@@ -76,5 +85,5 @@ export function searchScore(relevance: number, personal: number): number {
 /** Postgres to_tsquery text matching any term as a prefix; terms are already letters and digits only. */
 export function lexicalTsQuery(terms: string[]): string | null {
   const safe = terms.map((term) => term.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
-  return safe.length ? safe.map((term) => `${term}:*`).join(" | ") : null;
+  return safe.length ? safe.map((term) => `${wordStem(term)}:*`).join(" | ") : null;
 }

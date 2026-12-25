@@ -18,6 +18,7 @@ npm-workspace monorepo run by Turborepo. Node 22 (`.nvmrc`). Next.js 15 and Reac
 | `apps/web/src/infrastructure` | PostgreSQL, model, cache and e-mail adapters |
 | `apps/web/src/composition` | Wires adapters into use cases |
 | `packages/db` | Pool, migrations, repositories, seed, workers |
+| `packages/brand` | Name, themes and icon. The one place to change the look |
 | `packages/auth`, `packages/email` | Keycloak/OIDC and login e-mail |
 | `tools/` | CLIs: roster import, Keycloak sync, account and job management |
 | `tests/unit`, `tests/integration`, `tests/e2e` | Vitest and Playwright |
@@ -54,5 +55,6 @@ npm run db:migrate
 - [docs/BRIDGE_ENGINE_PIPELINE.md](docs/BRIDGE_ENGINE_PIPELINE.md): the matching pipeline
 - [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md): authentication findings and remaining production work
 - [docs/OPERATIONS.md](docs/OPERATIONS.md): releases, staging, rollback, restore, secret rotation
+- [docs/TEST_PLAN.md](docs/TEST_PLAN.md): what to check before a release, as each kind of user, with test logins
 - `docs/specs/`: one spec per feature; [bridge-v2.md](docs/specs/bridge-v2.md) is the product plan
 - [DESIGN.md](DESIGN.md): colours, type and wording. Read before changing any page

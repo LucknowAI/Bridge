@@ -1,21 +1,26 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { initialFormState, type FormState } from "@/lib/form-state";
+
+type ButtonLook = "secondary";
 
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
 
 /** Disabled while its form is submitting, so a slow save cannot be sent twice. */
-export function SubmitButton({ children, pendingLabel, secondary }: { children: ReactNode; pendingLabel: string; secondary?: boolean }) {
+export function SubmitButton({ children, pendingLabel, look }: { children: ReactNode; pendingLabel: string; look?: ButtonLook }) {
   const { pending } = useFormStatus();
-  return <button type="submit" className={secondary ? "btn btn-secondary" : "btn"} disabled={pending} aria-busy={pending}>
+  return <button type="submit" className={look ? `btn btn-${look}` : "btn"} disabled={pending} aria-busy={pending}>
     {pending ? pendingLabel : children}
   </button>;
 }
 
-/** Form-level error, announced to screen readers when it appears. */
+/** Form-level error, announced when it appears. Moves to the first wrong field, which may be off screen. */
 export function FormAlert({ state }: { state: FormState }) {
+  useEffect(() => {
+    if (Object.keys(state.fieldErrors).length) document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [state]);
   return state.error ? <p role="alert" className="form-alert">{state.error}</p> : null;
 }
 
@@ -68,8 +73,10 @@ export function SelectField({ label, name, state, defaultValue, hint, required, 
   placeholder?: string;
 }) {
   const { error, props } = fieldAria(name, state, hint);
+  const value = state.values[name] ?? String(defaultValue ?? "");
   return <FieldShell label={label} name={name} hint={hint} error={error} required={required}>
-    <select {...props} defaultValue={state.values[name] ?? String(defaultValue ?? "")} required={required}>
+    {/* React resets a select to its first default after a rejected save; a new key keeps the choice. */}
+    <select {...props} key={value} defaultValue={value} required={required}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
@@ -77,11 +84,11 @@ export function SelectField({ label, name, state, defaultValue, hint, required, 
 }
 
 /** A small form (one button, maybe one control) that shows its own error inline. */
-export function ActionForm({ action, label, pendingLabel, secondary, hidden, children }: {
+export function ActionForm({ action, label, pendingLabel, look, hidden, children }: {
   action: FormAction;
   label: string;
   pendingLabel: string;
-  secondary?: boolean;
+  look?: ButtonLook;
   hidden?: Record<string, string>;
   children?: ReactNode;
 }) {
@@ -91,7 +98,7 @@ export function ActionForm({ action, label, pendingLabel, secondary, hidden, chi
   return <form action={formAction} className="action-form">
     {Object.entries(hidden ?? {}).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
     {children}
-    <SubmitButton pendingLabel={pendingLabel} secondary={secondary}>{label}</SubmitButton>
+    <SubmitButton pendingLabel={pendingLabel} look={look}>{label}</SubmitButton>
     {message && <p role="alert" className="field-error">{message}</p>}
   </form>;
 }

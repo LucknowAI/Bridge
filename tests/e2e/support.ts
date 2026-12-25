@@ -47,12 +47,11 @@ export async function loginMail(email: string, since: number): Promise<{ code: s
 export async function requestCode(page: Page, email: string, returnTo: string): Promise<{ outcome: "sent" | "unregistered"; since: number }> {
   await db(`delete from login_challenges where email = $1`, [email]);
   await page.goto(`/login?returnTo=${encodeURIComponent(returnTo)}`);
-  await page.getByRole("button", { name: "Continue with e-mail" }).click();
   await page.locator('input[type="email"]').fill(email);
   const since = logOffset();
   await page.getByRole("button", { name: "Send sign-in code" }).click();
   const outcome = await Promise.race([
-    page.getByText("Check your inbox").waitFor().then(() => "sent" as const),
+    page.getByRole("heading", { name: /Check your inbox|Enter your code/ }).waitFor().then(() => "sent" as const),
     page.getByText(/not on the attendee list/i).waitFor().then(() => "unregistered" as const),
   ]);
   return { outcome, since };
@@ -86,14 +85,14 @@ export function rosterFile(rows: Array<Record<string, string>>): string {
 export async function createEvent(page: Page, slug: string, zones = "Main hall, Cafe") {
   await page.goto(`/orgs/${ORG}/events/new`);
   await page.getByLabel("Event name").fill(`E2E ${slug}`);
-  await page.getByLabel("URL slug").fill(slug);
+  await page.getByLabel("Web address").fill(slug);
   await page.getByRole("button", { name: "Create event" }).click();
   await page.waitForURL(`**/orgs/${ORG}/events/${slug}`);
-  await page.getByLabel("Supported intents").fill("NETWORKING, HIRING, MENTORING");
-  await page.getByLabel("Venue zones").fill(zones);
-  await page.getByLabel("Registration status").selectOption("open");
-  await page.getByRole("button", { name: "Save event configuration" }).click();
-  await expect(page.getByText("Event configuration saved")).toBeVisible();
+  for (const other of ["Finding a co-founder", "Investing"]) await page.getByLabel(other).uncheck();
+  await page.getByLabel("Places inside the venue").fill(zones);
+  await page.getByLabel("Who can use it").selectOption("open");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Event settings saved")).toBeVisible();
 }
 
 /** How far the page scrolls sideways; more than a pixel means a broken phone layout. */

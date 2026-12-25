@@ -9,7 +9,9 @@
 | V1.0: monorepo, Keycloak login, event lifecycle, roster import, matching pipeline, introductions, notifications, CI and browser tests, operations readiness | shipped | PRs #1–#28, released in #34 |
 | Landing page and public policy pages (v1.1) | changes requested | #38 |
 | v2 slice 1: attendee redesign, Bridge brand, ice-breakers, LinkedIn/GitHub links, contact sharing | in review | [spec](specs/bridge-v2.md) |
-| v2 slices 2 to 6: organizer redesign, people who have not joined, super admin, GitHub skills, pilot | planned | [spec](specs/bridge-v2.md) |
+| CSV and Commudle rosters | in review | #60 |
+| v2 slice 2: Bridge Builder pages, new colours, simulation event, test plan | in review | [spec](specs/bridge-v2.md), [test plan](TEST_PLAN.md) |
+| v2 slices 3 to 6: people who have not joined, Bridge Keepers (super admin), GitHub skills, pilot | planned | [spec](specs/bridge-v2.md) |
 | Claude context files and contributing rules | on develop | #55, #56 |
 
 ## On develop, not yet released
@@ -25,7 +27,7 @@ Both are docs and CI only; no app change to test yet.
 
 ## Next
 
-1. v2 slice 2: organizer pages in the new design (they stay in the old dark look until then).
+1. v2 slices 3 and 4: people who have not joined, then Bridge Keepers.
 2. Decide what to keep from #38: its landing page and policies use the old name, logo and colours.
 3. Rewrite issues #36 to #54 to match the v2 plan, after the maintainer approves the edits.
 4. Set real credentials (Gemini, Google sign-in, email sender) and deploy to staging.

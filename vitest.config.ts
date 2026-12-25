@@ -17,6 +17,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolvePath("./apps/web"),
+      "@match-maker/brand": resolvePath("./packages/brand/src/index.ts"),
       "@match-maker/db": resolvePath("./packages/db/src/index.ts"),
       "@match-maker/auth": resolvePath("./packages/auth/src/index.ts"),
       "@match-maker/email": resolvePath("./packages/email/src/index.ts"),

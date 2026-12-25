@@ -1,56 +1,41 @@
-import Link from "next/link";
-import SignOutButton from "@/components/ui/SignOutButton";
+import { BRAND } from "@match-maker/brand";
+import OrganizerShell, { Stats } from "@/components/organizer/OrganizerShell";
 import { requireOrganizerEvent } from "@/src/lib/auth";
 
 export default async function AnalyticsPage({ params }: { params: Promise<{ orgSlug: string; eventSlug: string }> }) {
   const { orgSlug, eventSlug } = await params;
   const { event, container } = await requireOrganizerEvent(orgSlug, eventSlug);
   const [analytics, activity] = await Promise.all([container.events.analytics(event.id), container.audit.recent(event.id)]);
-  const completion = analytics.roster ? Math.round(analytics.profiles / analytics.roster * 100) : 0;
-  return <main style={shell}>
-    <nav><Link href={`/orgs/${orgSlug}/events/${eventSlug}`}>← Dashboard</Link><Link href={`/orgs/${orgSlug}/events/${eventSlug}/roster`}>Roster</Link><Link href={`/orgs/${orgSlug}/events/${eventSlug}/matching`}>Matching</Link><SignOutButton /></nav>
-    <h1>Event analytics</h1>
-    <p>{event.name} · {event.status}</p>
-    <section style={grid}>
-      <Card label="Roster size" value={analytics.roster} note={analytics.removed ? `${analytics.removed} removed` : undefined} />
-      <Card label="Invitations sent" value={analytics.invited} />
-      <Card label="Claimed accounts" value={analytics.claimed} />
-      <Card label="Profile completion" value={`${completion}%`} note={`${analytics.profiles} profiles`} />
-      <Card label="Persisted match rows" value={analytics.matches} />
-      <Card label="Pending introductions" value={analytics.pendingIntros} />
-      <Card label="Accepted introductions" value={analytics.acceptedIntros} />
-    </section>
-    <h2>Recent activity</h2>
-    {!activity.length ? <p className="empty-state">No recorded activity yet.</p> : <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none" }}>
-      {activity.map((item) => <li key={item.id} style={{ padding: "10px 14px", borderRadius: 10, background: "#151519" }}>
-        <strong>{ACTIVITY_LABELS[item.action] ?? item.action}</strong>
-        {item.subjectName && <> · {item.subjectName}</>}
-        <br /><small style={{ color: "var(--muted)" }}>{item.actorName ?? "System"} · {item.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}{summary(item.details)}</small>
-      </li>)}
+  return <OrganizerShell orgSlug={orgSlug} orgName={event.organization_name} eventSlug={eventSlug} active="/analytics">
+    <h1>Results</h1>
+    <p className="lede">How far people got, from your list to a conversation.</p>
+    <Stats items={[
+      ["On the list", analytics.roster], ["Invited by e-mail", analytics.invited], ["Signed in", analytics.claimed], ["Profiles ready", analytics.profiles],
+      ["Asked to meet, no reply yet", analytics.pendingIntros], ["Agreed to meet", analytics.acceptedIntros],
+    ]} />
+    {analytics.removed > 0 && <p className="lede">{analytics.removed} removed from the event.</p>}
+    <h2 className="section-title">Recent activity</h2>
+    {!activity.length ? <p className="empty-state">Nothing yet. Imports, invitations and accepted requests appear here.</p> : <ul className="rows">
+      {activity.map((item) => <li key={item.id}><div>
+        <p><strong>{ACTIVITY_LABELS[item.action] ?? item.action}</strong>{item.subjectName && <> · {item.subjectName}</>}</p>
+        <p className="card-role">{item.actorName ?? BRAND.name}, {item.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}{summary(item.details)}</p>
+      </div></li>)}
     </ul>}
-  </main>;
+  </OrganizerShell>;
 }
 
 const ACTIVITY_LABELS: Record<string, string> = {
-  "roster.imported": "Roster imported",
+  "roster.imported": "Attendees added",
   "invitations.sent": "Invitations sent",
   "access.removed": "Access removed",
   "access.restored": "Access restored",
   "event.updated": "Settings changed",
-  "profile_form.updated": "Profile form changed",
-  "contacts.revealed": "Introduction accepted",
-  "contacts.shared": "Contact detail shared with a connection",
+  "profile_form.updated": "Questions changed",
+  "contacts.revealed": "Agreed to meet",
+  "contacts.shared": "Shared a contact detail with",
 };
 
 function summary(details: Record<string, unknown>): string {
-  const parts = ["attached", "sent", "failed", "version"].filter((key) => typeof details[key] === "number").map((key) => `${key} ${details[key]}`);
-  return parts.length ? ` · ${parts.join(", ")}` : "";
+  const parts = ([["attached", "added"], ["sent", "sent"], ["failed", "failed"]] as const).filter(([key]) => typeof details[key] === "number").map(([key, word]) => `${details[key]} ${word}`);
+  return parts.length ? `, ${parts.join(", ")}` : "";
 }
-
-function Card({ label, value, note }: { label: string; value: number | string; note?: string }) {
-  return <article style={card}><span>{label}</span><strong>{value}</strong>{note && <small>{note}</small>}</article>;
-}
-
-const shell = { minHeight: "100vh", maxWidth: 1000, margin: "0 auto", padding: "36px 24px", color: "#f4f4f5" } as const;
-const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 14, marginTop: 28 } as const;
-const card = { display: "grid", gap: 10, padding: 20, background: "#151519", border: "1px solid #333", borderRadius: 12 } as const;

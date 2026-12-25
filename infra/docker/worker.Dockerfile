@@ -5,6 +5,7 @@ WORKDIR /repo
 
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
+COPY packages/brand/package.json packages/brand/
 COPY packages/db/package.json packages/db/
 COPY packages/auth/package.json packages/auth/
 COPY packages/email/package.json packages/email/
@@ -12,6 +13,7 @@ COPY packages/email/package.json packages/email/
 RUN --mount=type=cache,target=/root/.npm npm ci --include=dev
 
 COPY apps/web/src apps/web/src
+COPY packages/brand packages/brand
 COPY packages/db packages/db
 COPY packages/auth packages/auth
 COPY packages/email packages/email

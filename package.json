@@ -22,6 +22,7 @@
     "test:e2e": "playwright test",
     "db:migrate": "tsx packages/db/src/migrate.ts",
     "db:seed": "tsx packages/db/src/seed.ts",
+    "db:simulate": "tsx tools/simulate-event.ts",
     "db:import": "tsx tools/import-attendees.ts",
     "worker": "tsx packages/db/workers/worker.ts",
     "org:init": "tsx tools/bootstrap-organization.ts",
@@ -40,6 +41,7 @@
     "capacity:check": "tsx tools/capacity-check.ts",
     "db:verify": "tsx tools/verify-database.ts",
     "db:restore-rehearsal": "tsx tools/restore-rehearsal.ts",
+    "brand:keycloak": "tsx tools/brand-keycloak.ts",
     "db:check-migrations": "tsx tools/check-migrations.ts"
   },
   "devDependencies": {

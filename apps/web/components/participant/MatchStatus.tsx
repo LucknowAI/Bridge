@@ -7,7 +7,7 @@ const EMPTY: Record<QueueState, { title: string; body: string; button?: string }
   queued: { title: "Finding your people", body: "This page updates by itself." },
   running: { title: "Finding your people", body: "This usually takes under a minute. The page updates by itself." },
   stuck: { title: "This is taking longer than usual", body: "Something may have interrupted it.", button: "Try again" },
-  failed: { title: "We could not build your list", body: "Try again, or tell the organizer if it keeps happening.", button: "Try again" },
+  failed: { title: "We could not build your list", body: "Try again, or tell the organiser if it keeps happening.", button: "Try again" },
   done: { title: "You are early", body: "Nobody who fits has saved a profile yet. New people show up here as they join.", button: "Check again" },
 };
 

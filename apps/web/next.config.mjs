@@ -16,7 +16,7 @@ const nextConfig = {
   output: "standalone",
 
   // Workspace packages ship raw TypeScript, so Next has to compile them.
-  transpilePackages: ["@match-maker/db", "@match-maker/auth", "@match-maker/email"],
+  transpilePackages: ["@match-maker/brand", "@match-maker/db", "@match-maker/auth", "@match-maker/email"],
 
   // Without this, tracing starts at apps/web and misses ../../packages and the
   // hoisted node_modules at the workspace root.

@@ -6,6 +6,7 @@
     "incremental": true,
     "paths": {
       "@/*": ["./*"],
+      "@match-maker/brand": ["../../packages/brand/src/index.ts"],
       "@match-maker/db": ["../../packages/db/src/index.ts"],
       "@match-maker/auth": ["../../packages/auth/src/index.ts"],
       "@match-maker/email": ["../../packages/email/src/index.ts"]

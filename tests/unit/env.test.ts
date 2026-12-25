@@ -27,6 +27,12 @@ describe("checkEnv", () => {
     expect(checkEnv("worker", {})).toEqual(["DATABASE_URL is required but not set."]);
   });
 
+  it("refuses a test sign-in code anywhere but this machine", () => {
+    const local = { ...validWeb, TEST_LOGIN_CODE: "123456", APP_BASE_URL: "http://localhost:3000" };
+    expect(checkEnv("web", local)).toEqual([]);
+    expect(checkEnv("web", { ...local, APP_BASE_URL: "https://bridge.example" })[0]).toMatch(/TEST_LOGIN_CODE is for a copy on your own machine/);
+  });
+
   it("treats blank values as missing", () => {
     expect(checkEnv("worker", { DATABASE_URL: "   " })).toEqual(["DATABASE_URL is required but not set."]);
   });

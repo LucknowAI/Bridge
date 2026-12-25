@@ -25,7 +25,7 @@ test.describe("sign-in edges and phone layout", () => {
       { Name: "Dana Edge", Email: dana.email, Phone: dana.phone },
       { Name: "Eli Edge", Email: eli.email, Phone: eli.phone },
     ]));
-    await organizer.getByRole("button", { name: "Import roster" }).click();
+    await organizer.getByRole("button", { name: "Add people" }).click();
     await expect(organizer.getByRole("status").first()).toContainText("Added 2 attendee");
   });
 
@@ -37,15 +37,14 @@ test.describe("sign-in edges and phone layout", () => {
     }
   });
 
-  test("phone sign-in shows only a masked e-mail, then reaches the event", async ({ browser }) => {
+  test("sign-in masks the e-mail it sent to, then reaches the event", async ({ browser }) => {
     const page = await (await browser.newContext(PHONE)).newPage();
     const returnTo = `/e/${SLUG}/connections`;
     await page.goto(`/login?returnTo=${encodeURIComponent(returnTo)}`);
-    await page.getByRole("button", { name: "Continue with phone" }).click();
-    await page.locator('input[type="tel"]').fill(dana.phone);
+    await page.getByLabel("E-mail").fill(dana.email);
     const since = logOffset();
     await page.getByRole("button", { name: "Send sign-in code" }).click();
-    await expect(page.getByText("Check your inbox")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Check your inbox|Enter your code/ })).toBeVisible();
     await expect(page.locator("body")).not.toContainText(dana.email);
     await enterCode(page, dana.email, since, returnTo);
 
@@ -84,7 +83,6 @@ test.describe("sign-in edges and phone layout", () => {
     await expect(page.getByRole("heading", { name: "Bridge" })).toBeVisible();
     await expect(page.locator("main")).toContainText("Powered by UPAI Labs Foundation");
     await page.getByRole("link", { name: "Sign in" }).click();
-    await page.getByRole("button", { name: "Continue with e-mail" }).click();
     await page.locator('input[type="email"]').fill(dana.email);
     const since = logOffset();
     await page.getByRole("button", { name: "Send sign-in code" }).click();
@@ -97,6 +95,6 @@ test.describe("sign-in edges and phone layout", () => {
     const page = await context.newPage();
     await page.goto(`/e/${SLUG}/matches`);
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByRole("button", { name: "Continue with e-mail" })).toBeVisible();
+    await expect(page.getByLabel("E-mail")).toBeVisible();
   });
 });

@@ -1,8 +1,16 @@
 import Link from "next/link";
 import type { PersonCardData } from "@/src/application/person-card";
+import { BridgeMark } from "../ui/Brand";
 import { ActionForm, type FormAction } from "../ui/form";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => [...part][0]?.toUpperCase()).join("") || "?";
+
+export function PersonHeading({ name, designation, domain }: { name: string; designation?: string | null; domain?: string | null }) {
+  return <div className="person">
+    <span className="avatar" aria-hidden="true">{initials(name)}</span>
+    <div><h2>{name}</h2><p className="card-role">{[designation, domain].filter(Boolean).join(" · ")}</p></div>
+  </div>;
+}
 
 export function ProfileLinks({ name, linkedinUrl, githubUrl }: { name: string; linkedinUrl?: string | null; githubUrl?: string | null }) {
   if (!linkedinUrl && !githubUrl) return null;
@@ -13,26 +21,16 @@ export function ProfileLinks({ name, linkedinUrl, githubUrl }: { name: string; l
 }
 
 /** One person worth meeting: who they are, what joins you, how to start, and one action. */
-export default function PersonCard({ person, viewerName, eventSlug, ask }: {
+export default function PersonCard({ person, eventSlug, ask }: {
   person: PersonCardData;
-  viewerName: string;
   eventSlug: string;
   /** Omitted when the event no longer accepts requests. */
   ask?: FormAction;
 }) {
   return <article className="card">
-    <h2>{person.name}</h2>
-    <p className="card-role">{[person.designation, person.domain].filter(Boolean).join(" · ")}</p>
-
-    {person.common.length > 0 && <div className="span">
-      <span className="span-person" aria-hidden="true">{initials(viewerName)}</span>
-      <svg className="span-arch" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M2 36C22 -8 78 -8 98 36" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <span className="span-person" aria-hidden="true">{initials(person.name)}</span>
-      <p className="span-topics">You share {joinWords(person.common)}</p>
-    </div>}
-
+    <PersonHeading {...person} />
+    <p className="seeking">Here for: {person.seeking}</p>
+    {person.common.length > 0 && <p className="span"><BridgeMark /> You share {joinWords(person.common)}</p>}
     {person.aboutMe && <p className="card-about">{person.aboutMe}</p>}
     {person.reason && <p className="card-about card-role">{person.reason}</p>}
     <p className="opener"><strong>To start</strong> {person.opener}</p>

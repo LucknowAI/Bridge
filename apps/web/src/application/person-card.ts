@@ -1,5 +1,7 @@
 import type { IntroRequest, IntroStatus } from "../domain/connection/intro-request.entity";
 import { commonGround, iceBreaker } from "../domain/matching/ice-breakers";
+import { FALLBACK_REASON } from "../domain/matching/stages/llm-rerank.stage";
+import { intentLabel } from "../domain/participant/intent";
 import type { MatchCandidate } from "../domain/matching/match-strategy";
 import type { ParticipantProfile } from "../domain/participant/participant.entity";
 
@@ -13,6 +15,8 @@ export interface PersonCardData {
   mostImpressiveBuild: string | null;
   linkedinUrl: string | null;
   githubUrl: string | null;
+  /** What they came for, in words. */
+  seeking: string;
   reason: string | null;
   mutualInterest: boolean;
   common: string[];
@@ -33,7 +37,9 @@ export function toPersonCard(viewer: ParticipantProfile, match: MatchCandidate, 
     mostImpressiveBuild: other.mostImpressiveBuild,
     linkedinUrl: other.linkedinUrl ?? null,
     githubUrl: other.githubUrl ?? null,
-    reason: match.reason,
+    seeking: intentLabel(other.intent),
+    // The stock sentence says nothing the card does not already show.
+    reason: match.reason === FALLBACK_REASON ? null : match.reason,
     mutualInterest: match.mutualInterest,
     common: commonGround(viewer, other),
     opener: iceBreaker(viewer, other),

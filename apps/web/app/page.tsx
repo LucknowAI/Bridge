@@ -1,3 +1,4 @@
+import { BRAND } from "@match-maker/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BridgeMark } from "@/components/ui/Brand";
@@ -16,15 +17,15 @@ export default async function HomePage() {
   return <main className="front">
     <div className="front-center">
       <BridgeMark />
-      <h1>Bridge</h1>
-      <p>Know who to meet at your event, and what to say first.</p>
+      <h1>{BRAND.name}</h1>
+      <p>{BRAND.tagline}</p>
       {session
         ? <>
-          <p>You are signed in, but not on the list for any event yet. Ask your organizer to add you.</p>
+          <p>You are signed in, but not on the list for any event yet. Ask your organiser to add you.</p>
           <form action={signOutCurrentUser}><button type="submit" className="btn">Sign out</button></form>
         </>
         : <Link className="btn" href="/login">Sign in</Link>}
     </div>
-    <p className="front-foot">Powered by UPAI Labs Foundation</p>
+    <p className="front-foot">{BRAND.poweredBy}</p>
   </main>;
 }

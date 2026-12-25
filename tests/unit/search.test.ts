@@ -40,6 +40,13 @@ describe("query terms and relevance", () => {
     expect(searchScore(0, 100)).toBe(40);
   });
 
+  it("finds other forms of a word", () => {
+    const maker = profile("maker", { mostImpressiveBuild: "A robot for small companies", selfDescription: "Want to hire" });
+    for (const term of ["robots", "company", "hiring"]) expect(lexicalRelevance([term], maker)).toBe(1);
+    expect(lexicalRelevance(["glass"], profile("x", { aboutMe: "gladly" }))).toBe(0);
+    expect(lexicalTsQuery(["robots", "ios"])).toBe("robot:* | ios:*");
+  });
+
   it("builds a prefix OR query from safe words", () => {
     expect(lexicalTsQuery(["climate", "ml"])).toBe("climate:* | ml:*");
     expect(lexicalTsQuery([])).toBeNull();
@@ -101,6 +108,12 @@ describe("search pipeline", () => {
     const designViewer = await search(searchPipeline(twins, profile("viewer", { domain: "Design", interests: ["climate"] })).pipeline, "products");
     expect(aiViewer[0]).toBe("ai-person");
     expect(designViewer[0]).toBe("design-person");
+  });
+
+  it("finds people whose goal does not fit the searcher's", async () => {
+    const { pipeline, participants } = searchPipeline([profile("hirer", { intent: Intent.HIRING, aboutMe: "tutoring" })], { ...viewer, intent: Intent.INVESTING });
+    expect(await search(pipeline, "tutoring")).toEqual(["hirer"]);
+    expect(participants.listCandidates).toHaveBeenCalledWith(expect.objectContaining({ welcomedIntents: null }));
   });
 
   it("passes words and filters to retrieval, and keeps the searcher's profile for compatibility", async () => {

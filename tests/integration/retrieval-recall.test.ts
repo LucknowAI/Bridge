@@ -58,8 +58,8 @@ describeDb("retrieval recall", () => {
     expect(ranked.map((candidate) => candidate.participant.attendeeId)).toEqual([ids.seeker]);
   });
 
-  it("does the same for search", async () => {
-    const ranked = await pipeline.run({ eventId, participantId: ids.viewer, mode: "search", query: "mentors engineers" });
-    expect(ranked.map((candidate) => candidate.participant.attendeeId)).toContain(ids.seeker);
+  it("lets search reach them by what they came for", async () => {
+    const ranked = await pipeline.run({ eventId, participantId: ids.viewer, mode: "search", query: "mentors engineers", filters: { intent: Intent.SEEKING_MENTOR, domain: null } });
+    expect(ranked.map((candidate) => candidate.participant.attendeeId)).toEqual([ids.seeker]);
   });
 });

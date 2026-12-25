@@ -77,16 +77,16 @@ export class PostgresParticipantRepository implements ParticipantRepository {
     await transaction(async (client) => {
       const { rows: [updated] } = await client.query<{ profile_revision: string }>(
         `update event_participants set
-           intent = $3, interests = $4, venue_zone = $5,
-           about_me = $6, designation = $7, domain = $8,
-           self_description = $9, years_of_experience = $10,
-           most_impressive_build = $11, profile_form_version = $12, visible = coalesce($13, visible),
-           linkedin_url = $14, github_url = $15,
-           share_email = coalesce($16, share_email), share_phone = coalesce($17, share_phone),
+           intent = $3, interests = $4,
+           about_me = $5, designation = $6, domain = $7,
+           self_description = $8, years_of_experience = $9,
+           most_impressive_build = $10, profile_form_version = $11, visible = coalesce($12, visible),
+           linkedin_url = $13, github_url = $14,
+           share_email = coalesce($15, share_email), share_phone = coalesce($16, share_phone),
            embedding = null, profile_updated_at = now(), updated_at = now(), profile_revision = profile_revision + 1
          where event_id = $1 and attendee_id = $2 and revoked_at is null
          returning profile_revision`,
-        [input.eventId, input.attendeeId, input.intent, input.interests, input.venueZone,
+        [input.eventId, input.attendeeId, input.intent, input.interests,
           input.aboutMe, input.designation, input.domain, input.selfDescription,
           input.yearsOfExperience, input.mostImpressiveBuild, input.formVersion ?? 0, input.visible ?? null,
           input.linkedinUrl ?? null, input.githubUrl ?? null, input.shareEmail ?? null, input.sharePhone ?? null]

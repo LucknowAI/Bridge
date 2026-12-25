@@ -41,5 +41,5 @@ export function assertOrganizerCan(roles: OrganizerRoles, action: OrganizerActio
   if (organizerCan(roles, action)) return;
   throw new Error(roles.event || roles.organization
     ? `Only event owners and admins can ${LABELS[action]}.`
-    : "You are not an organizer for this event");
+    : "You are not an organiser for this event");
 }
