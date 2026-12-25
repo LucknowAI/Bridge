@@ -34,6 +34,15 @@ describe("parseRosterWorkbook", () => {
     expect(skipped).toBe(4);
   });
 
+  it("reads LinkedIn and GitHub columns, and drops links that are not profiles", () => {
+    const { records } = parseRosterWorkbook(workbook([
+      { Email: "a@example.com", LinkedIn: "https://in.linkedin.com/in/asha-k/?trk=x", GitHub: "asha" },
+      { Email: "b@example.com", LinkedIn: "https://evil.example/in/asha", GitHub: "n/a" },
+    ]));
+    expect(records[0]).toMatchObject({ linkedin_url: "https://www.linkedin.com/in/asha-k", github_url: "https://github.com/asha" });
+    expect(records[1]).toMatchObject({ linkedin_url: null, github_url: null });
+  });
+
   it("rejects a file that is not a workbook", () => {
     expect(fileError(() => parseRosterWorkbook(new TextEncoder().encode("\u0000\u0001 not excel").buffer as ArrayBuffer)).message)
       .toMatch(/could not be read|no rows/i);

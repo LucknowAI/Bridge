@@ -9,7 +9,7 @@ export function NewEventForm({ action }: { action: FormAction }) {
   const [state, formAction] = useActionState(action, initialFormState);
   return <form action={formAction} className="form-stack">
     <FormAlert state={state} />
-    <TextField label="Event name" name="name" state={state} required maxLength={LIMITS.eventName} placeholder="AI Community Meetup" />
+    <TextField label="Event name" name="name" state={state} required maxLength={LIMITS.eventName} placeholder="Builders Meetup" />
     <TextField label="URL slug" name="slug" state={state} maxLength={LIMITS.eventSlug} placeholder="meetup-2026"
       hint="Optional. Built from the event name when left blank." />
     <TextField label="Description" name="description" state={state} multiline maxLength={LIMITS.eventDescription} />

@@ -5,6 +5,7 @@ import { searchParticipants } from "../../src/application/use-cases/search-parti
 import { getMyMatches } from "../../src/application/use-cases/get-my-matches";
 import { getContainer } from "../../src/composition/container";
 import { assertEventAllows } from "../../src/domain/shared/event-lifecycle";
+import { toPersonCard } from "../../src/application/person-card";
 import { getSession } from "../../lib/session";
 import { runFormAction, userMessage, type FormState } from "../../lib/form-state";
 
@@ -24,18 +25,12 @@ async function searchEvent(eventSlug: string, searchText: string, filters: { int
   if (!event || !(await container.participants.hasEventAccess(event.id, session.attendeeId))) throw new Error("You are not registered for this event");
   assertEventAllows(event.status, "search");
   const results = await searchParticipants({ eventId: event.id, participantId: session.attendeeId, query: searchText, eventIntents: event.intents, filters }, container);
-  return results.map((match) => ({
-    id: match.participant.attendeeId,
-    name: match.participant.name,
-    designation: match.participant.designation,
-    domain: match.participant.domain,
-    aboutMe: match.participant.aboutMe,
-    yearsOfExperience: match.participant.yearsOfExperience,
-    mostImpressiveBuild: match.participant.mostImpressiveBuild,
-    score: match.score,
-    reason: match.reason,
-    mutualInterest: match.mutualInterest,
-  }));
+  const [viewer, intros] = await Promise.all([
+    container.participants.findProfile(event.id, session.attendeeId),
+    container.intros.listForParticipant(event.id, session.attendeeId),
+  ]);
+  if (!viewer) throw new Error("You are not registered for this event");
+  return results.map((match) => toPersonCard(viewer, match, intros));
 }
 
 export async function getParticipantMatches(eventSlug: string) {

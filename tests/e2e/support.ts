@@ -47,7 +47,7 @@ export async function loginMail(email: string, since: number): Promise<{ code: s
 export async function requestCode(page: Page, email: string, returnTo: string): Promise<{ outcome: "sent" | "unregistered"; since: number }> {
   await db(`delete from login_challenges where email = $1`, [email]);
   await page.goto(`/login?returnTo=${encodeURIComponent(returnTo)}`);
-  await page.getByRole("button", { name: /Email Address/ }).click();
+  await page.getByRole("button", { name: "Continue with e-mail" }).click();
   await page.locator('input[type="email"]').fill(email);
   const since = logOffset();
   await page.getByRole("button", { name: "Send sign-in code" }).click();
@@ -61,7 +61,7 @@ export async function requestCode(page: Page, email: string, returnTo: string): 
 export async function enterCode(page: Page, email: string, since: number, returnTo: string) {
   const { code } = await loginMail(email, since);
   await page.getByLabel("Six-digit email verification code").fill(code);
-  await page.getByRole("button", { name: "Verify & Sign In" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => url.pathname === returnTo.split("?")[0]);
 }
 

@@ -38,7 +38,8 @@ const ACTIVITY_LABELS: Record<string, string> = {
   "access.restored": "Access restored",
   "event.updated": "Settings changed",
   "profile_form.updated": "Profile form changed",
-  "contacts.revealed": "Introduction accepted, contacts shared",
+  "contacts.revealed": "Introduction accepted",
+  "contacts.shared": "Contact detail shared with a connection",
 };
 
 function summary(details: Record<string, unknown>): string {

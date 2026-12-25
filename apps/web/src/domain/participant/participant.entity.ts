@@ -1,5 +1,6 @@
 import { Intent } from "./intent";
 import { boundedItems, boundedText, LIMITS, ValidationError } from "../shared/validation";
+import { validateProfileLink } from "./profile-links";
 import { readProfileForm, type ProfileFormConfig } from "./profile-form";
 
 export interface ParticipantProfile {
@@ -18,6 +19,11 @@ export interface ParticipantProfile {
   interests: string[];
   venueZone: string | null;
   visible: boolean;
+  linkedinUrl?: string | null;
+  githubUrl?: string | null;
+  /** Whether accepted connections see the detail. */
+  shareEmail?: boolean;
+  sharePhone?: boolean;
   profileComplete?: boolean;
   /** Goes up on every save; background jobs carry the revision they reflect. */
   revision?: number;
@@ -44,7 +50,7 @@ export type ParticipantProfileInput = Pick<
   | "interests"
   | "venueZone"
   | "formVersion"
-> & { visible?: boolean };
+> & Partial<Pick<ParticipantProfile, "visible" | "linkedinUrl" | "githubUrl" | "shareEmail" | "sharePhone">>;
 
 export function profileText(profile: ParticipantProfile): string {
   return [
@@ -85,6 +91,8 @@ export function validateProfile(input: ParticipantProfileInput, form: ProfileFor
     selfDescription: text("selfDescription", input.selfDescription, LIMITS.selfDescription),
     mostImpressiveBuild: text("mostImpressiveBuild", input.mostImpressiveBuild, LIMITS.mostImpressiveBuild),
     venueZone: boundedText(input.venueZone, "venueZone", "Venue zone", LIMITS.zoneLength),
+    linkedinUrl: validateProfileLink("linkedinUrl", input.linkedinUrl),
+    githubUrl: validateProfileLink("githubUrl", input.githubUrl),
     interests,
     formVersion: form.version,
   };

@@ -1,6 +1,6 @@
-# Mr. Bridge
+# Bridge
 
-Mr. Bridge is a multi event networking and matchmaking app. Organizers create events, import attendee rosters, configure intents and venue zones, and open registration. Attendees claim an invited roster entry, complete a profile, discover ranked matches, and request introductions. Contact details appear only after the other attendee accepts.
+Bridge, by UPAI Labs Foundation, is a multi event networking and matchmaking app. Organizers create events, import attendee rosters, configure intents and venue zones, and open registration. Attendees claim an invited roster entry, complete a profile, discover ranked matches, and request introductions. E-mail and phone appear only after both accept, and only if their owner shares them.
 
 The implementation follows the architecture described in [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md). The [end-to-end flow](docs/END_TO_END_FLOW.md) and [matching pipeline](docs/BRIDGE_ENGINE_PIPELINE.md) docs show the product journeys.
 
@@ -138,7 +138,7 @@ See `.env.example` for the full list. The main settings are:
 
 Locally, login codes are printed to the web log (`EMAIL_DEV_FALLBACK=true`) and the Google option is hidden. To switch on the real services:
 
-1. **E-mail:** verify a sending domain in [Resend](https://resend.com), then set `RESEND_API_KEY` and `EMAIL_FROM` (for example `Mr. Bridge <login@your-domain>`). Set `EMAIL_DEV_FALLBACK=false` to prove delivery works.
+1. **E-mail:** verify a sending domain in [Resend](https://resend.com), then set `RESEND_API_KEY` and `EMAIL_FROM` (for example `Bridge <login@your-domain>`). Set `EMAIL_DEV_FALLBACK=false` to prove delivery works.
 2. **Google:** create an OAuth web client in Google Cloud Console with the authorised redirect URI `http://localhost:8080/realms/match-maker/broker/google/endpoint` (use your Keycloak host in other environments). Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 3. Apply the credentials to the running realm and restart the web app:
 

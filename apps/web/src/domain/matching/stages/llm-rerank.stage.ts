@@ -91,12 +91,8 @@ export class LlmRerankStage {
   }
 }
 
+/** Every match keeps a reason. Without a model it says only what the intent filter and scores already established. */
 function addFallbackReason(candidate: MatchCandidate): MatchCandidate {
   if (candidate.reason) return candidate;
-  const person = candidate.participant;
-  const sharedIntent = candidate.mutualInterest
-    ? "You look like a strong fit for each other"
-    : "Their background adds a complementary perspective";
-  const detail = person.domain ? ` in ${person.domain}` : "";
-  return { ...candidate, reason: `${sharedIntent}${detail}.` };
+  return { ...candidate, reason: candidate.mutualInterest ? "You each fit what the other is looking for." : "They fit what you are looking for." };
 }

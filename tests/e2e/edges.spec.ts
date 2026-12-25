@@ -41,7 +41,7 @@ test.describe("sign-in edges and phone layout", () => {
     const page = await (await browser.newContext(PHONE)).newPage();
     const returnTo = `/e/${SLUG}/connections`;
     await page.goto(`/login?returnTo=${encodeURIComponent(returnTo)}`);
-    await page.getByRole("button", { name: /Phone Number/ }).click();
+    await page.getByRole("button", { name: "Continue with phone" }).click();
     await page.locator('input[type="tel"]').fill(dana.phone);
     const since = logOffset();
     await page.getByRole("button", { name: "Send sign-in code" }).click();
@@ -78,12 +78,25 @@ test.describe("sign-in edges and phone layout", () => {
     await expect(other).toHaveURL(/\/login/);
   });
 
+  test("signing in from the first page reaches the person's own event", async ({ browser }) => {
+    const page = await (await browser.newContext(PHONE)).newPage();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Bridge" })).toBeVisible();
+    await expect(page.locator("main")).toContainText("Powered by UPAI Labs Foundation");
+    await page.getByRole("link", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Continue with e-mail" }).click();
+    await page.locator('input[type="email"]').fill(dana.email);
+    const since = logOffset();
+    await page.getByRole("button", { name: "Send sign-in code" }).click();
+    await enterCode(page, dana.email, since, `/e/${SLUG}/profile`);
+  });
+
   test("a tampered session cookie leads to a usable login page", async ({ browser, baseURL }) => {
     const context = await browser.newContext();
     await context.addCookies([{ name: "mb_session", value: "tampered.value", url: baseURL! }]);
     const page = await context.newPage();
     await page.goto(`/e/${SLUG}/matches`);
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByRole("button", { name: /Email Address/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with e-mail" })).toBeVisible();
   });
 });

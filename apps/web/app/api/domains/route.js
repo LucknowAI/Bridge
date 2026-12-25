@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Retired (R07). Listed the domains of every attendee across all
- * organizations for the old single-page matcher (app/MatchApp.jsx). The
+ * organizations for the old single-page matcher. The
  * event profile form now uses free-text domains scoped to its event.
  */
 export async function GET() {

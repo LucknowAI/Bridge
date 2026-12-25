@@ -20,6 +20,10 @@ interface ProfileRow {
   interests: string[] | null;
   venue_zone: string | null;
   visible: boolean;
+  linkedin_url: string | null;
+  github_url: string | null;
+  share_email?: boolean;
+  share_phone?: boolean;
   embedding: string | number[] | null;
   profile_updated_at?: Date | null;
   profile_form_version?: number;
@@ -35,7 +39,7 @@ const PROFILE_COLUMNS = `p.event_id, a.id as attendee_id, a.name,
   coalesce(p.years_of_experience, a.years_of_experience) as years_of_experience,
   coalesce(p.most_impressive_build, a.most_impressive_build) as most_impressive_build,
   p.intent, p.interests,
-  p.venue_zone, p.visible, p.embedding::text as embedding, p.profile_updated_at, p.profile_form_version, p.profile_revision::int as profile_revision, p.embedding_model`;
+  p.venue_zone, p.visible, p.linkedin_url, p.github_url, p.embedding::text as embedding, p.profile_updated_at, p.profile_form_version, p.profile_revision::int as profile_revision, p.embedding_model`;
 const PROFILE_FROM = `from event_participants p
   join registered_attendees a on a.id = p.attendee_id`;
 /**
@@ -52,11 +56,17 @@ export const ELIGIBLE_CANDIDATE = `p.visible = true and a.name is not null and p
 export class PostgresParticipantRepository implements ParticipantRepository {
   async findProfile(eventId: string, attendeeId: string): Promise<ParticipantProfile | null> {
     const { rows } = await query<ProfileRow>(
-      `select ${PROFILE_COLUMNS}, a.email, a.phone ${PROFILE_FROM}
+      `select ${PROFILE_COLUMNS}, a.email, a.phone, p.share_email, p.share_phone ${PROFILE_FROM}
         where p.event_id = $1 and a.id = $2 limit 1`,
       [eventId, attendeeId]
     );
     return rows[0] ? mapProfile(rows[0]) : null;
+  }
+
+  async rosterLinks(attendeeId: string) {
+    const { rows } = await query<{ linkedin_url: string | null; github_url: string | null }>(
+      `select linkedin_url, github_url from registered_attendees where id = $1`, [attendeeId]);
+    return { linkedinUrl: rows[0]?.linkedin_url ?? null, githubUrl: rows[0]?.github_url ?? null };
   }
 
   /**
@@ -71,12 +81,15 @@ export class PostgresParticipantRepository implements ParticipantRepository {
            about_me = $6, designation = $7, domain = $8,
            self_description = $9, years_of_experience = $10,
            most_impressive_build = $11, profile_form_version = $12, visible = coalesce($13, visible),
+           linkedin_url = $14, github_url = $15,
+           share_email = coalesce($16, share_email), share_phone = coalesce($17, share_phone),
            embedding = null, profile_updated_at = now(), updated_at = now(), profile_revision = profile_revision + 1
          where event_id = $1 and attendee_id = $2 and revoked_at is null
          returning profile_revision`,
         [input.eventId, input.attendeeId, input.intent, input.interests, input.venueZone,
           input.aboutMe, input.designation, input.domain, input.selfDescription,
-          input.yearsOfExperience, input.mostImpressiveBuild, input.formVersion ?? 0, input.visible ?? null]
+          input.yearsOfExperience, input.mostImpressiveBuild, input.formVersion ?? 0, input.visible ?? null,
+          input.linkedinUrl ?? null, input.githubUrl ?? null, input.shareEmail ?? null, input.sharePhone ?? null]
       );
       if (!updated) throw new Error("This attendee is not on the event roster");
       await matchingJobs.enqueue(input.eventId, input.attendeeId, "embed", { revision: Number(updated.profile_revision) }, client);
@@ -207,6 +220,10 @@ function mapProfile(row: ProfileRow): ParticipantProfile {
     interests: Array.isArray(row.interests) ? row.interests : [],
     venueZone: row.venue_zone,
     visible: row.visible,
+    linkedinUrl: row.linkedin_url,
+    githubUrl: row.github_url,
+    shareEmail: row.share_email ?? false,
+    sharePhone: row.share_phone ?? false,
     profileComplete: Boolean(row.profile_updated_at),
     formVersion: row.profile_form_version ?? 0,
     revision: row.profile_revision ?? 0,

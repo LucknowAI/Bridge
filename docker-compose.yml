@@ -107,7 +107,7 @@ services:
 
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required - see .env.example}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-Mr. Bridge <onboarding@resend.dev>}
+      EMAIL_FROM: ${EMAIL_FROM:-Bridge <onboarding@resend.dev>}
       # Local convenience: with no Resend key, print the login e-mail to the log
       # instead of sending it. Must never be set in a deployed environment.
       EMAIL_DEV_FALLBACK: ${EMAIL_DEV_FALLBACK:-true}
@@ -140,10 +140,11 @@ services:
       GEMINI_LLM_MODEL: ${GEMINI_LLM_MODEL:-gemini-3.8-flash}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
       LOCAL_BGE_URL: ${LOCAL_BGE_URL:-}
+      MATCH_REFRESH_DELAY_SECONDS: ${MATCH_REFRESH_DELAY_SECONDS:-120}
       UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:-}
       UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-Mr. Bridge <onboarding@resend.dev>}
+      EMAIL_FROM: ${EMAIL_FROM:-Bridge <onboarding@resend.dev>}
       EMAIL_DEV_FALLBACK: ${EMAIL_DEV_FALLBACK:-true}
     depends_on:
       postgres:

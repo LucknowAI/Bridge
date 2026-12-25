@@ -98,7 +98,7 @@ describe("audit records", () => {
 describe("renderInvitationEmail", () => {
   it("links to the event and escapes names in the HTML", () => {
     const mail = renderInvitationEmail({ name: "<script>", eventName: "Summit & Co", organizationName: "Acme", eventUrl: event.eventUrl });
-    expect(mail.subject).toBe("You're invited to Summit & Co on Mr. Bridge");
+    expect(mail.subject).toBe("You're invited to Summit & Co on Bridge");
     expect(mail.text).toContain(event.eventUrl);
     expect(mail.html).toContain("&lt;script&gt;");
     expect(mail.html).not.toContain("<script>");

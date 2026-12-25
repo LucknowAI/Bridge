@@ -1,7 +1,7 @@
 import { outbox, query, transaction } from "@match-maker/db";
 import type { IntroRepository } from "../../application/ports/intro-repository";
 import type { IntroRequest, IntroStatus } from "../../domain/connection/intro-request.entity";
-import { introRequestRefusal } from "../../domain/connection/connection.rules";
+import { introRequestRefusal, type ContactKind } from "../../domain/connection/connection.rules";
 
 interface IntroRow {
   id: string;
@@ -83,6 +83,16 @@ export class PostgresIntroRepository implements IntroRepository {
     return rows.map(mapIntro);
   }
 
+  async countWaiting(eventId: string, recipientId: string): Promise<number> {
+    const { rows } = await query<{ count: number }>(
+      `select count(*)::int as count from intro_requests r
+         join event_participants other on other.event_id = r.event_id and other.attendee_id = r.requester_id
+        where r.event_id = $1 and r.recipient_id = $2 and r.status = 'pending' and other.revoked_at is null`,
+      [eventId, recipientId]
+    );
+    return rows[0]?.count ?? 0;
+  }
+
   async countPendingOutgoing(eventId: string, requesterId: string): Promise<number> {
     const { rows } = await query<{ count: number }>(
       `select count(*)::int as count from intro_requests where event_id = $1 and requester_id = $2 and status = 'pending'`,
@@ -104,12 +114,19 @@ export class PostgresIntroRepository implements IntroRepository {
   }
 
   async getRevealedContacts(eventId: string, participantId: string) {
-    const { rows } = await query<IntroRow & { contact_id: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; contact_venue_zone: string | null }>(
-      `select ${INTRO_COLUMNS_R}, c.id as contact_id, c.name as contact_name, c.email as contact_email, c.phone as contact_phone,
+    const { rows } = await query<IntroRow & { contact_id: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; contact_venue_zone: string | null; my_email: boolean; my_phone: boolean }>(
+      `select ${INTRO_COLUMNS_R}, c.id as contact_id, c.name as contact_name,
+              case when cp.share_email or theirs.email then c.email end as contact_email,
+              case when cp.share_phone or theirs.phone then c.phone end as contact_phone,
+              coalesce(me.share_email or mine.email, false) as my_email,
+              coalesce(me.share_phone or mine.phone, false) as my_phone,
               case when cp.location_updated_at > now() - interval '15 minutes' then cp.venue_zone else null end as contact_venue_zone
          from intro_requests r
          join registered_attendees c on c.id = case when r.requester_id = $2 then r.recipient_id else r.requester_id end
          left join event_participants cp on cp.event_id = r.event_id and cp.attendee_id = c.id
+         left join event_participants me on me.event_id = r.event_id and me.attendee_id = $2
+         left join contact_shares theirs on theirs.intro_id = r.id and theirs.attendee_id = c.id
+         left join contact_shares mine on mine.intro_id = r.id and mine.attendee_id = $2
         where r.event_id = $1 and r.status = 'accepted'
           and (r.requester_id = $2 or r.recipient_id = $2)
           -- Someone removed from the event no longer has their contact shown.
@@ -126,7 +143,17 @@ export class PostgresIntroRepository implements IntroRepository {
         phone: row.contact_phone,
         venueZone: row.contact_venue_zone,
       },
+      mine: { email: row.my_email, phone: row.my_phone },
     }));
+  }
+
+  async shareContact(introId: string, attendeeId: string, kind: ContactKind): Promise<void> {
+    await query(
+      `insert into contact_shares (intro_id, attendee_id, email, phone) values ($1, $2, $3, $4)
+       on conflict (intro_id, attendee_id) do update
+         set email = contact_shares.email or excluded.email, phone = contact_shares.phone or excluded.phone, updated_at = now()`,
+      [introId, attendeeId, kind === "email", kind === "phone"]
+    );
   }
 }
 

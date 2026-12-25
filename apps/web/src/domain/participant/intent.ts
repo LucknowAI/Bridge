@@ -39,3 +39,17 @@ export function isIntentCompatible(from: Intent, to: Intent): boolean {
 export function areIntentsMutuallyCompatible(a: Intent, b: Intent): boolean {
   return isIntentCompatible(a, b) && isIntentCompatible(b, a);
 }
+
+const INTENT_LABELS: Record<Intent, string> = {
+  [Intent.NETWORKING]: "Meeting new people",
+  [Intent.SEEKING_MENTOR]: "Finding a mentor",
+  [Intent.MENTORING]: "Mentoring someone",
+  [Intent.LOOKING_FOR_COFOUNDER]: "Finding a co-founder",
+  [Intent.LOOKING_FOR_COLLABORATORS]: "Finding collaborators",
+  [Intent.LOOKING_FOR_WORK]: "Finding work",
+  [Intent.HIRING]: "Hiring",
+  [Intent.RAISING_FUNDING]: "Raising funding",
+  [Intent.INVESTING]: "Investing",
+};
+
+export const intentLabel = (intent: string): string => INTENT_LABELS[intent as Intent] ?? intent.replaceAll("_", " ").toLowerCase();

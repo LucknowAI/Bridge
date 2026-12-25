@@ -46,6 +46,10 @@ async function saveProfile(eventSlug: string, formData: FormData) {
     yearsOfExperience: parseYears(formData.get("yearsOfExperience")),
     mostImpressiveBuild: nullable(formData.get("mostImpressiveBuild")),
     visible: formData.get("visible") === "on",
+    linkedinUrl: nullable(formData.get("linkedinUrl")),
+    githubUrl: nullable(formData.get("githubUrl")),
+    shareEmail: formData.get("shareEmail") === "on",
+    sharePhone: formData.get("sharePhone") === "on",
   }, { participants: container.participants }, readProfileForm(event.form_config));
 }
 

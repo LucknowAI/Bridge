@@ -19,6 +19,8 @@ interface MatchRow {
   interests: string[] | null;
   venue_zone: string | null;
   visible: boolean;
+  linkedin_url: string | null;
+  github_url: string | null;
   score: number;
   score_breakdown: Record<string, number>;
   mutual_interest: boolean;
@@ -67,7 +69,7 @@ export class PostgresMatchRepository implements MatchRepository {
               coalesce(p.self_description, a.self_description) as self_description,
               coalesce(p.years_of_experience, a.years_of_experience) as years_of_experience,
               coalesce(p.most_impressive_build, a.most_impressive_build) as most_impressive_build,
-              p.intent, p.interests, p.venue_zone, p.visible,
+              p.intent, p.interests, p.venue_zone, p.visible, p.linkedin_url, p.github_url,
               m.score, m.score_breakdown, m.mutual_interest, m.match_reason
          from event_matches m
          join event_participants p on p.event_id = m.event_id and p.attendee_id = m.candidate_id
@@ -91,6 +93,8 @@ export class PostgresMatchRepository implements MatchRepository {
         interests: row.interests ?? [],
         venueZone: row.venue_zone,
         visible: row.visible,
+        linkedinUrl: row.linkedin_url,
+        githubUrl: row.github_url,
       },
       score: Number(row.score),
       scoreBreakdown: row.score_breakdown ?? {},
