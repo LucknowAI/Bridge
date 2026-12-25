@@ -1,6 +1,7 @@
 import { BRAND } from "@match-maker/brand";
 import Link from "next/link";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
+import Tag from "@/components/ui/Tag";
 import type { EventSummary } from "@/src/application/ports/event-repository";
 import { formatDay } from "@/src/domain/shared/event-schedule";
 import { requireOrganizationMember } from "@/src/lib/auth";
@@ -28,7 +29,7 @@ function EventList({ title, orgSlug, events }: { title: string; orgSlug: string;
     <ul className="rows">{events.map((event) => <li key={event.id}>
       <Link className="row-link" href={`/orgs/${orgSlug}/events/${event.slug}`}>
         <span><strong>{event.name}</strong><small>{summary(event)}</small></span>
-        <span className={event.status === "open" ? "tag tag-good" : "tag"}>{STATUS[event.status]}</span>
+        <Tag tone={event.status === "open" ? "good" : undefined}>{STATUS[event.status]}</Tag>
       </Link>
     </li>)}</ul>
   </section>;

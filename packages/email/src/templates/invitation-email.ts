@@ -1,30 +1,52 @@
 import { BRAND } from "@match-maker/brand";
 import { emailButton, emailHeading, emailNote, emailPage, emailText, escapeHtml } from "./layout";
 
-/** The invitation an organizer sends to everyone on an event roster. */
-export interface InvitationEmailInput {
+/** About one event, to someone on its list. */
+export interface EventEmailInput {
   name: string | null;
   eventName: string;
   organizationName: string;
-  /** The event page, where the attendee signs in and claims the invitation. */
+  /** Date and venue in words; empty when not known. */
+  when: string;
+  /** The event page, where the attendee signs in. */
   eventUrl: string;
 }
 
-export function renderInvitationEmail(input: InvitationEmailInput): { subject: string; html: string; text: string } {
-  const greeting = input.name ? `Hi ${input.name},` : "Hi,";
-  const next = "Sign in with this e-mail address to claim your invitation, complete your profile, and see who you should meet.";
-  const ignore = "If you did not expect this, you can ignore this e-mail.";
+const IGNORE = "If you did not expect this, you can ignore this e-mail.";
+const greet = (name: string | null) => name ? `Hi ${name},` : "Hi,";
+
+/** The invitation everyone on an event's list gets. */
+export function renderInvitationEmail(input: EventEmailInput): { subject: string; html: string; text: string } {
+  const next = "Answer five quick questions and see who you should meet.";
   return {
     subject: `You're invited to ${input.eventName} on ${BRAND.name}`,
-    text: emailText([greeting, "", `${input.organizationName} added you to ${input.eventName}. ${next}`, "", input.eventUrl, "", ignore]),
+    text: emailText([greet(input.name), "", `${input.organizationName} added you to ${input.eventName}. ${next}`, ...(input.when ? ["", input.when] : []), "", input.eventUrl, "", IGNORE]),
     html: emailPage({
       title: input.eventName,
       preview: `${input.organizationName} added you to ${input.eventName}.`,
       body: `${emailHeading(input.eventName)}
-<p>${escapeHtml(greeting)}</p>
+<p>${escapeHtml(greet(input.name))}</p>
 <p><strong>${escapeHtml(input.organizationName)}</strong> added you to <strong>${escapeHtml(input.eventName)}</strong>. ${next}</p>
-${emailButton("Claim your invitation", input.eventUrl)}
-${emailNote(ignore)}`,
+${input.when ? `<p>${escapeHtml(input.when)}</p>\n` : ""}${emailButton("See who to meet", input.eventUrl)}
+${emailNote(`Sign in with this e-mail address. ${IGNORE}`)}`,
+    }),
+  };
+}
+
+/** To someone who knows about the event but has not finished their profile. */
+export function renderReminderEmail(input: EventEmailInput): { subject: string; html: string; text: string } {
+  const line = `Finish your profile for ${input.eventName}, so we can find the right people for you.`;
+  return {
+    subject: `Five quick questions before ${input.eventName}`,
+    text: emailText([greet(input.name), "", line, ...(input.when ? ["", input.when] : []), "", input.eventUrl, "", IGNORE]),
+    html: emailPage({
+      title: input.eventName,
+      preview: line,
+      body: `${emailHeading("Five questions to go")}
+<p>${escapeHtml(greet(input.name))}</p>
+<p>${escapeHtml(line)}</p>
+${input.when ? `<p>${escapeHtml(input.when)}</p>\n` : ""}${emailButton("Finish my profile", input.eventUrl)}
+${emailNote(`Sign in with this e-mail address. ${IGNORE}`)}`,
     }),
   };
 }

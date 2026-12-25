@@ -15,7 +15,7 @@ const people = {
   carol: { name: "Carol E2E", designation: "Founder", field: "Something else", ask: "Hiring your first engineer", interests: ["AI", "Finance"], intent: "Hiring" },
 };
 type Person = keyof typeof people;
-const email = (key: Person | "stranger") => `e2e-${key}-${RUN}@example.com`;
+const email = (key: Person | "stranger" | "late-typo") => `e2e-${key}-${RUN}@example.com`;
 
 test.describe.configure({ mode: "serial" });
 
@@ -26,13 +26,46 @@ test.describe("organizer to meeting", () => {
   test("organizer creates the event and imports the roster", async ({ browser }) => {
     organizer = await signIn(browser, ORGANIZER, `/orgs/${ORG}/events/new`);
     await createEvent(organizer, SLUG);
+    const rows = (Object.keys(people) as Person[]).map((key) => ({ Guest: people[key].name, Email: email(key), Phone: phone(), "Attending?": "Yes" }));
     await organizer.goto(`/orgs/${ORG}/events/${SLUG}/roster`);
-    const rows = (Object.keys(people) as Person[]).map((key) => ({ Name: people[key].name, Email: email(key), Phone: phone() }));
-    await organizer.locator("#field-file").setInputFiles(rosterFile([...rows, { Name: "Broken Row", Email: "not-an-email" }]));
-    await organizer.getByRole("button", { name: "Add people" }).click();
-    const status = organizer.getByRole("status").first();
-    await expect(status).toContainText("Added 3 attendee");
-    await expect(status).toContainText("Skipped 1 row");
+    await organizer.getByRole("link", { name: "Choose a file" }).click();
+    await organizer.locator("#field-file").setInputFiles(rosterFile([
+      ...rows, { Guest: "Broken Row", Email: "not-an-email" }, { Guest: "Not Coming", Email: email("stranger"), "Attending?": "No" },
+    ]));
+    await organizer.getByRole("button", { name: "Check the list" }).click();
+    const main = organizer.locator("main");
+    await expect(main).toContainText(/Ready to add\s*3/);
+    await expect(main).toContainText(/Said they are not coming\s*1/);
+    await expect(main).toContainText("Row 5");
+    await expect(main).toContainText("The e-mail address is not complete.");
+    // "Guest" is not a name Bridge knows, so the organiser says what it is.
+    await organizer.getByLabel("Guest").selectOption("Name");
+    const add = organizer.getByRole("button", { name: "Add 3 people" });
+    await expect(add).toBeDisabled();
+    await organizer.getByLabel(/They registered for this event/).check();
+    await add.click();
+    await expect(organizer.getByRole("status").first()).toContainText("Added 3 people");
+    await expect(main).toContainText(people.alice.name);
+  });
+
+  test("invitations go out in the background, and one more person is added by hand", async () => {
+    await organizer.getByLabel(/3 not invited yet/).check();
+    await organizer.getByRole("button", { name: "Invite 3" }).click();
+    await expect(organizer.getByRole("status").first()).toContainText("Sending 3 invitations");
+    await expect(async () => {
+      await organizer.goto(`/orgs/${ORG}/events/${SLUG}/roster?show=invited`);
+      await expect(organizer.locator("li.row-person")).toHaveCount(3, { timeout: 500 });
+    }).toPass({ timeout: 30_000 });
+
+    await organizer.goto(`/orgs/${ORG}/events/${SLUG}/roster`);
+    await organizer.getByRole("textbox", { name: "Name", exact: true }).fill("Late Arrival");
+    await organizer.getByRole("textbox", { name: "E-mail", exact: true }).fill(email("late-typo"));
+    await organizer.getByRole("button", { name: "Add and invite" }).click();
+    await expect(organizer.getByRole("status").first()).toContainText("Their invitation is on its way");
+    await organizer.getByRole("link", { name: "Open Late Arrival" }).click();
+    await expect(organizer.getByRole("heading", { name: "Late Arrival" })).toBeVisible();
+    await organizer.getByRole("button", { name: "Remove Late" }).click();
+    await expect(organizer.getByText("Removed. They are signed out")).toBeVisible();
   });
 
   test("an uninvited e-mail cannot sign in", async ({ browser }) => {

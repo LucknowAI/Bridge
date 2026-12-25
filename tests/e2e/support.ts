@@ -99,8 +99,20 @@ export async function createEvent(page: Page, slug: string, zones = "Main hall, 
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved")).toBeVisible();
   await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("link", { name: "Open the event" }).click();
   await page.getByRole("button", { name: "Open the event" }).click();
   await expect(page.getByRole("heading", { name: "Event link" })).toBeVisible();
+}
+
+/** Adds a list the way an organiser does: choose, check, confirm. */
+export async function addList(page: Page, slug: string, rows: Array<Record<string, string>>) {
+  await page.goto(`/orgs/${ORG}/events/${slug}/roster/add`);
+  await page.locator("#field-file").setInputFiles(rosterFile(rows));
+  await page.getByRole("button", { name: "Check the list" }).click();
+  await expect(page.getByRole("heading", { name: "Check the list" })).toBeVisible();
+  await page.getByLabel(/They registered for this event/).check();
+  await page.getByRole("button", { name: /^Add \d+ (person|people)$/ }).click();
+  await page.waitForURL(/roster\?imported=/);
 }
 
 /** How far the page scrolls sideways; more than a pixel means a broken phone layout. */

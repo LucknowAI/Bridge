@@ -3,8 +3,10 @@
  * and what removing access takes away. Uses its own organization, event and
  * attendees. Skipped when DATABASE_URL is unset.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { query, closePool, attendees, events } from "@match-maker/db";
+import { getContainer } from "../../apps/web/src/composition/container";
+import { processNotification } from "../../packages/db/workers/notification.worker";
 import { migrate } from "../../packages/db/src/migrate";
 import { PostgresParticipantRepository } from "../../apps/web/src/infrastructure/postgres/participant.repo";
 
@@ -46,24 +48,59 @@ describeDb("invitation lifecycle", () => {
     await closePool();
   });
 
-  it("invites only people never invited, never claimed and not removed", async () => {
-    const targets = await events.invitationTargets(eventId, null, 10);
-    expect(targets.map((target) => target.email).sort()).toEqual([emailOf("new"), emailOf("viewer")]);
+  const person = (key: string) => events.rosterPerson(eventId, { id: ids[key] });
+  const mail = async (kind: string) => (await query<{ recipient_id: string }>(
+    `select recipient_id from notification_outbox where event_id = $1 and kind = $2 order by id`, [eventId, kind])).rows.map((row) => row.recipient_id);
+
+  it("queues an invitation once for people never invited, never signed in and not removed", async () => {
+    // "viewer" has a profile but never signed in to this event; that still counts as not invited.
+    expect(await events.queueInvitations(eventId, null, 10)).toBe(2);
+    expect((await mail("invitation")).sort()).toEqual([ids.new, ids.viewer].sort());
+    expect(await events.queueInvitations(eventId, null, 10)).toBe(0);
+    expect((await person("new"))!.invite_queued_at).not.toBeNull();
   });
 
-  it("throttles a resend to the same person", async () => {
-    expect(await events.invitationTargets(eventId, ids.invited, 10)).toEqual([]);
-    expect(await events.invitationTargets(eventId, ids.invited, 1)).toHaveLength(1);
-    expect(await events.invitationTargets(eventId, ids.claimed, 0)).toEqual([]);
-  });
-
-  it("records a failure without pretending the e-mail went out", async () => {
+  it("does not invite the same person twice within the waiting time, unless it failed", async () => {
+    expect(await events.queueInvitations(eventId, ids.invited, 10)).toBe(0);
+    expect(await events.queueInvitations(eventId, ids.invited, 1)).toBe(1);
+    expect(await events.queueInvitations(eventId, ids.claimed, 0)).toBe(0);
     await events.recordInvitation(eventId, ids.new, "Resend rejected the address");
-    await events.recordInvitation(eventId, ids.invited, null);
-    const rows = await events.roster(eventId);
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    expect(byId.get(ids.new)).toMatchObject({ invited_at: null, invite_count: 0, invite_error: "Resend rejected the address" });
-    expect(byId.get(ids.invited)).toMatchObject({ invite_count: 2, invite_error: null });
+    expect(await person("new")).toMatchObject({ invited_at: null, invite_count: 0, invite_error: "Resend rejected the address" });
+    await query(`update notification_outbox set dedupe_key = dedupe_key || ':old' where event_id = $1`, [eventId]);
+    expect(await events.queueInvitations(eventId, ids.new, 10)).toBe(1);
+  });
+
+  it("delivers an invitation and notes that it went out, or why it did not", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const invitation = vi.spyOn(getContainer().notifications, "invitation").mockImplementation(async ({ email }) => {
+      if (email === emailOf("new")) throw new Error("No such mailbox");
+    });
+    while (await processNotification(eventId)) { /* until the queue is empty */ }
+    expect(invitation).toHaveBeenCalledWith(expect.objectContaining({ email: emailOf("invited"), eventUrl: expect.stringContaining(`/e/${ORG}`) }));
+    expect(await person("invited")).toMatchObject({ invite_count: 2, invite_error: null });
+    expect(await person("new")).toMatchObject({ invite_count: 0, invite_error: "No such mailbox" });
+    vi.restoreAllMocks();
+  });
+
+  it("reminds people who know about it and are not ready, at most once a day", async () => {
+    await query(`update event_participants set invited_at = now() - interval '2 hours' where event_id = $1 and attendee_id = $2`, [eventId, ids.invited]);
+    await query(`update event_participants set claimed_at = now() - interval '2 hours' where event_id = $1 and attendee_id = $2`, [eventId, ids.claimed]);
+    expect(await events.countToRemind(eventId, 24)).toBe(2);
+    expect(await events.queueReminders(eventId, 24)).toBe(2);
+    expect((await mail("reminder")).sort()).toEqual([ids.claimed, ids.invited].sort());
+    expect(await events.queueReminders(eventId, 24)).toBe(0);
+  });
+
+  it("corrects the address of someone who never signed in, and never an account in use", async () => {
+    const right = emailOf("right");
+    expect(await events.correctEmail(eventId, ids.claimed, right)).toBe("signed in");
+    expect(await events.correctEmail(eventId, ids.new, emailOf("viewer"))).toBe("on the list");
+    const moved = await events.correctEmail(eventId, ids.new, right);
+    const id = (moved as { id: string }).id;
+    expect(await events.rosterPerson(eventId, { id })).toMatchObject({ email: right, name: "Invite new", invite_error: null });
+    expect(await attendees.findByEmail(emailOf("new"))).toBeNull();
+    await attendees.erase(right);
   });
 
   it("keeps the first claim time", async () => {

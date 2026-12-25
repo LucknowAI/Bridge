@@ -1,108 +1,97 @@
 import Link from "next/link";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
-import { importEventRosterAction, sendInvitationsAction, setAttendeeAccessAction } from "../../../../../../actions/organizer.actions";
-import { requireOrganizerEvent } from "@/src/lib/auth";
-import { RosterUploadForm } from "@/components/organizer/EventForms";
+import { AddPersonForm } from "@/components/organizer/EventForms";
 import { ActionForm } from "@/components/ui/form";
-import { canInvite, invitationState, type InvitationState } from "@/src/domain/participant/invitation";
+import Tag from "@/components/ui/Tag";
+import { STATES, stateOf } from "@/src/application/roster-view";
+import { REMIND_EVERY_HOURS, type InvitationState } from "@/src/domain/participant/invitation";
+import { requireOrganizerEvent } from "@/src/lib/auth";
+import { addAttendeeAction, remindAttendeesAction, sendInvitationsAction } from "../../../../../../actions/organizer.actions";
 
-const STATE_LABELS: Record<InvitationState, string> = {
-  not_invited: "Not invited",
-  invited: "Invited",
-  failed: "Invitation failed",
-  claimed: "Signed in",
-  complete: "Profile complete",
-  removed: "Access removed",
-};
-
-const date = (value: unknown) => value instanceof Date ? value : value ? new Date(String(value)) : null;
-const when = (value: Date | null) => value ? value.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) : "";
+type Notices = Partial<Record<"imported" | "skipped" | "unconfirmed" | "already" | "kept" | "phones" | "left" | "invited" | "reminded" | "added", string>>;
 
 export default async function RosterPage({ params, searchParams }: {
   params: Promise<{ orgSlug: string; eventSlug: string }>;
-  searchParams: Promise<{
-    q?: string; show?: string; imported?: string; skipped?: string; unconfirmed?: string; already?: string; kept?: string; phones?: string; left?: string;
-    invited?: string; failed?: string; access?: string;
-  }>;
+  searchParams: Promise<Notices & { q?: string; show?: string }>;
 }) {
   const { orgSlug, eventSlug } = await params;
   const query = await searchParams;
   const { event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug);
-  const roster = (await container.events.roster(event.id)).map((person) => {
-    const facts = {
-      revokedAt: date(person.revoked_at), profileUpdatedAt: date(person.profile_updated_at), claimedAt: date(person.claimed_at),
-      invitedAt: date(person.invited_at), inviteError: person.invite_error ? String(person.invite_error) : null,
-    };
-    return { person, facts, state: invitationState(facts) };
-  });
-  const counts = roster.reduce<Record<string, number>>((all, row) => ({ ...all, [row.state]: (all[row.state] ?? 0) + 1 }), {});
-  const pending = (counts.not_invited ?? 0);
+  const [people, toRemind] = await Promise.all([
+    container.events.roster(event.id),
+    event.status === "open" ? container.events.countToRemind(event.id, REMIND_EVERY_HOURS) : 0,
+  ]);
+  const roster = people.map((person) => ({ person, state: stateOf(person) }));
+  const counts = roster.reduce<Partial<Record<InvitationState, number>>>((all, { state }) => ({ ...all, [state]: (all[state] ?? 0) + 1 }), {});
+  const toInvite = event.status === "open" ? counts.not_invited ?? 0 : 0;
   const needle = (query.q ?? "").trim().toLowerCase();
   const shown = roster.filter(({ person, state }) => (!query.show || state === query.show)
-    && (!needle || [person.name, person.email, person.designation].some((value) => String(value ?? "").toLowerCase().includes(needle))));
-  const base = `/orgs/${orgSlug}/events/${eventSlug}`;
+    && (!needle || [person.name, person.email, person.designation].some((value) => value?.toLowerCase().includes(needle))));
+  const base = `/orgs/${orgSlug}/events/${eventSlug}/roster`;
+
   return <OrganizerShell orgSlug={orgSlug} orgName={event.organization_name} eventSlug={eventSlug} active="/roster">
     <h1>Attendees</h1>
-    <p className="lede">{roster.length} {roster.length === 1 ? "person" : "people"} on the list. Only they can sign in, at <a href={`/e/${eventSlug}`}>the event page</a>.</p>
-    {query.imported && <p role="status" className="notice">
-      Added {query.imported} attendee(s) to this event.
-      {Number(query.already) > 0 && ` ${query.already} were already on the list.`}
-      {Number(query.unconfirmed) > 0 && ` Left out ${query.unconfirmed} who are not confirmed (waiting or cancelled).`}
-      {Number(query.skipped) > 0 && ` Skipped ${query.skipped} row(s) with a missing, invalid or repeated e-mail.`}
-      {Number(query.kept) > 0 && ` Kept the existing name, phone or details of ${query.kept} people already registered (they can update their own profile).`}
-      {Number(query.left) > 0 && ` Left out ${query.left} who left this event and had their details deleted.`}
-      {Number(query.phones) > 0 && ` ${query.phones} people were added without their phone, because someone else has the same number.`}
-    </p>}
-    {query.invited && <p role="status" className={Number(query.failed) > 0 ? "form-alert" : "notice"}>
-      Sent {query.invited} invitation(s).{Number(query.failed) > 0 && ` ${query.failed} could not be delivered; the reason is beside each person.`}
-    </p>}
-    {query.access && <p role="status" className="notice">
-      {query.access === "removed" ? "Removed. They are signed out of this event and no longer appear to anyone." : "They can sign in again."}
-    </p>}
+    <p className="lede">{roster.length} {roster.length === 1 ? "person" : "people"}. Only they can sign in.</p>
+    <Notice query={query} />
 
-    {can("importRoster") && <section className="panel">
-      <h2>Add people</h2>
-      <RosterUploadForm action={importEventRosterAction.bind(null, orgSlug, eventSlug)} />
-    </section>}
-    {pending > 0 && can("invite") && <section className="panel" id="invite">
-      <h2>Invite by e-mail</h2>
-      <p className="lede">{pending} {pending === 1 ? "person has" : "people have"} not been invited yet.</p>
-      <ActionForm action={sendInvitationsAction.bind(null, orgSlug, eventSlug, null)} label={`Send ${pending} invitation${pending === 1 ? "" : "s"}`} pendingLabel="Sending invitations…">
-        <label className="switch" style={{ flexBasis: "100%" }}><input type="checkbox" required /><span>Yes, e-mail {pending === 1 ? "this person" : `all ${pending} people`} now</span></label>
-      </ActionForm>
+    {can("importRoster") && <div className="two-panels">
+      <section className="panel">
+        <h2>Add your list</h2>
+        <p className="lede">From any registration tool. It only needs an e-mail column.</p>
+        <p><Link className="btn" href={`${base}/add`}>Choose a file</Link></p>
+      </section>
+      <section className="panel">
+        <h2>Add one person</h2>
+        <AddPersonForm action={addAttendeeAction.bind(null, orgSlug, eventSlug)} invites={event.status === "open"} />
+      </section>
+    </div>}
+
+    {can("invite") && (toInvite > 0 || toRemind > 0) && <section className="panel" id="invite">
+      <h2>E-mail them</h2>
+      <div className="mail-choices">
+        {toInvite > 0 && <SendForm count={toInvite} what="not invited yet" label={`Invite ${toInvite}`} action={sendInvitationsAction.bind(null, orgSlug, eventSlug, null)} />}
+        {toRemind > 0 && <SendForm count={toRemind} what="not ready yet" label={`Remind ${toRemind}`} action={remindAttendeesAction.bind(null, orgSlug, eventSlug)} />}
+      </div>
     </section>}
 
-    {!roster.length ? <p className="empty-state">Nobody yet. Upload your list above to get started.</p> : <>
+    {!roster.length ? <p className="empty-state">Nobody yet. Add your list to get started.</p> : <>
       <form className="search-row" style={{ marginTop: 28 }} role="search">
         <div className="field"><label htmlFor="roster-q">Find someone</label><input id="roster-q" type="search" name="q" defaultValue={query.q} placeholder="Name, e-mail or role" /></div>
         <div className="field"><label htmlFor="roster-show">Show</label><select id="roster-show" name="show" defaultValue={query.show ?? ""}>
           <option value="">Everyone ({roster.length})</option>
-          {(Object.keys(STATE_LABELS) as InvitationState[]).filter((state) => counts[state]).map((state) => <option key={state} value={state}>{STATE_LABELS[state]} ({counts[state]})</option>)}
+          {(Object.keys(STATES) as InvitationState[]).filter((state) => counts[state]).map((state) => <option key={state} value={state}>{STATES[state].label} ({counts[state]})</option>)}
         </select></div>
         <button className="btn btn-secondary" style={{ alignSelf: "end" }}>Show</button>
       </form>
-      {!shown.length && <p className="empty-state">Nobody fits. <Link href={`${base}/roster`}>Show everyone</Link></p>}
-      {shown.length > 0 && <ul className="rows">{shown.map(({ person, facts, state }) => {
-        const id = String(person.id);
-        const detail = state === "failed" ? facts.inviteError
-          : state === "removed" ? `since ${when(facts.revokedAt)}`
-          : state === "claimed" || state === "complete" ? `signed in ${when(date(person.claimed_at))}`
-          : state === "invited" ? `${when(facts.invitedAt)}${Number(person.invite_count) > 1 ? `, sent ${person.invite_count} times` : ""}`
-          : "";
-        return <li key={id} className="row-person">
-          <div><p><strong>{String(person.name ?? "No name")}</strong></p>
-            <p className="card-role">{String(person.designation ?? "")}</p>
-            <p className="card-role">{[person.email, person.phone].filter(Boolean).join(" · ")}</p></div>
-          <div><span className="tag">{STATE_LABELS[state]}</span>{detail && <p className="card-role" style={{ marginTop: 4, fontSize: 14 }}>{detail}</p>}</div>
-          <div className="button-row">
-            {can("invite") && canInvite(facts) && state !== "not_invited" && <ActionForm action={sendInvitationsAction.bind(null, orgSlug, eventSlug, id)}
-              label="Invite again" pendingLabel="Sending…" look="secondary" />}
-            {!can("manageAccess") ? null : state === "removed"
-              ? <ActionForm action={setAttendeeAccessAction.bind(null, orgSlug, eventSlug, id, false)} label="Let back in" pendingLabel="Restoring…" look="secondary" />
-              : <ActionForm action={setAttendeeAccessAction.bind(null, orgSlug, eventSlug, id, true)} label="Remove" pendingLabel="Removing…" look="secondary" />}
-          </div>
-        </li>;
-      })}</ul>}
+      {!shown.length && <p className="empty-state">Nobody fits. <Link href={base}>Show everyone</Link></p>}
+      {shown.length > 0 && <ul className="rows">{shown.map(({ person, state }) => <li key={person.id} className="row-person">
+        <div><p><strong>{person.name ?? "No name"}</strong></p>{person.designation && <p className="card-role">{person.designation}</p>}<p className="card-role">{person.email}</p></div>
+        <div className="row-end"><Tag tone={STATES[state].tone}>{STATES[state].label}</Tag>
+          <Link className="btn btn-secondary" href={`${base}/${person.id}`}>Open<span className="visually-hidden"> {person.name ?? person.email}</span></Link></div>
+      </li>)}</ul>}
     </>}
   </OrganizerShell>;
+}
+
+/** Nobody is e-mailed by accident: a tick, then the button. */
+function SendForm({ count, what, label, action }: { count: number; what: string; label: string; action: Parameters<typeof ActionForm>[0]["action"] }) {
+  return <ActionForm action={action} label={label} pendingLabel="Sending…" look="secondary">
+    <label className="switch"><input type="checkbox" required /><span>{count} {what}<small>Yes, e-mail {count === 1 ? "this person" : `these ${count} people`} now</small></span></label>
+  </ActionForm>;
+}
+
+function Notice({ query }: { query: Notices }) {
+  const more = (value: string | undefined, text: (count: string) => string) => Number(value) > 0 ? ` ${text(value!)}` : "";
+  const text = query.imported !== undefined ? `Added ${query.imported} ${query.imported === "1" ? "person" : "people"}.`
+      + more(query.already, (count) => `${count} were already on the list.`)
+      + more(query.unconfirmed, (count) => `Left out ${count} who are not coming.`)
+      + more(query.skipped, (count) => `Skipped ${count} ${count === "1" ? "row" : "rows"} with a missing, wrong or repeated e-mail.`)
+      + more(query.kept, (count) => `Kept the existing details of ${count} people Bridge already knew.`)
+      + more(query.left, (count) => `Left out ${count} who left this event and had their details deleted.`)
+      + more(query.phones, (count) => `${count} were added without their phone, because someone else has the same number.`)
+    : query.invited !== undefined ? `Sending ${query.invited} ${query.invited === "1" ? "invitation" : "invitations"}. If an address is refused, you see it here.`
+    : query.reminded !== undefined ? `Sending ${query.reminded} ${query.reminded === "1" ? "reminder" : "reminders"}.`
+    : query.added ? `Added.${query.added === "invited" ? " Their invitation is on its way." : " They are invited when you open the event."}`
+    : null;
+  return text && <p role="status" className="notice">{text}</p>;
 }

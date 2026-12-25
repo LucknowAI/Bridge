@@ -1,16 +1,19 @@
 /**
- * Where an invited attendee stands for one event, as the organizer sees it.
- * Removed overrides everything; otherwise the furthest step reached wins.
+ * Where an attendee stands for one event, as the organiser sees it. Removed
+ * overrides everything; otherwise the furthest step reached wins.
  */
-export type InvitationState = "removed" | "complete" | "claimed" | "invited" | "failed" | "not_invited";
+export type InvitationState = "removed" | "complete" | "claimed" | "failed" | "sending" | "invited" | "not_invited";
 
-/** A resend for the same attendee is refused until this much time has passed. */
+/** Someone can be invited again after this much time. */
 export const RESEND_AFTER_MINUTES = 10;
+/** Nobody is reminded to finish their profile more often than this. */
+export const REMIND_EVERY_HOURS = 24;
 
 export interface InvitationFacts {
   revokedAt: Date | null;
   profileUpdatedAt: Date | null;
   claimedAt: Date | null;
+  queuedAt: Date | null;
   invitedAt: Date | null;
   inviteError: string | null;
 }
@@ -20,13 +23,14 @@ export function invitationState(facts: InvitationFacts): InvitationState {
   if (facts.profileUpdatedAt) return "complete";
   if (facts.claimedAt) return "claimed";
   if (facts.inviteError) return "failed";
-  if (facts.invitedAt) return "invited";
-  return "not_invited";
+  if (facts.queuedAt && facts.queuedAt > (facts.invitedAt ?? new Date(0))) return "sending";
+  return facts.invitedAt ? "invited" : "not_invited";
 }
 
-/** Whether the organizer can send this attendee an invitation now. */
+/** Whether the organiser can send this attendee an invitation now. */
 export function canInvite(facts: InvitationFacts, now = Date.now()): boolean {
   const state = invitationState(facts);
-  if (state === "removed" || state === "claimed" || state === "complete") return false;
-  return !facts.invitedAt || now - facts.invitedAt.getTime() >= RESEND_AFTER_MINUTES * 60_000;
+  if (state === "failed" || state === "not_invited") return true;
+  const last = Math.max(facts.invitedAt?.getTime() ?? 0, facts.queuedAt?.getTime() ?? 0);
+  return (state === "invited" || state === "sending") && now - last >= RESEND_AFTER_MINUTES * 60_000;
 }

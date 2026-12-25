@@ -45,12 +45,15 @@ The code works only on this machine, and never for real attendees. Do not test w
 | # | Check |
 | --- | --- |
 | B1 | Create an event with a date and venue, follow the four steps, and open it |
-| B2 | Add people from Excel and from CSV. A bad file is explained |
+| B2 | Add people from Excel and from CSV: check the columns, see who is left out and why, tick the consent, add. A bad file is explained |
+| B2a | Add one person by hand. With the event open they are invited at once |
+| B2b | Correct a refused address and invite again |
 | B3 | Choose what people can come for, and the places |
 | B4 | Find one person in a long list |
 | B5 | Remove someone, see them lose access, and let them back in |
 | B5a | Read a report, remove the person or mark it handled |
-| B6 | Invitations cannot be sent by accident |
+| B6 | Invitations and reminders cannot be sent by accident, and nobody is reminded twice in a day |
+| B6a | Print the QR poster, scan it with a phone, and sign in |
 | B7 | Results match what happened |
 | B8 | Finish the event: people keep their connections, nothing new starts. Open it again |
 

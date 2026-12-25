@@ -108,7 +108,7 @@ output "post_apply_checklist" {
        ${aws_secretsmanager_secret.app.name} too, then redeploy web and Keycloak.
     2. Verify your sending domain in Resend and set RESEND_API_KEY in the same secret.
     3. Set GEMINI_API_KEY in the same secret.
-    4. Import the attendee roster:  npm run db:import -- attendees.xlsx
+    4. Add attendees from the event's Attendees page
     5. If var.domain_name is set, point DNS at ${aws_lb.main.dns_name}.
   EOT
 }

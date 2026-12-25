@@ -8,8 +8,21 @@ export interface NotificationTarget {
   link: string;
 }
 
+/** An e-mail about the event itself. */
+export interface EventMail {
+  email: string;
+  name: string | null;
+  eventName: string;
+  organizationName: string;
+  /** Date and venue in words; empty when not known. */
+  when: string;
+  eventUrl: string;
+}
+
 export interface NotificationPort {
-  invitation(input: { email: string; name: string | null; eventName: string; organizationName: string; eventUrl: string }): Promise<void>;
+  invitation(input: EventMail): Promise<void>;
+  /** To someone who has not finished their profile. */
+  reminder(input: EventMail): Promise<void>;
   introRequested(input: NotificationTarget): Promise<void>;
   introAccepted(input: NotificationTarget): Promise<void>;
   locationRequested(input: NotificationTarget): Promise<void>;

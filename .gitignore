@@ -128,3 +128,7 @@ Thumbs.db
 ehthumbs.db
 desktop.ini
 $RECYCLE.BIN/
+
+# Source folders. Some people ignore every "lib" folder on their own machine.
+!apps/web/lib/
+!apps/web/src/lib/

@@ -1,6 +1,6 @@
 import { query, transaction } from "../client";
 
-export type NotificationKind = "intro.requested" | "intro.accepted" | "location.requested" | "location.answered" | "report.created";
+export type NotificationKind = "intro.requested" | "intro.accepted" | "location.requested" | "location.answered" | "report.created" | "invitation" | "reminder";
 
 export interface OutboxItem {
   id: number;
@@ -43,7 +43,8 @@ export async function claim(onlyEventId: string | null = null): Promise<OutboxIt
          select id from notification_outbox
           where attempts < $1 and ($3::uuid is null or event_id = $3)
             and ((status = 'pending' and available_at <= now()) or (status = 'running' and lease_until < now()))
-          order by available_at, id for update skip locked limit 1
+          -- Hundreds of invitations never hold up news between two people.
+          order by kind in ('invitation', 'reminder'), available_at, id for update skip locked limit 1
        )
        update notification_outbox o set status = 'running', attempts = attempts + 1, lease_until = now() + make_interval(secs => $2)
          from next_item where o.id = next_item.id
