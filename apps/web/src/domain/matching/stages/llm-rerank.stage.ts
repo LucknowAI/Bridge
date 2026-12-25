@@ -26,8 +26,18 @@ export class LlmRerankStage {
     private readonly cache: ExplanationCache | null = null
   ) {}
 
+  /** Whether a model will be asked, so a first list is worth showing before its answer. */
+  get usesModel(): boolean {
+    return this.provider !== null;
+  }
+
+  /** The scored order, each with a reason, as shown when there is no model. */
+  withoutModel(candidates: MatchCandidate[]): MatchCandidate[] {
+    return candidates.map(addFallbackReason);
+  }
+
   async execute(viewer: ParticipantProfile, candidates: MatchCandidate[], context = "profile", options: { timeoutMs?: number } = {}): Promise<RerankResult> {
-    const scored = { candidates: candidates.map(addFallbackReason), rankedBy: "score" };
+    const scored = { candidates: this.withoutModel(candidates), rankedBy: "score" };
     if (!this.provider || candidates.length === 0) return scored;
     const provider = this.provider;
     const keyFor = (candidate: MatchCandidate) => explanationKey({

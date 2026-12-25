@@ -48,24 +48,24 @@ describeDb("search retrieval", () => {
     await closePool();
   });
 
-  const names = async (input: Parameters<PostgresParticipantRepository["listCandidates"]>[0]) =>
-    (await repo.listCandidates(input)).map((profile) => profile.name);
+  const nameOf = (id: string) => NAMES[Object.keys(ids).find((key) => ids[key] === id)!];
+  const names = async (input: Parameters<PostgresParticipantRepository["searchIds"]>[0]) => (await repo.searchIds(input)).map(nameOf);
 
   it("returns only people matching the query words, best match first", async () => {
-    expect(await names({ eventId, excludeAttendeeId: null, terms: ["climate"] })).toEqual(["Ana Rao"]);
-    const searchers = await names({ eventId, excludeAttendeeId: null, terms: ["search", "engineer"] });
+    expect(await names({ eventId, terms: ["climate"] })).toEqual(["Ana Rao"]);
+    const searchers = await names({ eventId, terms: ["search", "engineer"] });
     expect(searchers.sort()).toEqual(["Ben Iyer", "Cy Das"]);
-    expect(await names({ eventId, excludeAttendeeId: null, terms: ["quantum"] })).toEqual([]);
+    expect(await names({ eventId, terms: ["quantum"] })).toEqual([]);
   });
 
   it("finds people by what they came for", async () => {
-    expect(await names({ eventId, excludeAttendeeId: null, terms: ["hiring"] })).toEqual(["Cy Das"]);
+    expect(await names({ eventId, terms: ["hiring"] })).toEqual(["Cy Das"]);
     await query(`update event_participants set intent = 'LOOKING_FOR_WORK' where event_id = $1 and attendee_id = $2`, [eventId, ids.designer]);
-    expect(await names({ eventId, excludeAttendeeId: null, terms: ["work"] })).toEqual(["Ana Rao"]);
+    expect(await names({ eventId, terms: ["work"] })).toEqual(["Ana Rao"]);
   });
 
   it("matches word prefixes", async () => {
-    expect(await names({ eventId, excludeAttendeeId: null, terms: ["design"] })).toEqual(["Ana Rao"]);
+    expect(await names({ eventId, terms: ["design"] })).toEqual(["Ana Rao"]);
   });
 
   it("ranks by vector only among candidates embedded by the query's model", async () => {
@@ -75,8 +75,12 @@ describeDb("search retrieval", () => {
       [eventId, ids.designer, `[${unit(0).join(",")}]`]);
     await query(`update event_participants set embedding = $3::vector, embedding_model = 'query-model' where event_id = $1 and attendee_id = $2`,
       [eventId, ids.engineer, `[${unit(0).map((v, i) => (i === 1 ? 0.5 : v)).join(",")}]`]);
-    const ranked = await names({ eventId, excludeAttendeeId: null, embedding: unit(0), embeddingModel: "query-model" });
+    const ranked = await names({ eventId, embedding: unit(0), embeddingModel: "query-model" });
     expect(ranked[0]).toBe("Ben Iyer");
     expect(ranked).toContain("Ana Rao");
+    // The closeness itself is worked out by the database, and only within one model.
+    const [ben, ana] = await repo.findCandidatesByIds(eventId, [ids.engineer, ids.designer], { viewerId: ids.founder, query: unit(0), model: "query-model" });
+    expect(ben.querySimilarity).toBeCloseTo((1 + 1 / Math.sqrt(1.25)) / 2, 4);
+    expect([ana.querySimilarity, ben.viewerSimilarity, ben.embedding]).toEqual([null, null, null]);
   });
 });

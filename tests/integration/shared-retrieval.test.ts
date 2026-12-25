@@ -76,7 +76,7 @@ describeDb("shared search retrieval", () => {
   /** A pipeline as one web replica would build it, counting retrievals. */
   function replica() {
     const participants = new PostgresParticipantRepository();
-    const retrievals = vi.spyOn(participants, "listCandidates");
+    const retrievals = vi.spyOn(participants, "searchIds");
     const embeddings = { id: "none", embed: vi.fn(async () => null) };
     const matches = { save: vi.fn(), listForParticipant: vi.fn() };
     return { pipeline: new MatchingPipeline(participants, matches, embeddings, null, cache), retrievals };
@@ -98,7 +98,12 @@ describeDb("shared search retrieval", () => {
     const { pipeline, retrievals } = replica();
     await search(pipeline, "ana", "builds products");
     expect(retrievals).not.toHaveBeenCalled();
-    await query(`update event_participants set interests = '{search,agents}' where event_id = $1 and attendee_id = $2`, [eventId, ids.cy]);
+    // Signing in, being invited or reminded changes nothing about who is found.
+    await query(`update event_participants set claimed_at = now(), invited_at = now(), reminded_at = now() where event_id = $1`, [eventId]);
+    await search(pipeline, "ana", "builds products");
+    expect(retrievals).not.toHaveBeenCalled();
+    // A saved profile does.
+    await query(`update event_participants set interests = '{search,agents}', profile_revision = profile_revision + 1 where event_id = $1 and attendee_id = $2`, [eventId, ids.cy]);
     await search(pipeline, "ana", "builds products");
     expect(retrievals).toHaveBeenCalledTimes(1);
   });

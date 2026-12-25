@@ -31,6 +31,7 @@ export {
   verifyIdToken,
   buildLogoutUrl,
   ensureUser,
+  subjectFor,
   findUserByEmail,
   isUserEnabled,
   setUserEnabled,

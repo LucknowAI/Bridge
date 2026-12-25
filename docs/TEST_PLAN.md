@@ -89,6 +89,23 @@ Make yourself one with `npm run keeper -- add you@example.com`, then sign in.
 | K6 | You see totals and the team, never an attendee's details |
 | K7 | For everyone else the Keepers' pages do not exist |
 
+## A full room
+
+Run before each release and before any event with more than 100 people: `npm run crowd` (see the top of `tools/crowd-test.ts` for how to start the copy it needs).
+
+Last results, 2026-12-25, one web copy and one worker on a laptop, with a stand-in for the AI service that answers in 0.2 s:
+
+| | Usual | Slowest 5% | Worst |
+| --- | --- | --- | --- |
+| 500 people, a tap every 5 to 25 seconds: pages | 0.02 s | 0.04 s | 0.2 s |
+| The same: search | 0.2 s | 0.3 s | 0.4 s |
+| 500 people who never pause, one web copy: search | 0.2 s | 1.8 s | 2.1 s |
+| 500 people who never pause, two web copies: search | 0.2 s | 0.3 s | 0.4 s |
+
+Nothing failed. Everyone's first list was ready within a minute. With Keycloak gone, and with the AI service stopped halfway, people could still sign in, search and get a list.
+
+Not tested yet: the real Gemini and Resend services under load, and a real server.
+
 ## Every page
 
 Phone and desktop, light and dark: no sideways scrolling, no console errors, no accessibility findings from axe, no broken links, and someone looks at each screenshot.

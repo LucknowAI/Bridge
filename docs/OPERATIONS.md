@@ -115,6 +115,13 @@ and `/ecs/match-maker-prod/worker`. Queued work is durable; when the worker
 returns it continues, and jobs held by a dead worker are reclaimed once
 their lease ends (5 minutes).
 
+### Keycloak or the AI service is down during an event
+
+Nothing to do at once. E-mail sign-in and every page go on without Keycloak;
+only Google sign-in stops. Without the AI service, search and lists work from
+words and answers, and better lists follow when it is back. Fix the service
+calmly, and do not restart the web tasks to "help".
+
 ### Matching backlog (`matching-backlog`)
 
 Work is arriving faster than one worker handles it, or jobs are slow

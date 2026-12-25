@@ -45,25 +45,24 @@ export class RetrieveStage {
         key,
         read: () => this.cache.get(key),
         write: (value) => this.cache.set(key, value, 300),
-        compute: async () => (await this.participants.listCandidates({
+        compute: () => this.participants.searchIds({
           eventId: input.eventId,
-          excludeAttendeeId: null,
           embedding: input.embedding,
           embeddingModel: input.embeddingSpace,
           terms: input.terms,
           welcomedIntents: input.welcomedIntents,
           limit,
-        })).map((candidate) => candidate.attendeeId),
+        }),
       });
       // Re-check eligibility: the ids may come from another request.
-      const profiles = await this.participants.findCandidatesByIds(input.eventId, ids, input.viewerId);
+      const profiles = await this.participants.findCandidatesByIds(input.eventId, ids, { viewerId: input.viewerId, query: input.embedding, model: input.embeddingSpace });
       const byId = new Map(profiles.map((profile) => [profile.attendeeId, profile]));
       return ids.map((id) => byId.get(id)).filter((row): row is ParticipantProfile => row !== undefined && row.attendeeId !== input.viewerId);
     }
 
     return this.participants.listCandidates({
       eventId: input.eventId,
-      excludeAttendeeId: input.viewerId,
+      viewerId: input.viewerId,
       embedding: input.embedding,
       embeddingModel: input.embeddingSpace,
       welcomedIntents: input.welcomedIntents,

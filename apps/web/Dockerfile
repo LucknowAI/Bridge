@@ -67,6 +67,10 @@ ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pe
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 
+# Longer than the 60 seconds a load balancer keeps an idle connection. With the
+# default of 5, a request now and then lands on one that is just being closed.
+ENV KEEP_ALIVE_TIMEOUT=65000
+
 USER node
 EXPOSE 3000
 

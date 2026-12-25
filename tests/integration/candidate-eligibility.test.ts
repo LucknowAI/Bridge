@@ -84,13 +84,13 @@ describeDb("candidate eligibility", () => {
     rows.map((row) => KEYS.find((key) => ids[key] === row.attendeeId) ?? row.attendeeId);
 
   it("returns only eligible candidates from fresh retrieval", async () => {
-    const rows = await participants.listCandidates({ eventId, excludeAttendeeId: ids.viewer });
+    const rows = await participants.listCandidates({ eventId, viewerId: ids.viewer });
     expect(keysOf(rows)).toEqual(["eligible"]);
   });
 
   it("re-checks eligibility when hydrating cached ids", async () => {
     const allIds = KEYS.map((key) => ids[key]);
-    expect(keysOf(await participants.findCandidatesByIds(eventId, allIds, ids.viewer))).toEqual(["eligible"]);
+    expect(keysOf(await participants.findCandidatesByIds(eventId, allIds, { viewerId: ids.viewer }))).toEqual(["eligible"]);
 
     // A cache entry written before people became ineligible still yields only current candidates.
     const cache = { get: async () => allIds, set: async () => {} };

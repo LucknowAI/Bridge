@@ -75,11 +75,11 @@ describeDb("event isolation", () => {
       eventId: event.b, attendeeId: ids.cy, designation: "Engineer", domain: "AI", aboutMe: null, mostImpressiveBuild: "profile tools", intent: Intent.NETWORKING, interests: ["AI"],
     });
     expect((await participants.findProfile(event.b, ids.cy))!.aboutMe).toBeNull();
-    expect((await participants.findCandidatesByIds(event.b, [ids.cy], ids.sam))[0].aboutMe).toBeNull();
+    expect((await participants.findCandidatesByIds(event.b, [ids.cy], { viewerId: ids.sam }))[0].aboutMe).toBeNull();
   });
 
   it("retrieves candidates and stored matches from one event only", async () => {
-    const inB = await participants.listCandidates({ eventId: event.b, excludeAttendeeId: ids.sam, terms: ["profile"] });
+    const inB = await participants.listCandidates({ eventId: event.b, viewerId: ids.sam, terms: ["profile"] });
     expect(inB.map((candidate) => candidate.attendeeId)).toEqual([ids.cy]);
     expect(await matches.listForParticipant(event.b, ids.ann)).toEqual([]);
     expect((await matches.listForParticipant(event.a, ids.ann))[0].participant.aboutMe).toBe("Event A profile of sam");

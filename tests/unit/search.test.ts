@@ -55,7 +55,7 @@ describe("query terms and relevance", () => {
 function searchPipeline(candidates: ParticipantProfile[], viewer: ParticipantProfile, cached: string[] | null = null) {
   const participants = {
     findProfile: vi.fn(async () => viewer),
-    listCandidates: vi.fn(async () => candidates),
+    searchIds: vi.fn(async () => candidates.map((c) => c.attendeeId)),
     findCandidatesByIds: vi.fn(async (_event: string, ids: string[]) => candidates.filter((c) => ids.includes(c.attendeeId))),
     setEmbedding: vi.fn(),
     corpusRevision: vi.fn(async () => 1),
@@ -93,20 +93,20 @@ describe("search pipeline", () => {
   it("finds people whose goal does not fit the searcher's", async () => {
     const { pipeline, participants } = searchPipeline([profile("hirer", { intent: Intent.HIRING, aboutMe: "tutoring" })], { ...viewer, intent: Intent.INVESTING });
     expect(await search(pipeline, "tutoring")).toEqual(["hirer"]);
-    expect(participants.listCandidates).toHaveBeenCalledWith(expect.objectContaining({ welcomedIntents: null }));
+    expect(participants.searchIds).toHaveBeenCalledWith(expect.objectContaining({ welcomedIntents: null }));
   });
 
   it("passes the words to retrieval and saves nothing", async () => {
     const { pipeline, participants, matches } = searchPipeline([engineer], viewer);
     await search(pipeline, "RAG engineers");
-    expect(participants.listCandidates).toHaveBeenCalledWith(expect.objectContaining({ terms: ["rag", "engineers"] }));
+    expect(participants.searchIds).toHaveBeenCalledWith(expect.objectContaining({ terms: ["rag", "engineers"] }));
     expect(matches.save).not.toHaveBeenCalled();
   });
 
   it("reuses a shared result instead of asking the database again", async () => {
     const { pipeline, participants } = searchPipeline([designer, engineer, founder], viewer, ["designer", "engineer", "founder"]);
     expect(await search(pipeline, "search")).toHaveLength(3);
-    expect(participants.listCandidates).not.toHaveBeenCalled();
+    expect(participants.searchIds).not.toHaveBeenCalled();
   });
 
   it("keys the shared result by the words, ignoring case and spaces", async () => {
