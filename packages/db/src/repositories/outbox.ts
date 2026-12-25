@@ -1,6 +1,6 @@
 import { query, transaction } from "../client";
 
-export type NotificationKind = "intro.requested" | "intro.accepted" | "location.requested" | "location.answered" | "report.created" | "invitation" | "reminder" | "team.invited"
+export type NotificationKind = "intro.requested" | "intro.accepted" | "location.requested" | "location.answered" | "report.created" | "report.about_team" | "invitation" | "reminder" | "team.invited"
   | "join.received" | "join.declined" | "community.ready" | "community.paused";
 
 export interface OutboxItem {

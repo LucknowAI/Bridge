@@ -49,6 +49,7 @@ export async function requireOrganizationMember(orgSlug: string, returnPath?: st
   const member = await container.communities.member(organization.id, session.attendeeId);
   const isMember = member !== null;
   if (!isMember && !(options.allowEventOrganizers && (await container.events.listForOrganization(orgSlug, session.attendeeId)).length)) notFound();
+  if (member && !member.joined) await container.communities.markJoined(organization.id, session.attendeeId);
   return { session, organization, container, isMember, role: member?.role ?? null };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { boundedList, boundedText, LIMITS, ValidationError, type ValidationErrors } from "@/src/domain/shared/validation";
+import { boundedList, boundedText, emailAddress, LIMITS, ValidationError, type ValidationErrors } from "@/src/domain/shared/validation";
 import { fieldChoice, OTHER_FIELD } from "@/src/domain/participant/profile-questions";
 import { validateProfile, type ParticipantProfileInput } from "@/src/domain/participant/participant.entity";
 import { Intent } from "@/src/domain/participant/intent";
@@ -34,6 +34,19 @@ describe("boundedText", () => {
   it("enforces required and minimum length", async () => {
     expect((await rejection(() => boundedText("", "name", "Name", 10, { required: true }))).message).toBe("Name is required");
     expect((await rejection(() => boundedText("a", "name", "Name", 10, { min: 2 }))).field).toBe("name");
+  });
+});
+
+describe("emailAddress", () => {
+  it("tidies a good address and refuses a wrong one", () => {
+    expect(emailAddress(" Asha@Example.com ")).toBe("asha@example.com");
+    for (const wrong of ["", "asha", "asha@", "a b@example.com", `${"a".repeat(250)}@example.com`]) expect(() => emailAddress(wrong)).toThrow(/whole e-mail/);
+  });
+
+  it("answers at once on a text made to keep the server busy", () => {
+    const started = performance.now();
+    expect(() => emailAddress(`a@${".".repeat(200_000)}@`)).toThrow(/whole e-mail/);
+    expect(performance.now() - started).toBeLessThan(200);
   });
 });
 

@@ -1,4 +1,5 @@
 import { query, transaction } from "../client";
+import { inUse } from "./attendees";
 import { optOutHash } from "./safety";
 
 export interface EventRecord {
@@ -174,12 +175,12 @@ export async function finishPast(days: number): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
-export type EventBasics = Pick<EventRecord, "name" | "slug" | "status" | "starts_at" | "venue" | "time_zone" | "organization_slug" | "organization_name">;
+export type EventBasics = Pick<EventRecord, "organization_id" | "name" | "slug" | "status" | "starts_at" | "venue" | "time_zone" | "organization_slug" | "organization_name">;
 
 /** What e-mails about an event say and link to. */
 export async function basics(eventId: string): Promise<EventBasics | null> {
   const { rows } = await query<EventBasics>(
-    `select e.name, e.slug, e.status, e.starts_at, e.venue, e.time_zone, o.slug as organization_slug, o.name as organization_name from events e join organizations o on o.id = e.organization_id where e.id = $1 and o.paused_at is null`, [eventId]);
+    `select e.organization_id, e.name, e.slug, e.status, e.starts_at, e.venue, e.time_zone, o.slug as organization_slug, o.name as organization_name from events e join organizations o on o.id = e.organization_id where e.id = $1 and o.paused_at is null`, [eventId]);
   return rows[0] ?? null;
 }
 
@@ -241,7 +242,6 @@ export interface RosterPerson {
   id: string;
   name: string | null;
   email: string;
-  phone: string | null;
   designation: string | null;
   added_at: Date;
   invite_queued_at: Date | null;
@@ -254,7 +254,8 @@ export interface RosterPerson {
   revoked_at: Date | null;
 }
 
-const ROSTER_SELECT = `select a.id, a.name, a.email, a.phone,
+/** No phone: it may have come from another community, and it is the person's to share. */
+const ROSTER_SELECT = `select a.id, a.name, a.email,
          case when p.profile_updated_at is null then coalesce(p.designation, a.designation) else p.designation end as designation,
          p.created_at as added_at, p.invite_queued_at, p.invited_at, p.invite_count, p.invite_error, p.reminded_at, p.claimed_at, p.profile_updated_at, p.revoked_at
     from event_participants p join registered_attendees a on a.id = p.attendee_id`;
@@ -329,6 +330,11 @@ async function queueMail(kind: "invitation" | "reminder", eventId: string, mark:
   });
 }
 
+/** An invitation that was not sent after all, so that the person can be invited later. */
+export async function unqueueInvitation(eventId: string, attendeeId: string): Promise<void> {
+  await query(`update event_participants set invite_queued_at = null, updated_at = now() where event_id = $1 and attendee_id = $2`, [eventId, attendeeId]);
+}
+
 /** Records one delivery attempt; a failure keeps the last successful send time. */
 export async function recordInvitation(eventId: string, attendeeId: string, error: string | null): Promise<void> {
   await query(
@@ -344,8 +350,9 @@ export async function recordInvitation(eventId: string, attendeeId: string, erro
 /**
  * Corrects the address of someone who never signed in. An address is how a
  * person signs in to every event, so an existing account is never changed:
- * the place on this list moves to the right address instead. Returns the new
- * id, or why it could not be done.
+ * the place on this list moves to the right address instead. The details move
+ * with it only when they came with this place; of an account that is used
+ * elsewhere, only the name does. Returns the new id, or why it could not be done.
  */
 export async function correctEmail(eventId: string, attendeeId: string, email: string): Promise<{ id: string } | "signed in" | "on the list"> {
   return transaction(async (client) => {
@@ -357,17 +364,14 @@ export async function correctEmail(eventId: string, attendeeId: string, email: s
       `select 1 from event_participants p join registered_attendees a on a.id = p.attendee_id where p.event_id = $1 and a.email = $2`, [eventId, email]);
     if (listed) return "on the list";
     await client.query(`delete from event_participants where event_id = $1 and attendee_id = $2`, [eventId, attendeeId]);
-    // The wrong address goes too, when nothing else uses it.
-    await client.query(
-      `delete from registered_attendees a where a.id = $1
-          and not exists (select 1 from event_participants where attendee_id = a.id)
-          and not exists (select 1 from event_organizers where attendee_id = a.id)
-          and not exists (select 1 from organization_members where attendee_id = a.id)`, [attendeeId]);
+    // The wrong address goes too, when nobody ever used it.
+    const { rowCount: onlyHere } = await client.query(
+      `delete from registered_attendees a where a.id = $1 and a.last_signed_in_at is null and not ${inUse("a.id")}`, [attendeeId]);
     await client.query(
       `insert into registered_attendees (email, ${DETAIL_COLUMNS.join(", ")})
        values ($1, $2, (select $3::text where not exists (select 1 from registered_attendees where phone = $3::text)), ${DETAIL_COLUMNS.slice(2).map((_, index) => `$${index + 4}`).join(", ")})
        on conflict (email) do nothing`,
-      [email, ...DETAIL_COLUMNS.map((column) => old[column] ?? null)]);
+      [email, ...DETAIL_COLUMNS.map((column) => onlyHere || column === "name" ? old[column] ?? null : null)]);
     const { rows: [added] } = await client.query<{ id: string }>(`select id from registered_attendees where email = $1`, [email]);
     await client.query(`insert into event_participants (event_id, attendee_id) values ($1, $2)`, [eventId, added!.id]);
     return { id: added!.id };

@@ -31,6 +31,10 @@ export class RealtimeNotifier implements NotificationPort {
     return send(input, `Someone was reported at ${input.eventName}`, "An attendee asked you to look at another attendee. We do not say who asked. Please read it soon.", "Read the report");
   }
 
+  teamReported(input: Parameters<NotificationPort["teamReported"]>[0]): Promise<void> {
+    return send(input, `The organiser of ${input.eventName} was reported`, `An attendee reported ${input.reportedName}, and nobody else runs this event, so it comes to you. They wrote: “${input.words}”`, "Open the community");
+  }
+
   locationAnswered(input: NotificationTarget & { zone: string | null }): Promise<void> {
     const text = input.zone ? `${input.otherName} is at ${input.zone}.` : `${input.otherName} would rather not share their location right now.`;
     return send(input, input.zone ? `${input.otherName} is at ${input.zone}` : `${input.otherName} replied to your location request`, text, "Open connections");

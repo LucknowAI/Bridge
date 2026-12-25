@@ -84,10 +84,13 @@ export function boundedText(
   return text;
 }
 
+/** The length comes first: the pattern takes minutes on a text made to be slow. */
+export const isEmailAddress = (text: string) => text.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
+
 /** An address in the form it is stored and compared in. */
 export function emailAddress(value: string): string {
   const email = value.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new ValidationError("email", "Write the whole e-mail address");
+  if (!isEmailAddress(email)) throw new ValidationError("email", "Write the whole e-mail address");
   return email;
 }
 

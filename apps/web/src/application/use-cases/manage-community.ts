@@ -5,8 +5,11 @@ import { canManageTeam, TEAM_ROLES, teamChangeRefusal } from "../../domain/share
 import { boundedText, checkAll, emailAddress, LIMITS, ValidationError } from "../../domain/shared/validation";
 import type { AuditLog } from "../ports/audit-log";
 import type { Community, CommunityRepository, TeamMember } from "../ports/community-repository";
+import type { RateLimiter } from "../ports/rate-limiter";
+import { countInvitation } from "./limit-invitations";
 
 interface Dependencies { communities: CommunityRepository; audit?: AuditLog }
+interface Inviting extends Dependencies { limiter: RateLimiter }
 interface By { community: Community; actorId: string }
 
 const roleOf = async ({ community, actorId }: By, { communities }: Dependencies) => (await communities.member(community.id, actorId))?.role ?? null;
@@ -33,18 +36,22 @@ export async function updateCommunity(input: By & { form: CommunityForm }, depen
   await dependencies.audit?.record({ actorId: input.actorId, action: "community.updated", details: { communityId: input.community.id } });
 }
 
-export async function addTeamMember(input: By & { email: string; role: string }, dependencies: Dependencies): Promise<void> {
+export async function addTeamMember(input: By & { email: string; role: string }, dependencies: Inviting): Promise<void> {
   const role = asRole(input.role);
   refuse(teamChangeRefusal({ actor: { id: input.actorId, role: await roleOf(input, dependencies) }, member: null, role }));
   const email = emailAddress(input.email);
+  await countInvitation(dependencies.limiter, input.community.id, email);
   if (!(await dependencies.communities.addMember({ communityId: input.community.id, email, role, invitedBy: input.actorId }))) {
     throw new ValidationError("email", "They are on your team already");
   }
   await dependencies.audit?.record({ actorId: input.actorId, action: "team.added", details: { communityId: input.community.id, role } });
 }
 
-export async function inviteTeamMemberAgain(input: By & { memberId: string }, dependencies: Dependencies): Promise<void> {
+export async function inviteTeamMemberAgain(input: By & { memberId: string }, dependencies: Inviting): Promise<void> {
   if (!canManageTeam(await roleOf(input, dependencies))) throw new Error("Only owners and admins can change the team");
+  const member = await dependencies.communities.member(input.community.id, input.memberId);
+  if (!member) throw new Error("They are not on your team");
+  await countInvitation(dependencies.limiter, input.community.id, member.email);
   if (!(await dependencies.communities.inviteAgain(input.community.id, input.memberId, RESEND_AFTER_MINUTES))) {
     throw new Error(`They were invited less than ${RESEND_AFTER_MINUTES} minutes ago. Give it a moment.`);
   }
@@ -57,8 +64,8 @@ export async function changeTeamMember(input: By & { memberId: string; role: str
   const member = await dependencies.communities.member(community.id, memberId);
   if (!member) throw new Error("They are not on your team");
   refuse(teamChangeRefusal({ actor: { id: actorId, role: await roleOf(input, dependencies) }, member, role }));
-  if (role) await dependencies.communities.setRole(community.id, memberId, role);
-  else await dependencies.communities.removeMember(community.id, memberId);
+  const done = role ? await dependencies.communities.setRole(community.id, memberId, role) : await dependencies.communities.removeMember(community.id, memberId);
+  if (!done) throw new Error("A community needs at least one owner");
   await dependencies.audit?.record({ actorId, action: role ? "team.role_changed" : "team.removed", subjectId: memberId, details: { communityId: community.id, role } });
 }
 

@@ -21,10 +21,10 @@ const STATUS = {
 /** One event at a glance: what is left to do before it opens, then how it is going. */
 export default async function EventOverviewPage({ params }: { params: Promise<{ orgSlug: string; eventSlug: string }> }) {
   const { orgSlug, eventSlug } = await params;
-  const { event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug);
+  const { session, event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug);
   const [counts, reports, toRemind] = await Promise.all([
     container.events.analytics(event.id),
-    can("manageAccess") ? container.safety.openReports(event.id) : 0,
+    can("manageAccess") ? container.safety.openReports(event.id, session.attendeeId) : 0,
     event.status === "open" ? container.events.countToRemind(event.id, REMIND_EVERY_HOURS) : 0,
   ]);
   const base = `/orgs/${orgSlug}/events/${eventSlug}`;

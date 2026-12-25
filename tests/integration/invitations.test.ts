@@ -103,6 +103,40 @@ describeDb("invitation lifecycle", () => {
     await attendees.erase(right);
   });
 
+  it("takes only the name from an account that is used elsewhere, and never deletes a Bridge Keeper", async () => {
+    const people = { shared: emailOf("shared"), keeper: emailOf("keeper") };
+    await attendees.upsertMany(Object.values(people).map((address) => ({ name: "Known Person", email: address })));
+    const idOf = async (address: string) => (await attendees.findByEmail(address))!.id;
+    const [shared, keeper] = [await idOf(people.shared), await idOf(people.keeper)];
+    await query(`update registered_attendees set about_me = 'From another list', linkedin_url = 'https://www.linkedin.com/in/known', last_signed_in_at = case when id = $1 then now() end where id = any($2::uuid[])`, [shared, [shared, keeper]]);
+    await query(`insert into bridge_keepers (attendee_id) values ($1)`, [keeper]);
+    await events.attachRoster(eventId, [shared, keeper]);
+    for (const [key, id] of [["shared", shared], ["keeper", keeper]] as const) {
+      const mine = emailOf(`mine-${key}`);
+      const moved = await events.correctEmail(eventId, id, mine) as { id: string };
+      const { rows: [copy] } = await query(`select name, about_me, linkedin_url, phone from registered_attendees where id = $1`, [moved.id]);
+      expect(copy).toEqual({ name: "Known Person", about_me: null, linkedin_url: null, phone: null });
+      expect((await query(`select 1 from registered_attendees where id = $1`, [id])).rowCount).toBe(1);
+      await attendees.erase(mine);
+    }
+    expect((await query(`select 1 from bridge_keepers where attendee_id = $1`, [keeper])).rowCount).toBe(1);
+    for (const address of Object.values(people)) await attendees.erase(address);
+  });
+
+  it("lets people be invited later when the event closed before their invitation went out", async () => {
+    await attendees.upsertMany([{ name: "Late", email: emailOf("late") }]);
+    const late = (await attendees.findByEmail(emailOf("late")))!.id;
+    await events.attachRoster(eventId, [late]);
+    expect(await events.queueInvitations(eventId, late, 10)).toBe(1);
+    await query(`update events set status = 'closed' where id = $1`, [eventId]);
+    while (await processNotification(eventId)) { /* until the queue is empty */ }
+    await query(`update events set status = 'open' where id = $1`, [eventId]);
+    expect(await events.rosterPerson(eventId, { id: late })).toMatchObject({ invite_queued_at: null, invited_at: null });
+    await query(`update notification_outbox set dedupe_key = dedupe_key || ':late' where event_id = $1 and recipient_id = $2`, [eventId, late]);
+    expect(await events.queueInvitations(eventId, late, 10)).toBe(1);
+    await attendees.erase(emailOf("late"));
+  });
+
   it("keeps the first claim time", async () => {
     const before = (await events.roster(eventId)).find((row) => row.id === ids.claimed)!.claimed_at;
     await events.markClaimed(eventId, ids.claimed);

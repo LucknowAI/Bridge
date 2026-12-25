@@ -34,11 +34,11 @@ export default async function CommunityPage({ params, searchParams }: { params: 
       <div>
         <p><strong>{memberName(member)}</strong>{member.id === session.attendeeId && " (you)"}</p>
         {member.name && <p className="card-role">{member.email}</p>}
-        {!member.signed_in && member.invited_at && <p className="card-role">Invited {formatDay(member.invited_at, DEFAULT_TIME_ZONE)}</p>}
+        {!member.joined && member.invited_at && <p className="card-role">Invited {formatDay(member.invited_at, DEFAULT_TIME_ZONE)}</p>}
       </div>
       <div className="row-end">
-        <Tag tone={member.role === "owner" && member.signed_in ? "good" : undefined}>{member.signed_in ? TEAM_ROLES[member.role].label : "Waiting"}</Tag>
-        {manages && !member.signed_in && <ActionForm action={inviteTeamMemberAgainAction.bind(null, orgSlug, member.id)} label="Invite again" pendingLabel="Sending…" look="secondary" />}
+        <Tag tone={member.role === "owner" && member.joined ? "good" : undefined}>{member.joined ? TEAM_ROLES[member.role].label : "Waiting"}</Tag>
+        {manages && !member.joined && <ActionForm action={inviteTeamMemberAgainAction.bind(null, orgSlug, member.id)} label="Invite again" pendingLabel="Sending…" look="secondary" />}
         {!teamChangeRefusal({ actor, member, role: null }) && <Link className="btn btn-secondary" href={`/orgs/${orgSlug}/community/${member.id}`}>Change<span className="visually-hidden"> {memberName(member)}</span></Link>}
       </div>
     </li>)}</ul>

@@ -1,4 +1,4 @@
-import { attendees, communities, events, keepers, outbox, query } from "../src/index";
+import { attendees, communities, events, keepers, outbox, query, safety } from "../src/index";
 import { whenAndWhere } from "../../../apps/web/src/domain/shared/event-schedule";
 import { getContainer } from "../../../apps/web/src/composition/container";
 
@@ -13,7 +13,10 @@ export async function processNotification(only: string | null = null): Promise<b
   try {
     const delivered = await deliver(item);
     if (delivered) await outbox.markSent(item.id);
-    else await outbox.skip(item.id, "nothing to send any more");
+    else {
+      await outbox.skip(item.id, "nothing to send any more");
+      if (item.kind === "invitation" && item.event_id) await events.unqueueInvitation(item.event_id, item.recipient_id);
+    }
   } catch (error) {
     console.error(`[worker:notify] ${item.kind} #${item.id} failed`, error);
     await outbox.fail(item.id, error instanceof Error ? error.message : String(error));
@@ -64,6 +67,12 @@ async function deliver(item: outbox.OutboxItem): Promise<boolean> {
 
   if (item.kind === "report.created") {
     await notifications.personReported({ ...to, link: `${base}/orgs/${event.organization_slug}/events/${event.slug}/reports` });
+    return true;
+  }
+  if (item.kind === "report.about_team") {
+    const report = await safety.findReport(item.event_id, item.subject_id);
+    if (!report) return false;
+    await notifications.teamReported({ ...to, reportedName: report.reported_name ?? "Someone", words: report.message, link: `${base}/keepers/communities/${event.organization_id}` });
     return true;
   }
   if (item.kind === "invitation" || item.kind === "reminder") return deliverEventMail(item.kind, item.event_id, event, base, item.recipient_id);

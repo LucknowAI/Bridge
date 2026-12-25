@@ -1,41 +1,52 @@
 # Progress
 
-**Last updated:** 2026-12-23, after PR #57 (latest merge to `develop`).
+**Last updated:** 2026-12-25, after PR #73 (latest merge to `develop`).
 
 ## Features
 
 | Feature | State | Spec / PR |
 | --- | --- | --- |
 | V1.0: monorepo, Keycloak login, event lifecycle, roster import, matching pipeline, introductions, notifications, CI and browser tests, operations readiness | shipped | PRs #1–#28, released in #34 |
-| Landing page and public policy pages (v1.1) | changes requested | #38 |
-| v2 slice 1: attendee redesign, Bridge brand, ice-breakers, LinkedIn/GitHub links, contact sharing | in review | [spec](specs/bridge-v2.md) |
-| CSV and Commudle rosters | in review | #60 |
-| v2 slice 2: Bridge Builder pages, new colours, simulation event, test plan | in review | [spec](specs/bridge-v2.md), [test plan](TEST_PLAN.md) |
-| v2 slices 3 to 6: people who have not joined, Bridge Keepers (super admin), GitHub skills, pilot | planned | [spec](specs/bridge-v2.md) |
-| Claude context files and contributing rules | on develop | #55, #56 |
+| v2 participants: new design, five quick questions, links, matches with a reason and an opener, search, connections, choosing between events, hide, report, leave | on develop | [spec](specs/bridge-v2.md), #58, #59, #61, #64, #65, #67, #68 |
+| v2 Bridge Builders: event settings and dates, checked list import, add one person, a page per person, invitations and reminders, QR poster, results, community page and team | on develop | #60, #61, #67, #69, #70 |
+| v2 Bridge Keepers: requests to join, communities, reports, second sign-in factor | on develop | #71 |
+| Ready for 500 people at once | on develop | #63, #72 |
+| Security and privacy review of everything new in v2 | fixed on develop | #73 |
+| Privacy Policy and Terms | on develop, need a lawyer's look | #68 |
+| Landing page and public policy pages (v1.1) | replaced by the v2 pages | #38 |
 
 ## On develop, not yet released
 
-- #55: `CLAUDE.md` and this file.
-- #56: Contributing section in the readme; CI now runs on pushes to `develop`.
-
-Both are docs and CI only; no app change to test yet.
+Everything marked "on develop" above, with migrations up to 0024. `main` still runs V1.0. Before a release pull request, go through [TEST_PLAN.md](TEST_PLAN.md) and the list under "Before the first real event".
 
 ## In progress
 
-- #38 `v1.1` → `develop`, by UtsavSh-0. Reviewed 2026-12-18; waiting on fixes: links to the fork, incomplete privacy policy (Gemini, fonts, email, AWS not listed), hard-coded organizer link, palette change leaking into login and match screens, avatars loaded from github.com, no tests.
+- #38 `v1.1` → `develop`, by UtsavSh-0. The v2 first page and policies cover it. Tell the contributor before closing.
+
+## Before the first real event
+
+1. Set `contactEmail` in `packages/brand/src/config.ts`. The policies and the footer need it.
+2. Have a lawyer read the Privacy Policy and Terms. They say 18 and over, and Indian law.
+3. Set real Gemini and Resend keys and repeat `npm run crowd` with them. So far the AI service was a stand-in and no real e-mail was sent.
+4. Deploy (paused, waiting for the server and its owner's agreement), with backups on and a restore rehearsed.
+5. Try it on real phones, on one shared Wi-Fi.
+6. For a full room run two copies of the web app.
 
 ## Next
 
-1. v2 slices 3 and 4: people who have not joined, then Bridge Keepers.
-2. Decide what to keep from #38: its landing page and policies use the old name, logo and colours.
-3. Rewrite issues #36 to #54 to match the v2 plan, after the maintainer approves the edits.
-4. Set real credentials (Gemini, Google sign-in, email sender) and deploy to staging.
-5. Later features. Most roadmap items (R01–R25 in [roadmap_revised.md](roadmap_revised.md)) map to merged PRs #1–#28 but have not been checked one by one.
+1. Bring issues #36 to #54 in line with what is built, after the maintainer approves the comments.
+2. Community logo and event picture, download a summary, cancel an event and tell everyone, write to everyone, help page.
+3. Fill a profile from GitHub, a website or a CV; show people who have not joined; "We met"; meeting times.
+4. Phone notifications, numbers and activity for Bridge Keepers, SMS codes, Google sign-in.
 
 ## Decisions
 
+- 2026-12-25: questions and choices are the same for every event and live in `profile-questions.ts`. Organizers cannot reword them, so matching stays comparable.
+- 2026-12-25: organizers never learn who reported whom or who met whom. Bridge Keepers see totals only, except a report about the only person who runs an event, which comes to them by e-mail.
+- 2026-12-25: an organizer does not see phone numbers, nor the name of someone added to a team until that person comes. Accounts are shared between communities, and what one knows stays there.
+- 2026-12-25: a person is in one event at a time and chooses it after signing in.
+- 2026-12-25: tested pull requests may be merged into `develop` with the maintainer's admin right. `main` still needs their word each time.
+- 2026-12-25: issues #36 to #54 are suggestions, not requirements. The V1 stack stays.
 - 2026-12-23: the product is "Bridge" by UPAI Labs Foundation. Keep the V1 engine and rebuild the interface; no rewrite. E-mail code, no passwords. Event organizers are the first customers. LinkedIn is shared by default, e-mail and phone only by choice.
-- 2026-12-18: feature pull requests merge into `develop` for UAT/SIT; `main` changes only through a release pull request from `develop`, because a push to `main` deploys to production.
-- The old `dev` branch is unused (far behind `main`); `develop` replaces it.
-- 2026-12-19: anything posted to pull requests carries no AI attribution and is written plainly; contributor comments are shown to the maintainer before posting.
+- 2026-12-19: pull requests and comments are written plainly; comments to contributors are shown to the maintainer before posting.
+- 2026-12-18: feature pull requests merge into `develop` for UAT/SIT; `main` changes only through a release pull request from `develop`, because a push to `main` deploys to production. The old `dev` branch is unused.

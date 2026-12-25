@@ -48,7 +48,8 @@ function ports(role: string | null = "owner") {
     organizerRoles: vi.fn(async () => role ? { event: role, organization: null } : NOBODY),
   };
   const audit = { record: vi.fn(async () => {}), recent: vi.fn() };
-  return { deps: { events: events as unknown as EventRepository, audit }, events, audit };
+  const limiter = { consume: vi.fn(async () => true) };
+  return { deps: { events: events as unknown as EventRepository, limiter, audit }, events, limiter, audit };
 }
 const open = { id: "event", status: "open" } as EventRecord;
 const by = { event: open, organizerId: "organizer" };
@@ -64,6 +65,7 @@ describe("inviting and reminding", () => {
   it("explains why one person cannot be invited again yet", async () => {
     const { deps, events } = ports();
     events.queueInvitations.mockResolvedValue(0);
+    events.rosterPerson.mockResolvedValue({ id: "a", email: "a@example.com" });
     await expect(inviteAttendees({ ...by, attendeeId: "a" }, deps)).rejects.toThrow(/cannot be invited right now/);
   });
 
@@ -116,6 +118,24 @@ describe("correcting an address", () => {
     events.correctEmail.mockResolvedValue("signed in");
     await expect(correctAddress({ ...by, attendeeId: "old-id", email: "thief@example.com" }, deps)).rejects.toThrow(/cannot be changed here/);
     expect(events.queueInvitations).not.toHaveBeenCalled();
+  });
+});
+
+describe("writing to one address again and again", () => {
+  it("stops before anything changes, whichever way it is tried", async () => {
+    const { deps, events, limiter } = ports();
+    limiter.consume.mockResolvedValue(false);
+    await expect(addAttendee({ ...by, name: "Asha", email: "asha@example.com" }, deps)).rejects.toThrow(/several times today/);
+    events.rosterPerson.mockResolvedValue({ id: "p", email: "asha@example.com" });
+    await expect(inviteAttendees({ ...by, attendeeId: "p" }, deps)).rejects.toThrow(/several times today/);
+    await expect(correctAddress({ ...by, attendeeId: "p", email: "other@example.com" }, deps)).rejects.toThrow(/several times today/);
+    for (const change of [events.importRoster, events.correctEmail, events.queueInvitations]) expect(change).not.toHaveBeenCalled();
+  });
+
+  it("does not hold back a whole list", async () => {
+    const { deps, limiter } = ports();
+    limiter.consume.mockResolvedValue(false);
+    expect(await inviteAttendees(by, deps)).toBe(2);
   });
 });
 

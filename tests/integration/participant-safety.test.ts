@@ -5,6 +5,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { attendees, closePool, events, query } from "@match-maker/db";
 import { migrate } from "../../packages/db/src/migrate";
+import { processNotification } from "../../packages/db/workers/notification.worker";
+import { getContainer } from "../../apps/web/src/composition/container";
 import { hidePerson, leaveEvent } from "../../apps/web/src/application/use-cases/participant-safety";
 import { requestIntro } from "../../apps/web/src/application/use-cases/request-intro";
 import { Intent } from "../../apps/web/src/domain/participant/intent";
@@ -16,7 +18,7 @@ import { PostgresSafetyRepository } from "../../apps/web/src/infrastructure/post
 const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
 const RUN = Date.now().toString(36);
 const ORG = `safety-${RUN}`;
-const KEYS = ["ann", "bo", "cy", "owner"] as const;
+const KEYS = ["ann", "bo", "cy", "owner", "keeper"] as const;
 const email = (key: string) => `safety-${key}-${RUN}@example.com`;
 
 describeDb("hiding, reporting and leaving", () => {
@@ -24,6 +26,7 @@ describeDb("hiding, reporting and leaving", () => {
   const intros = new PostgresIntroRepository();
   const matches = new PostgresMatchRepository();
   const safety = new PostgresSafetyRepository();
+  const limiter = { consume: vi.fn(async () => true) };
   const ids = {} as Record<(typeof KEYS)[number], string>;
   let eventId: string;
   let otherEvent: string;
@@ -59,12 +62,12 @@ describeDb("hiding, reporting and leaving", () => {
   });
 
   it("needs a few words with a report", async () => {
-    await expect(hidePerson({ eventId, personId: ids.ann, hiddenId: ids.bo, tellOrganiser: true, message: " " }, { safety, participants })).rejects.toThrow(/Say what happened/);
+    await expect(hidePerson({ eventId, personId: ids.ann, hiddenId: ids.bo, tellOrganiser: true, message: " " }, { safety, participants, limiter })).rejects.toThrow(/Say what happened/);
     expect(await seenBy(ids.ann)).toContain(ids.bo);
   });
 
   it("takes two people out of each other's lists, requests and shared details", async () => {
-    await hidePerson({ eventId, personId: ids.ann, hiddenId: ids.bo, tellOrganiser: true, message: "He kept following me." }, { safety, participants });
+    await hidePerson({ eventId, personId: ids.ann, hiddenId: ids.bo, tellOrganiser: true, message: "He kept following me." }, { safety, participants, limiter });
     for (const [me, other] of [[ids.ann, ids.bo], [ids.bo, ids.ann]]) {
       expect(await seenBy(me)).toEqual([ids.cy]);
       expect(await participants.findCandidatesByIds(eventId, [other, ids.cy], { viewerId: me })).toHaveLength(1);
@@ -84,16 +87,47 @@ describeDb("hiding, reporting and leaving", () => {
     }
   });
 
+  it("adds more words to the open report instead of writing to the managers again, and has a daily limit", async () => {
+    const again = (message: string) => hidePerson({ eventId, personId: ids.ann, hiddenId: ids.bo, tellOrganiser: true, message }, { safety, participants, limiter });
+    await again("And again at lunch.");
+    await again("And again at lunch.");
+    const [report, ...others] = await safety.reports(eventId, ids.owner);
+    expect(others).toEqual([]);
+    expect(report.message).toBe("He kept following me.\n\nAnd again at lunch.");
+    await query(`update reports set message = 'He kept following me.' where id = $1`, [report.id]);
+    limiter.consume.mockResolvedValueOnce(false);
+    await expect(again("Once more")).rejects.toThrow(/many reports today/);
+  });
+
   it("tells the event's managers once, and lets them mark it handled", async () => {
-    const [report] = await safety.reports(eventId);
+    const [report] = await safety.reports(eventId, ids.owner);
     // The organiser is never told who reported.
     expect(JSON.stringify(report)).not.toContain("ann");
     expect(report).toMatchObject({ message: "He kept following me.", reported: { id: ids.bo, removed: false }, handled: false });
     const { rows } = await query<{ recipient_id: string }>(`select recipient_id from notification_outbox where kind = 'report.created' and event_id = $1`, [eventId]);
     expect(rows.map((row) => row.recipient_id)).toEqual([ids.owner]);
-    expect(await safety.markHandled(otherEvent, report.id)).toBe(false);
-    expect(await safety.markHandled(eventId, report.id)).toBe(true);
-    expect(await safety.openReports(eventId)).toBe(0);
+    expect(await safety.markHandled(otherEvent, ids.owner, report.id)).toBe(false);
+    expect(await safety.markHandled(eventId, ids.owner, report.id)).toBe(true);
+    expect(await safety.openReports(eventId, ids.owner)).toBe(0);
+  });
+
+  it("never shows a report to the person it is about, and tells the Bridge team when nobody else is left", async () => {
+    await events.attachRoster(eventId, [ids.owner]);
+    await query(`insert into bridge_keepers (attendee_id) values ($1)`, [ids.keeper]);
+    await safety.hide({ eventId, personId: ids.cy, hiddenId: ids.owner, report: "He shouted at me." });
+    expect(await safety.reports(eventId, ids.owner)).toHaveLength(1);
+    expect(await safety.openReports(eventId, ids.owner)).toBe(0);
+    const [about] = (await safety.reports(eventId, ids.keeper)).filter((report) => report.reported.id === ids.owner);
+    expect(await safety.markHandled(eventId, ids.owner, about.id)).toBe(false);
+    const { rows } = await query<{ recipient_id: string; kind: string }>(`select recipient_id, kind from notification_outbox where subject_id = $1`, [about.id]);
+    expect(rows).toContainEqual({ recipient_id: ids.keeper, kind: "report.about_team" });
+    expect(rows.map((row) => row.recipient_id)).not.toContain(ids.owner);
+
+    const mail = vi.spyOn(getContainer().notifications, "teamReported").mockResolvedValue(undefined);
+    while (await processNotification(about.id)) { /* until its own mail is sent */ }
+    expect(mail).toHaveBeenCalledWith(expect.objectContaining({ recipientEmail: email("keeper"), words: "He shouted at me.", link: expect.stringContaining("/keepers/communities/") }));
+    mail.mockRestore();
+    await query(`delete from reports where id = $1`, [about.id]);
   });
 
   it("deletes one event's profile and keeps the account that is used elsewhere", async () => {
@@ -104,11 +138,16 @@ describeDb("hiding, reporting and leaving", () => {
     expect(await participants.hasEventAccess(otherEvent, ids.cy)).toBe(true);
   });
 
+  it("keeps an account that someone added elsewhere at the last moment", async () => {
+    expect(await attendees.erase(email("cy"), { unlessInUse: true })).toBeNull();
+    expect(await attendees.findByEmail(email("cy"))).not.toBeNull();
+  });
+
   it("deletes the whole account with the last event, and does not add the person again from the same list", async () => {
-    const accounts = { erase: async (address: string) => { await attendees.erase(address); } };
+    const accounts = { erase: async (address: string) => { await attendees.erase(address, { unlessInUse: true }); } };
     expect(await leaveEvent({ eventId, attendeeId: ids.ann }, { safety, accounts })).toEqual({ accountErased: true });
     expect(await attendees.findByEmail(email("ann"))).toBeNull();
-    expect(await safety.reports(eventId)).toHaveLength(1);
+    expect(await safety.reports(eventId, ids.owner)).toHaveLength(1);
     const row = (key: string) => ({
       name: key, email: email(key), phone: null, about_me: null, designation: null, domain: null, self_description: null, years_of_experience: null, most_impressive_build: null,
     });

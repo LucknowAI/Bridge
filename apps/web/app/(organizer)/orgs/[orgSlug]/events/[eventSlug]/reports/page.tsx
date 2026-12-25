@@ -10,9 +10,9 @@ import { handleReportAction } from "../../../../../../actions/safety.actions";
 export default async function ReportsPage({ params }: { params: Promise<{ orgSlug: string; eventSlug: string }> }) {
   const { orgSlug, eventSlug } = await params;
   const base = `/orgs/${orgSlug}/events/${eventSlug}`;
-  const { event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug, `${base}/reports`);
+  const { session, event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug, `${base}/reports`);
   if (!can("manageAccess")) notFound();
-  const reports = await container.safety.reports(event.id);
+  const reports = await container.safety.reports(event.id, session.attendeeId);
   return <OrganizerShell orgSlug={orgSlug} orgName={event.organization_name} eventSlug={eventSlug} active="">
     <BackLink href={base}>Overview</BackLink>
     <h1>Reports</h1>

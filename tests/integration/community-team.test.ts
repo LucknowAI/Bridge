@@ -37,7 +37,7 @@ describeDb("community team", () => {
     expect(await add()).toBe(true);
     expect(await add()).toBe(false);
     helper = (await attendees.findByEmail(email("helper")))!.id;
-    expect(await communities.member(communityId, helper)).toMatchObject({ role: "organizer", signed_in: false });
+    expect(await communities.member(communityId, helper)).toMatchObject({ role: "organizer", joined: false });
     expect((await events.listForOrganization(ORG, helper)).map((event) => event.slug)).toEqual([ORG]);
     expect(await communities.inviteAgain(communityId, helper, 10)).toBe(false);
     expect(await communities.inviteAgain(communityId, helper, 0)).toBe(true);
@@ -48,8 +48,23 @@ describeDb("community team", () => {
     while (await processNotification(communityId)) { /* until its own mail is sent */ }
     expect(invite).toHaveBeenCalledWith(expect.objectContaining({ about: "team.invited", recipientEmail: email("helper"), communityName: ORG, link: expect.stringContaining(`/orgs/${ORG}/events`) }));
     invite.mockRestore();
-    await attendees.noteSignIn(helper);
-    expect(await communities.member(communityId, helper)).toMatchObject({ signed_in: true });
+    await query(`update registered_attendees set name = 'Known Elsewhere', last_signed_in_at = now() where id = $1`, [helper]);
+    // What another community knows about them stays there until they come here.
+    expect(await communities.member(communityId, helper)).toMatchObject({ name: null, joined: false });
+    await communities.markJoined(communityId, helper);
+    expect(await communities.member(communityId, helper)).toMatchObject({ name: "Known Elsewhere", joined: true });
+  });
+
+  it("keeps one owner when two remove each other at the same moment", async () => {
+    await communities.markJoined(communityId, owner);
+    expect(await communities.setRole(communityId, helper, "owner")).toBe(true);
+    const removed = await Promise.all([communities.removeMember(communityId, helper), communities.removeMember(communityId, owner)]);
+    expect(removed.filter(Boolean)).toHaveLength(1);
+    const left = await communities.team(communityId);
+    expect(left).toMatchObject([{ role: "owner" }]);
+    expect(await communities.setRole(communityId, left[0].id, "admin")).toBe(false);
+    await query(`insert into organization_members (organization_id, attendee_id, role) values ($1, $2, 'owner'), ($1, $3, 'organizer')
+                 on conflict (organization_id, attendee_id) do update set role = excluded.role`, [communityId, owner, helper]);
   });
 
   it("closes every door when someone is taken off the team", async () => {
