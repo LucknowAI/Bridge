@@ -19,4 +19,14 @@ export class PostgresRateLimiter implements RateLimiter {
     );
     return Number(rows[0]?.count ?? limit + 1) <= limit;
   }
+
+  /** Whether the key has used up its limit in the current window, without counting this look. */
+  async isSpent(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+    const { rows } = await query(
+      `select 1 from rate_limit_buckets
+        where bucket_key = $1 and count >= $2 and window_started_at > now() - make_interval(secs => $3)`,
+      [key, limit, windowSeconds]
+    );
+    return rows.length > 0;
+  }
 }
