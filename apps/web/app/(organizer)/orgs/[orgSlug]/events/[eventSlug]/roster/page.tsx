@@ -21,7 +21,7 @@ const when = (value: Date | null) => value ? value.toLocaleString("en-IN", { dat
 export default async function RosterPage({ params, searchParams }: {
   params: Promise<{ orgSlug: string; eventSlug: string }>;
   searchParams: Promise<{
-    imported?: string; skipped?: string; already?: string; kept?: string; phones?: string;
+    imported?: string; skipped?: string; unconfirmed?: string; already?: string; kept?: string; phones?: string;
     invited?: string; failed?: string; access?: string;
   }>;
 }) {
@@ -45,9 +45,10 @@ export default async function RosterPage({ params, searchParams }: {
     {query.imported && <p role="status" className="notice">
       Added {query.imported} attendee(s) to this event.
       {Number(query.already) > 0 && ` ${query.already} were already on the roster.`}
-      {Number(query.skipped) > 0 && ` Skipped ${query.skipped} row(s) with a missing or invalid e-mail, or an e-mail/phone repeated in the file.`}
+      {Number(query.unconfirmed) > 0 && ` Left out ${query.unconfirmed} who are not confirmed (waiting or cancelled).`}
+      {Number(query.skipped) > 0 && ` Skipped ${query.skipped} row(s) with a missing, invalid or repeated e-mail.`}
       {Number(query.kept) > 0 && ` Kept the existing name, phone or details of ${query.kept} people already registered (they can update their own profile).`}
-      {Number(query.phones) > 0 && ` ${query.phones} new people were added without their phone, because it already belongs to someone else.`}
+      {Number(query.phones) > 0 && ` ${query.phones} people were added without their phone, because someone else has the same number.`}
     </p>}
     {query.invited && <p role="status" className={Number(query.failed) > 0 ? "form-alert" : "notice"}>
       Sent {query.invited} invitation(s).{Number(query.failed) > 0 && ` ${query.failed} could not be delivered; see the roster for the reason.`}

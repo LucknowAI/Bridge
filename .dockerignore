@@ -13,6 +13,7 @@ node_modules
 
 # PII — never goes into an image
 *.xlsx
+*.csv
 
 docs
 infra/terraform/.terraform
