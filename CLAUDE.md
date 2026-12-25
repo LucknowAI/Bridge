@@ -23,6 +23,7 @@ npm-workspace monorepo run by Turborepo. Node 22 (`.nvmrc`). Next.js 15 and Reac
 | `tools/` | CLIs: roster import, Keycloak sync, account and job management |
 | `tests/unit`, `tests/integration`, `tests/e2e` | Vitest and Playwright |
 | `infra/`, `keycloak/` | Docker images, Terraform, realm config |
+| `.claude/skills/` | Project workflow skills: grill-me, build-feature, check-ui, update-context |
 
 Dependencies point `app → application → domain`. Infrastructure implements application ports and is connected only in `composition`.
 
