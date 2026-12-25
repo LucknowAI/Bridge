@@ -23,7 +23,6 @@
     "db:migrate": "tsx packages/db/src/migrate.ts",
     "db:seed": "tsx packages/db/src/seed.ts",
     "db:simulate": "tsx tools/simulate-event.ts",
-    "db:import": "tsx tools/import-attendees.ts",
     "worker": "tsx packages/db/workers/worker.ts",
     "org:init": "tsx tools/bootstrap-organization.ts",
     "docker:up": "docker compose up -d --build",

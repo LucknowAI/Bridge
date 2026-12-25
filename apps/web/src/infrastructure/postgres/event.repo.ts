@@ -47,11 +47,26 @@ export class PostgresEventRepository implements EventRepository {
   participantIds(eventId: string) {
     return events.participantIds(eventId);
   }
-  invitationTargets(eventId: string, attendeeId: string | null, resendAfterMinutes: number) {
-    return events.invitationTargets(eventId, attendeeId, resendAfterMinutes);
+  rosterPerson(eventId: string, by: { id: string } | { email: string }) {
+    return events.rosterPerson(eventId, by);
   }
-  recordInvitation(eventId: string, attendeeId: string, error: string | null) {
-    return events.recordInvitation(eventId, attendeeId, error);
+  checkEmails(eventId: string, emails: string[]) {
+    return events.checkEmails(eventId, emails);
+  }
+  clearOptOut(eventId: string, email: string) {
+    return events.clearOptOut(eventId, email);
+  }
+  correctEmail(eventId: string, attendeeId: string, email: string) {
+    return events.correctEmail(eventId, attendeeId, email);
+  }
+  queueInvitations(eventId: string, attendeeId: string | null, resendAfterMinutes: number) {
+    return events.queueInvitations(eventId, attendeeId, resendAfterMinutes);
+  }
+  countToRemind(eventId: string, everyHours: number) {
+    return events.countToRemind(eventId, everyHours);
+  }
+  queueReminders(eventId: string, everyHours: number) {
+    return events.queueReminders(eventId, everyHours);
   }
   markClaimed(eventId: string, attendeeId: string) {
     return events.markClaimed(eventId, attendeeId);
@@ -79,10 +94,12 @@ export class PostgresEventRepository implements EventRepository {
       matches: string;
       pending_intros: string;
       accepted_intros: string;
+      asked: string;
+      goals: Array<{ intent: string; count: number }> | null;
     }>(
       `select
          (select count(*) from event_participants where event_id = $1 and revoked_at is null) as roster,
-         (select count(*) from event_participants where event_id = $1 and revoked_at is null and invited_at is null and invite_error is null and claimed_at is null) as not_invited,
+         (select count(*) from event_participants where event_id = $1 and revoked_at is null and invited_at is null and invite_queued_at is null and invite_error is null and claimed_at is null) as not_invited,
          (select count(*) from event_participants where event_id = $1 and revoked_at is null and invite_error is not null and claimed_at is null) as invite_failed,
          (select count(*) from event_participants where event_id = $1 and revoked_at is null and invited_at is not null) as invited,
          (select count(*) from event_participants where event_id = $1 and revoked_at is null and claimed_at is not null) as claimed,
@@ -90,7 +107,11 @@ export class PostgresEventRepository implements EventRepository {
          (select count(*) from event_participants where event_id = $1 and revoked_at is null and profile_updated_at is not null) as profiles,
          (select count(*) from event_matches where event_id = $1) as matches,
          (select count(*) from intro_requests where event_id = $1 and status = 'pending') as pending_intros,
-         (select count(*) from intro_requests where event_id = $1 and status = 'accepted') as accepted_intros`,
+         (select count(*) from intro_requests where event_id = $1 and status = 'accepted') as accepted_intros,
+         (select count(*) from intro_requests where event_id = $1) as asked,
+         (select json_agg(g order by g.count desc, g.intent) from (
+            select intent, count(*)::int as count from event_participants
+             where event_id = $1 and revoked_at is null and profile_updated_at is not null group by intent) g) as goals`,
       [eventId]
     );
     return {
@@ -104,6 +125,8 @@ export class PostgresEventRepository implements EventRepository {
       matches: Number(rows[0]?.matches ?? 0),
       pendingIntros: Number(rows[0]?.pending_intros ?? 0),
       acceptedIntros: Number(rows[0]?.accepted_intros ?? 0),
+      asked: Number(rows[0]?.asked ?? 0),
+      goals: rows[0]?.goals ?? [],
     };
   }
 }

@@ -4,7 +4,7 @@
  * signing out ends access, and pages fit a phone screen.
  */
 import { devices, expect, test, type Page } from "@playwright/test";
-import { ORG, ORGANIZER, RUN, createEvent, db, enterCode, logOffset, loginMail, phone, rosterFile, sidewaysOverflow, signIn } from "./support";
+import { ORG, ORGANIZER, RUN, addList, createEvent, db, enterCode, logOffset, loginMail, phone, sidewaysOverflow, signIn } from "./support";
 
 const SLUG = `e2e-edges-${RUN}`;
 const dana = { email: `e2e-dana-${RUN}@example.com`, phone: phone() };
@@ -20,17 +20,15 @@ test.describe("sign-in edges and phone layout", () => {
   test.beforeAll(async ({ browser }) => {
     organizer = await signIn(browser, ORGANIZER, `/orgs/${ORG}/events/new`, PHONE);
     await createEvent(organizer, SLUG);
-    await organizer.goto(`/orgs/${ORG}/events/${SLUG}/roster`);
-    await organizer.locator("#field-file").setInputFiles(rosterFile([
+    await addList(organizer, SLUG, [
       { Name: "Dana Edge", Email: dana.email, Phone: dana.phone },
       { Name: "Eli Edge", Email: eli.email, Phone: eli.phone },
-    ]));
-    await organizer.getByRole("button", { name: "Add people" }).click();
-    await expect(organizer.getByRole("status").first()).toContainText("Added 2 attendee");
+    ]);
+    await expect(organizer.getByRole("status").first()).toContainText("Added 2 people");
   });
 
   test("organizer pages fit a phone and offer sign out", async () => {
-    for (const path of ["", "/roster", "/analytics", "/settings", "/finish"]) {
+    for (const path of ["", "/roster", "/roster/add", "/analytics", "/settings", "/finish", "/qr"]) {
       await organizer.goto(`/orgs/${ORG}/events/${SLUG}${path}`);
       expect(await sidewaysOverflow(organizer), `organizer${path || " dashboard"}`).toBeLessThanOrEqual(1);
       await expect(organizer.getByRole("button", { name: "Sign out" })).toHaveCount(1);
@@ -104,10 +102,7 @@ test.describe("sign-in edges and phone layout", () => {
   test("someone on two live events chooses one, and can switch", async ({ browser }) => {
     const second = `${SLUG}-two`;
     await createEvent(organizer, second);
-    await organizer.goto(`/orgs/${ORG}/events/${second}/roster`);
-    await organizer.locator("#field-file").setInputFiles(rosterFile([{ Name: "Eli Edge", Email: eli.email }]));
-    await organizer.getByRole("button", { name: "Add people" }).click();
-    await expect(organizer.getByRole("status").first()).toContainText("Added 1 attendee");
+    await addList(organizer, second, [{ Name: "Eli Edge", Email: eli.email }]);
 
     const page = await signIn(browser, eli.email, "/", PHONE, "/my-events");
     await expect(page.getByRole("heading", { name: "Which event are you here for?" })).toBeVisible();

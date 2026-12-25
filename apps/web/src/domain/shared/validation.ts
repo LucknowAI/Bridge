@@ -3,6 +3,7 @@
  * checks, so the browser and the server always agree on what is accepted.
  */
 export const LIMITS = {
+  personName: 120,
   designation: 120,
   domain: 120,
   aboutMe: 1000,

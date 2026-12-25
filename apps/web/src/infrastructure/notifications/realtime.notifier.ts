@@ -1,9 +1,13 @@
-import { renderInvitationEmail, renderNotificationEmail, sendNotificationEmail } from "@match-maker/email";
-import type { NotificationPort, NotificationTarget } from "../../application/ports/notification";
+import { renderInvitationEmail, renderNotificationEmail, renderReminderEmail, sendNotificationEmail } from "@match-maker/email";
+import type { EventMail, NotificationPort, NotificationTarget } from "../../application/ports/notification";
 
 export class RealtimeNotifier implements NotificationPort {
-  async invitation(input: { email: string; name: string | null; eventName: string; organizationName: string; eventUrl: string }): Promise<void> {
+  async invitation(input: EventMail): Promise<void> {
     await sendNotificationEmail({ to: input.email, ...renderInvitationEmail(input) });
+  }
+
+  async reminder(input: EventMail): Promise<void> {
+    await sendNotificationEmail({ to: input.email, ...renderReminderEmail(input) });
   }
 
   introRequested(input: NotificationTarget): Promise<void> {

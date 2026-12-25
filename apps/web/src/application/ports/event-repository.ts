@@ -53,6 +53,24 @@ export interface RosterAttendeeInput {
   portfolio_url?: string | null;
 }
 
+/** One person on an event's list, with how far they have come. */
+export interface RosterPerson {
+  id: string;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  designation: string | null;
+  added_at: Date;
+  invite_queued_at: Date | null;
+  invited_at: Date | null;
+  invite_count: number;
+  invite_error: string | null;
+  reminded_at: Date | null;
+  claimed_at: Date | null;
+  profile_updated_at: Date | null;
+  revoked_at: Date | null;
+}
+
 export interface RosterImportResult {
   created: number;
   attached: number;
@@ -81,16 +99,30 @@ export interface EventRepository {
   /** Callers check the organizer's role first (see authorizeOrganizer). */
   update(eventId: string, details: EventDetails): Promise<EventRecord | null>;
   setStatus(eventId: string, status: EventRecord["status"]): Promise<void>;
-  roster(eventId: string): Promise<Array<Record<string, unknown>>>;
+  roster(eventId: string): Promise<RosterPerson[]>;
+  rosterPerson(eventId: string, by: { id: string } | { email: string }): Promise<RosterPerson | null>;
+  /** Before an import: how many of these are on the list already, and how many left and do not want to be. */
+  checkEmails(eventId: string, emails: string[]): Promise<{ onList: number; optedOut: number }>;
+  /** Someone who left asked, in person, to be let back on the list. */
+  clearOptOut(eventId: string, email: string): Promise<void>;
+  /** Corrects the address of someone who never signed in; an existing account is never changed. */
+  correctEmail(eventId: string, attendeeId: string, email: string): Promise<{ id: string } | "signed in" | "on the list">;
   attachRoster(eventId: string, attendeeIds: string[]): Promise<number>;
   participantIds(eventId: string): Promise<string[]>;
   importRoster(eventId: string, records: RosterAttendeeInput[]): Promise<RosterImportResult>;
   analytics(eventId: string): Promise<{
     roster: number; notInvited: number; inviteFailed: number; invited: number; claimed: number; profiles: number; removed: number;
     matches: number; pendingIntros: number; acceptedIntros: number;
+    /** Requests ever made, whatever the answer. */
+    asked: number;
+    /** What people with a profile came for, most common first. */
+    goals: Array<{ intent: string; count: number }>;
   }>;
-  invitationTargets(eventId: string, attendeeId: string | null, resendAfterMinutes: number): Promise<Array<{ attendee_id: string; email: string; name: string | null }>>;
-  recordInvitation(eventId: string, attendeeId: string, error: string | null): Promise<void>;
+  /** Hands invitations to the worker, for one person or everyone never invited. Returns how many. */
+  queueInvitations(eventId: string, attendeeId: string | null, resendAfterMinutes: number): Promise<number>;
+  /** People told about the event who have not finished a profile, and may be reminded now. */
+  countToRemind(eventId: string, everyHours: number): Promise<number>;
+  queueReminders(eventId: string, everyHours: number): Promise<number>;
   markClaimed(eventId: string, attendeeId: string): Promise<void>;
   setRevoked(eventId: string, attendeeId: string, revoked: boolean): Promise<boolean>;
   rosterState(eventId: string, attendeeId: string): Promise<"active" | "revoked" | null>;

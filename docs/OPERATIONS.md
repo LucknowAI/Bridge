@@ -267,4 +267,4 @@ subnets with the command overridden:
 - [ ] Rollback rehearsed on staging.
 - [ ] Database restore rehearsed on staging and `db:verify` passed.
 - [ ] Every alarm in this file seen once in the console, and the dashboard opened.
-- [ ] Organizer accounts created (`npm run org:init`) and the first event set up.
+- [ ] The first community and its owner created (`npm run org:init`).

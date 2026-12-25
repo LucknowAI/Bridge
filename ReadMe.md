@@ -83,15 +83,12 @@ Invalid web configuration:
 
 Organizers can create an event from `/orgs/<organization-slug>/events/new`, import `.xlsx`, `.xls` or `.csv` attendee rosters (Commudle exports work as they are; only confirmed people are added) from the event's Attendees page, choose goals and places in Settings, and open the event. Matching runs by itself whenever a profile is saved.
 
-For a new production database, first import the attendee identities, create the organization and its first event, then associate the roster with that event:
+For a new production database, create the first community and its owner. They then sign in, create events and add attendees from the app:
 
 ```bash
-npm run db:import -- attendees.xlsx --no-event
-npm run org:init -- "AI Community" ai-community organizer@example.com "Summer Meetup" summer-meetup
-npm run db:import -- attendees.xlsx summer-meetup
+npm run org:init -- "AI Community" ai-community organizer@example.com "Asha Menon"
 ```
 
-The first command imports the global attendee directory so the organizer account exists. The bootstrap command grants that account organization and event owner access. The last command attaches imported attendees to the event. These commands use `DATABASE_URL` from `.env`.
 
 ## Workspace commands
 
@@ -108,7 +105,6 @@ The first command imports the global attendee directory so the organizer account
 | `npm run capacity:check` | Measure matching throughput, search latency and model calls for an event size against the budgets in the runbook |
 | `npm run db:verify` / `db:restore-rehearsal` | Check a database (or a restored copy) is usable; rehearse dump and restore locally |
 | `npm run db:seed` | Upsert demo roster, organization, event, and organizer |
-| `npm run db:import -- <file> [event-slug]` | Import attendee rows and optionally attach them to an event |
 | `npm run keycloak:wait` | Wait for the configured Keycloak realm to respond |
 | `npm run keycloak:sync` | Bring an existing realm up to date: client secret, Google credentials, the account-linking flow (Google joins an account an e-mail code created), and the site login theme. Run after the first Keycloak start and after upgrades |
 | `npm run account:disable -- <email>` | Block sign-in and end every session (database and Keycloak); `account:enable` undoes it |

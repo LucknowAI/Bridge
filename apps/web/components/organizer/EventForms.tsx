@@ -65,18 +65,21 @@ export function EventSettingsForm({ action, event }: { action: FormAction; event
   </form>;
 }
 
-export function RosterUploadForm({ action }: { action: FormAction }) {
+export function AddPersonForm({ action, invites }: { action: FormAction; /** Whether they are e-mailed straight away. */ invites: boolean }) {
   const [state, formAction] = useActionState(action, initialFormState);
-  const error = state.fieldErrors.file;
-  return <form action={formAction} className="upload-form">
+  return <form action={formAction} className="form-stack">
     <FormAlert state={state} />
-    <div className="field">
-      <label htmlFor="field-file">Attendee list (Excel or CSV)</label>
-      <input id="field-file" type="file" name="file" accept=".xlsx,.xls,.csv" required aria-describedby={error ? "file-hint file-error" : "file-hint"}
-        aria-invalid={error ? true : undefined} />
-      <small id="file-hint" className="field-hint">Up to 10 MB and {LIMITS.rosterRows.toLocaleString("en")} rows. Needs an e-mail column. If a column says who is coming, only they are added.</small>
-      {error && <small id="file-error" className="field-error">{error}</small>}
-    </div>
-    <SubmitButton pendingLabel="Importing…">Add people</SubmitButton>
+    <TextField label="Name" name="name" state={state} required maxLength={LIMITS.personName} placeholder="Someone at the door" />
+    <TextField label="E-mail" name="email" type="email" state={state} required placeholder="name@example.com" />
+    <div className="form-actions"><SubmitButton pendingLabel="Adding…" look="secondary">{invites ? "Add and invite" : "Add"}</SubmitButton></div>
+  </form>;
+}
+
+export function CorrectAddressForm({ action, email }: { action: FormAction; email: string }) {
+  const [state, formAction] = useActionState(action, initialFormState);
+  return <form action={formAction} className="form-stack">
+    <FormAlert state={state} />
+    <TextField label="E-mail" name="email" type="email" state={state} defaultValue={email} required />
+    <div className="form-actions"><SubmitButton pendingLabel="Saving…">Save and invite again</SubmitButton></div>
   </form>;
 }

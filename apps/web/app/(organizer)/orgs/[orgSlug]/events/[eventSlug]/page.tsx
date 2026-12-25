@@ -3,8 +3,11 @@ import type { ReactNode } from "react";
 import OrganizerShell, { BackLink, Stats } from "@/components/organizer/OrganizerShell";
 import CopyLink from "@/components/ui/CopyLink";
 import { ActionForm } from "@/components/ui/form";
+import Tag from "@/components/ui/Tag";
 import type { EventRecord } from "@/src/application/ports/event-repository";
+import { REMIND_EVERY_HOURS } from "@/src/domain/participant/invitation";
 import { FINISH_AFTER_DAYS } from "@/src/domain/shared/event-lifecycle";
+import { eventUrl } from "@/lib/urls";
 import { whenAndWhere } from "@/src/domain/shared/event-schedule";
 import { requireOrganizerEvent } from "@/src/lib/auth";
 import { setEventStatusAction } from "../../../../../actions/organizer.actions";
@@ -19,7 +22,11 @@ const STATUS = {
 export default async function EventOverviewPage({ params }: { params: Promise<{ orgSlug: string; eventSlug: string }> }) {
   const { orgSlug, eventSlug } = await params;
   const { event, container, can } = await requireOrganizerEvent(orgSlug, eventSlug);
-  const [counts, reports] = await Promise.all([container.events.analytics(event.id), can("manageAccess") ? container.safety.openReports(event.id) : 0]);
+  const [counts, reports, toRemind] = await Promise.all([
+    container.events.analytics(event.id),
+    can("manageAccess") ? container.safety.openReports(event.id) : 0,
+    event.status === "open" ? container.events.countToRemind(event.id, REMIND_EVERY_HOURS) : 0,
+  ]);
   const base = `/orgs/${orgSlug}/events/${eventSlug}`;
   const setStatus = (status: "open" | "closed") => setEventStatusAction.bind(null, orgSlug, eventSlug, status);
 
@@ -27,19 +34,19 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
     <BackLink href={`/orgs/${orgSlug}/events`}>Your events</BackLink>
     <h1>{event.name}</h1>
     <p className="lede">{whenAndWhere(event) || "No date or venue yet"}</p>
-    <p className="status-line"><span className={event.status === "open" ? "tag tag-good" : "tag"}>{STATUS[event.status].label}</span> {STATUS[event.status].text}</p>
+    <p className="status-line"><Tag tone={event.status === "open" ? "good" : undefined}>{STATUS[event.status].label}</Tag> {STATUS[event.status].text}</p>
 
     {event.status === "draft"
-      ? <Setup event={event} people={counts.roster} base={base} open={can("configure") ? <ActionForm action={setStatus("open")} label="Open the event" pendingLabel="Opening…" /> : null} />
+      ? <Setup event={event} people={counts.roster} base={base} canOpen={can("configure")} />
       : <>
         <Stats items={[["On the list", counts.roster], ["Signed in", counts.claimed], ["Profiles ready", counts.profiles], ["Agreed to meet", counts.acceptedIntros]]} />
-        <ToDo counts={event.status === "open" ? counts : { notInvited: 0, inviteFailed: 0 }} reports={reports} base={base} />
+        <ToDo notInvited={event.status === "open" ? counts.notInvited : 0} failed={event.status === "open" ? counts.inviteFailed : 0} toRemind={toRemind} reports={reports} base={base} />
       </>}
 
     {event.status === "open" && <section className="panel">
       <h2>Event link</h2>
-      <div className="link-form"><CopyLink label="Share this with your attendees" url={`${(process.env.APP_BASE_URL || "").replace(/\/$/, "")}/e/${eventSlug}`} /></div>
-      <p><Link href={`/e/${eventSlug}`}>See the page</Link></p>
+      <div className="link-form"><CopyLink label="Share this with your attendees" url={eventUrl(eventSlug)} /></div>
+      <p className="card-links"><Link href={`${base}/qr`}>QR code for the door</Link><Link href={`/e/${eventSlug}`}>See the page</Link></p>
     </section>}
     {event.status === "closed" && can("configure") && <section className="panel">
       <h2>Need it again?</h2>
@@ -50,7 +57,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
 }
 
 /** The four steps from a new event to an open one. The organiser is on their own list, so one person is not a list yet. */
-function Setup({ event, people, base, open }: { event: EventRecord; people: number; base: string; open: ReactNode }) {
+function Setup({ event, people, base, canOpen }: { event: EventRecord; people: number; base: string; canOpen: boolean }) {
   const dated = Boolean(event.starts_at && event.ends_at && event.venue);
   const listed = people > 1;
   return <section className="panel">
@@ -65,7 +72,9 @@ function Setup({ event, people, base, open }: { event: EventRecord; people: numb
       <Step title="Check what people can come for" text="We filled this in. Change it if you like.">
         <Link className="btn btn-secondary" href={`${base}/settings#goals`}>Check</Link>
       </Step>
-      <Step title="Open the event" text="Attendees can sign in once it is open.">{dated ? open : null}</Step>
+      <Step title="Open the event" text="We can e-mail everyone their invitation.">
+        {dated && canOpen && <Link className={listed ? "btn" : "btn btn-secondary"} href={`${base}/open`}>Open the event</Link>}
+      </Step>
     </ol>
   </section>;
 }
@@ -75,11 +84,13 @@ function Step({ title, text, done = false, children }: { title: string; text: st
 }
 
 /** What still needs the organiser, most useful first; nothing when all is well. */
-function ToDo({ counts, reports, base }: { counts: { notInvited: number; inviteFailed: number }; reports: number; base: string }) {
+function ToDo({ notInvited, failed, toRemind, reports, base }: { notInvited: number; failed: number; toRemind: number; reports: number; base: string }) {
+  const some = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   const items = [
-    reports > 0 && { title: `${reports} ${reports === 1 ? "report" : "reports"} to read`, text: "Someone needs your help.", href: `${base}/reports`, action: "Read" },
-    counts.notInvited > 0 && { title: `${counts.notInvited} ${counts.notInvited === 1 ? "person is" : "people are"} not invited yet`, text: "They cannot know about the event.", href: `${base}/roster#invite`, action: "Invite them" },
-    counts.inviteFailed > 0 && { title: `${counts.inviteFailed} ${counts.inviteFailed === 1 ? "invitation" : "invitations"} failed`, text: "The address was refused.", href: `${base}/roster?show=failed`, action: "See who" },
+    reports > 0 && { title: `${some(reports, "report", "reports")} to read`, text: "Someone needs your help.", href: `${base}/reports`, action: "Read" },
+    toRemind > 0 && { title: `${some(toRemind, "person is", "people are")} not ready yet`, text: "Invited, but no finished profile.", href: `${base}/roster#invite`, action: "Remind them" },
+    notInvited > 0 && { title: `${some(notInvited, "person is", "people are")} not invited yet`, text: "They cannot know about the event.", href: `${base}/roster#invite`, action: "Invite them" },
+    failed > 0 && { title: `${some(failed, "invitation", "invitations")} failed`, text: "The address was refused.", href: `${base}/roster?show=failed`, action: "See who" },
   ].filter((item) => item !== false);
   if (!items.length) return null;
   return <section className="panel">

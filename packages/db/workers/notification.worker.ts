@@ -1,4 +1,5 @@
 import { attendees, events, outbox, query } from "../src/index";
+import { whenAndWhere } from "../../../apps/web/src/domain/shared/event-schedule";
 import { getContainer } from "../../../apps/web/src/composition/container";
 
 /**
@@ -32,6 +33,8 @@ async function deliver(item: outbox.OutboxItem): Promise<boolean> {
     await notifications.personReported({ ...to, link: `${base}/orgs/${event.organization_slug}/events/${event.slug}/reports` });
     return true;
   }
+  if (item.kind === "invitation" || item.kind === "reminder") return deliverEventMail(item.kind, item.event_id, event, base, item.recipient_id);
+
   // The rest is between two attendees, and only while this one still attends.
   if (!(await events.isParticipant(item.event_id, item.recipient_id))) return false;
 
@@ -55,6 +58,27 @@ async function deliver(item: outbox.OutboxItem): Promise<boolean> {
     await notifications.locationAnswered({ ...target, zone: request.status === "answered" ? request.zone : null });
   }
   return true;
+}
+
+/** Skipped when it is no longer wanted: the event closed, or the person was removed or already did it. */
+async function deliverEventMail(kind: "invitation" | "reminder", eventId: string, event: events.EventBasics, base: string, attendeeId: string): Promise<boolean> {
+  const person = await events.rosterPerson(eventId, { id: attendeeId });
+  if (!person || person.revoked_at || event.status !== "open" || person.profile_updated_at || (kind === "invitation" && person.claimed_at)) return false;
+  const { notifications } = getContainer();
+  const mail = { email: person.email, name: person.name, eventName: event.name, organizationName: event.organization_name, when: whenAndWhere({ ...event, ends_at: null }), eventUrl: `${base}/e/${event.slug}` };
+  if (kind === "reminder") {
+    await notifications.reminder(mail);
+    return true;
+  }
+  try {
+    await notifications.invitation(mail);
+    await events.recordInvitation(eventId, attendeeId, null);
+    return true;
+  } catch (error) {
+    // Shown beside the person straight away; a later attempt may still get through.
+    await events.recordInvitation(eventId, attendeeId, (error instanceof Error ? error.message : String(error)).slice(0, 300));
+    throw error;
+  }
 }
 
 async function otherName(pair: { requester_id: string; recipient_id: string }, me: string): Promise<string> {
