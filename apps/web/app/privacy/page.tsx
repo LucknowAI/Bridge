@@ -27,6 +27,7 @@ export default function PrivacyPage() {
       <li><strong>The organiser</strong> sees the registration list, who has signed in and who has finished a profile. They see how many people agreed to meet, never who.</li>
       <li><strong>If you report someone</strong>, the organiser sees what you wrote, not who you are.</li>
     </ul>
+    <p>If you run events, the {BRAND.name} team sees what you told us when you asked to join, your team&apos;s names and e-mails, and totals for your events. They do not see your attendees&apos; details in their pages.</p>
     <p>We do not sell your details, and we do not show advertisements.</p>
 
     <h2>How we suggest people</h2>

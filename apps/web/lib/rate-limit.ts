@@ -17,6 +17,8 @@ export const IP_LIMITS = {
   otpRequest: { limit: 1500, windowSeconds: 15 * 60 },
   otpVerify: { limit: 3000, windowSeconds: 15 * 60 },
   otpUnknown: { limit: 150, windowSeconds: 15 * 60 },
+  /** Organisers asking to join; each request sends an e-mail. */
+  join: { limit: 20, windowSeconds: 15 * 60 },
 } as const;
 
 /**

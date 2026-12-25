@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ left?: string }> }) {
   const { left } = await searchParams;
   const session = await getSession();
-  const start = session && startingPath(await eventChoices(session.attendeeId, getContainer().events));
+  const start = session && startingPath(await eventChoices(session.attendeeId, getContainer()));
   if (start) redirect(start);
 
   return <main className="front">
@@ -29,6 +29,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <form action={signOutCurrentUser}><button type="submit" className="btn">Sign out</button></form>
         </>
         : <Link className="btn" href="/login">Sign in</Link>}
+      <Link className="btn btn-secondary" href="/join">{BRAND.runYourEvent}</Link>
     </div>
     <p className="front-foot">{BRAND.poweredBy}</p>
     <LegalLinks />

@@ -1,6 +1,7 @@
 import { query, transaction } from "../client";
 
-export type NotificationKind = "intro.requested" | "intro.accepted" | "location.requested" | "location.answered" | "report.created" | "invitation" | "reminder" | "team.invited";
+export type NotificationKind = "intro.requested" | "intro.accepted" | "location.requested" | "location.answered" | "report.created" | "invitation" | "reminder" | "team.invited"
+  | "join.received" | "join.declined" | "community.ready" | "community.paused";
 
 export interface OutboxItem {
   id: number;
@@ -32,8 +33,8 @@ export async function enqueue(
   );
 }
 
-/** Claims the oldest due notification (or one whose sender crashed) for delivery. */
-export async function claim(onlyEventId: string | null = null): Promise<OutboxItem | null> {
+/** Claims the oldest due notification (or one whose sender crashed) for delivery. `only` limits it to one event or subject (tests). */
+export async function claim(only: string | null = null): Promise<OutboxItem | null> {
   return transaction(async (client) => {
     await client.query(
       `update notification_outbox set status = 'failed', last_error = coalesce(last_error, 'sender stopped responding')
@@ -41,7 +42,7 @@ export async function claim(onlyEventId: string | null = null): Promise<OutboxIt
     const { rows } = await client.query<OutboxItem>(
       `with next_item as (
          select id from notification_outbox
-          where attempts < $1 and ($3::uuid is null or event_id = $3)
+          where attempts < $1 and ($3::uuid is null or event_id = $3 or subject_id = $3)
             and ((status = 'pending' and available_at <= now()) or (status = 'running' and lease_until < now()))
           -- Hundreds of invitations never hold up news between two people.
           order by kind in ('invitation', 'reminder'), available_at, id for update skip locked limit 1
@@ -49,7 +50,7 @@ export async function claim(onlyEventId: string | null = null): Promise<OutboxIt
        update notification_outbox o set status = 'running', attempts = attempts + 1, lease_until = now() + make_interval(secs => $2)
          from next_item where o.id = next_item.id
        returning o.id::int as id, o.event_id, o.recipient_id, o.kind, o.subject_id, o.attempts`,
-      [MAX_ATTEMPTS, LEASE_SECONDS, onlyEventId]
+      [MAX_ATTEMPTS, LEASE_SECONDS, only]
     );
     return rows[0] ?? null;
   });

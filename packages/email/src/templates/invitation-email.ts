@@ -1,5 +1,5 @@
 import { BRAND } from "@match-maker/brand";
-import { emailButton, emailHeading, emailNote, emailPage, emailText, escapeHtml } from "./layout";
+import { emailButton, emailHeading, emailNote, emailPage, emailRunYourEvent, emailText, escapeHtml, textRunYourEvent, type RunYourEvent } from "./layout";
 
 /** About one event, to someone on its list. */
 export interface EventEmailInput {
@@ -10,6 +10,7 @@ export interface EventEmailInput {
   when: string;
   /** The event page, where the attendee signs in. */
   eventUrl: string;
+  runYourEvent?: RunYourEvent;
 }
 
 const IGNORE = "If you did not expect this, you can ignore this e-mail.";
@@ -20,7 +21,7 @@ export function renderInvitationEmail(input: EventEmailInput): { subject: string
   const next = "Answer five quick questions and see who you should meet.";
   return {
     subject: `You're invited to ${input.eventName} on ${BRAND.name}`,
-    text: emailText([greet(input.name), "", `${input.organizationName} added you to ${input.eventName}. ${next}`, ...(input.when ? ["", input.when] : []), "", input.eventUrl, "", IGNORE]),
+    text: emailText([greet(input.name), "", `${input.organizationName} added you to ${input.eventName}. ${next}`, ...(input.when ? ["", input.when] : []), "", input.eventUrl, "", IGNORE, ...textRunYourEvent(input.runYourEvent)]),
     html: emailPage({
       title: input.eventName,
       preview: `${input.organizationName} added you to ${input.eventName}.`,
@@ -28,7 +29,7 @@ export function renderInvitationEmail(input: EventEmailInput): { subject: string
 <p>${escapeHtml(greet(input.name))}</p>
 <p><strong>${escapeHtml(input.organizationName)}</strong> added you to <strong>${escapeHtml(input.eventName)}</strong>. ${next}</p>
 ${input.when ? `<p>${escapeHtml(input.when)}</p>\n` : ""}${emailButton("See who to meet", input.eventUrl)}
-${emailNote(`Sign in with this e-mail address. ${IGNORE}`)}`,
+${emailNote(`Sign in with this e-mail address. ${IGNORE}`)}${emailRunYourEvent(input.runYourEvent)}`,
     }),
   };
 }

@@ -53,7 +53,7 @@ export async function sendLoginEmail(
         "  RESEND_API_KEY not set — login e-mail NOT sent.",
         `  To:    ${to}`,
         `  Code:  ${input.code}`,
-        `  Link:  ${input.magicLinkUrl}`,
+        ...(input.magicLinkUrl ? [`  Link:  ${input.magicLinkUrl}`] : []),
         "─".repeat(64),
         "",
       ].join("\n")

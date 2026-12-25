@@ -15,7 +15,7 @@ How we check Bridge before a release. Each check is done as a person with a goal
 | Participant, looking for work | `rohit.test@example.com` |
 | Participant, looking for a co-founder | `arjun.test@example.com` |
 | Participant who never signed in before | `shreya.test@example.com` |
-| Bridge Keeper (super admin) | not built yet |
+| Bridge Keeper (super admin) | see below |
 
 The code works only on this machine, and never for real attendees. Do not test with a real attendee list.
 
@@ -67,9 +67,27 @@ The code works only on this machine, and never for real attendees. Do not test w
 | S3 | Someone from one event cannot open another event's people |
 | S4 | Signed out, every inner page asks you to sign in |
 
+## Joining
+
+| # | Check |
+| --- | --- |
+| J1 | "Run your event on Bridge" is on the first page, event page, sign-in, "not on the list", "Your events" and in two e-mails |
+| J2 | Ask to join. The address is confirmed with a code; someone signed in skips that |
+| J3 | Asking gives no way in until a Keeper approves |
+
 ## Bridge Keeper
 
-Not built. These become checks when it is: onboard a community, suspend it and see its people locked out, see platform numbers, read the audit log, and be refused without a second sign-in factor.
+Make yourself one with `npm run keeper -- add you@example.com`, then sign in.
+
+| # | Check |
+| --- | --- |
+| K1 | Set up the authenticator app. After that every sign-in asks for a code, and a used or wrong code is refused |
+| K2 | Approve a request. The person gets an e-mail, signs in and creates an event |
+| K3 | Decline with a reason. It arrives by e-mail |
+| K4 | Invite a community directly |
+| K5 | Pause a community: its team and attendees are out at once. Start it again: everything is as it was |
+| K6 | You see totals and the team, never an attendee's details |
+| K7 | For everyone else the Keepers' pages do not exist |
 
 ## Every page
 

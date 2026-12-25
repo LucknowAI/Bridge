@@ -17,6 +17,8 @@ export interface Session {
   /** `registered_attendees.id` for the matching roster row. */
   attendeeId: string;
   method: "google" | "email";
+  /** When a Bridge Keeper last passed the second sign-in step, epoch seconds. */
+  keeperAt?: number;
   /** Issued-at, epoch seconds. */
   iat: number;
 }
@@ -85,10 +87,28 @@ export async function unsealSession(value: string): Promise<Session | null> {
       name: typeof payload.name === "string" ? payload.name : null,
       attendeeId: payload.attendeeId,
       method: payload.method === "google" ? "google" : "email",
+      ...(typeof payload.keeperAt === "number" ? { keeperAt: payload.keeperAt } : {}),
       iat: typeof payload.iat === "number" ? payload.iat : 0,
     };
   } catch {
     // Expired, tampered with, or encrypted under a rotated secret.
+    return null;
+  }
+}
+
+const STORED_AUDIENCE = "match-maker-stored";
+
+/** Encrypts a small secret for the database, so a copied table is of no use. Survives a rotation of SESSION_SECRET while the old one is listed. */
+export async function sealStored(value: string): Promise<string> {
+  return new EncryptJWT({ value }).setProtectedHeader({ alg: "dir", enc: "A256GCM" }).setIssuer(ISSUER).setAudience(STORED_AUDIENCE).encrypt(deriveKey(getSessionConfig().secret));
+}
+
+/** Null when it was not sealed by us, or under a secret no longer listed. */
+export async function unsealStored(sealed: string): Promise<string | null> {
+  try {
+    const { payload } = await decrypt(sealed, { issuer: ISSUER, audience: STORED_AUDIENCE });
+    return typeof payload.value === "string" ? payload.value : null;
+  } catch {
     return null;
   }
 }

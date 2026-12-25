@@ -65,5 +65,6 @@ function Door({ children }: { children: ReactNode }) {
     <Brand />
     {children}
     <p className="door-foot">{BRAND.poweredBy}</p>
+    <p><Link href="/join">{BRAND.runYourEvent}</Link></p>
   </main>;
 }

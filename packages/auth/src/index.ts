@@ -11,6 +11,8 @@ export {
 export {
   sealSession,
   unsealSession,
+  sealStored,
+  unsealStored,
   sessionCookieOptions,
   sealOAuthState,
   unsealOAuthState,
@@ -55,3 +57,4 @@ export {
   type VerifyFailure,
 } from "./otp";
 export { isSessionActive } from "./session-state";
+export { matchTotp, newTotpSecret, totpCode, totpUri } from "./totp";

@@ -8,34 +8,35 @@ import { color, emailButton, emailHeading, emailNote, emailPage, emailText, esca
 export interface LoginEmailInput {
   name: string | null;
   code: string;
-  magicLinkUrl: string;
+  /** Left out when the code is only to confirm an address, not to sign in. */
+  magicLinkUrl?: string;
   /** Minutes until the code and link expire. */
   expiresInMinutes: number;
 }
 
 export function renderLoginEmail(input: LoginEmailInput): { subject: string; html: string; text: string } {
   const greeting = input.name ? `Hi ${input.name},` : "Hi,";
-  const subject = `${input.code} is your ${BRAND.name} login code`;
+  const { magicLinkUrl } = input;
+  const subject = `${input.code} is your ${BRAND.name} ${magicLinkUrl ? "login code" : "code"}`;
+  const heading = magicLinkUrl ? `Sign in to ${BRAND.name}` : "Confirm your e-mail address";
+  const how = magicLinkUrl ? "type this code, or press the button. Both expire" : "type this code to go on. It expires";
   const html = emailPage({
     title: subject,
-    preview: `Your login code is ${input.code}. It expires in ${input.expiresInMinutes} minutes.`,
-    body: `${emailHeading(`Sign in to ${BRAND.name}`)}
-<div style="color:${color.muted};margin-bottom:24px;">${escapeHtml(greeting)} type this code, or press the button. Both expire in ${input.expiresInMinutes} minutes.</div>
+    preview: `Your code is ${input.code}. It expires in ${input.expiresInMinutes} minutes.`,
+    body: `${emailHeading(heading)}
+<div style="color:${color.muted};margin-bottom:24px;">${escapeHtml(greeting)} ${how} in ${input.expiresInMinutes} minutes.</div>
 <div style="background:${color.surface2};border-radius:${BRAND.radius.control}px;padding:18px 0;text-align:center;font-size:32px;line-height:1.3;font-weight:800;letter-spacing:6px;">${input.code.split("").join(" ")}</div>
-${emailButton("Log In", input.magicLinkUrl)}
-${emailNote("If you didn't request this, you can ignore this e-mail. Nobody can sign in without it.")}`,
+${magicLinkUrl ? `${emailButton("Log In", magicLinkUrl)}\n` : ""}${emailNote("If you didn't request this, you can ignore this e-mail. Nobody can use it without the code.")}`,
   });
   const text = emailText([
     greeting,
     "",
-    `Sign in to ${BRAND.name} using either option below.`,
+    heading,
     "",
-    `Your login code: ${input.code}`,
+    `Your code: ${input.code}`,
+    ...(magicLinkUrl ? ["", "Or open this link:", magicLinkUrl] : []),
     "",
-    "Or open this link:",
-    input.magicLinkUrl,
-    "",
-    `Both expire in ${input.expiresInMinutes} minutes.`,
+    `Expires in ${input.expiresInMinutes} minutes.`,
     "If you didn't request this, you can safely ignore this e-mail.",
   ]);
   return { subject, html, text };

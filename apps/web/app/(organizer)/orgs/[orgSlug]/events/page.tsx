@@ -1,12 +1,9 @@
 import { BRAND } from "@match-maker/brand";
 import Link from "next/link";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
-import Tag from "@/components/ui/Tag";
+import EventRows from "@/components/ui/EventRows";
 import type { EventSummary } from "@/src/application/ports/event-repository";
-import { formatDay } from "@/src/domain/shared/event-schedule";
 import { requireOrganizationMember } from "@/src/lib/auth";
-
-const STATUS = { open: "Open", closed: "Finished", draft: "Draft" } as const;
 
 export default async function OrganizationEventsPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
@@ -41,19 +38,5 @@ function Welcome({ orgSlug, name, person }: { orgSlug: string; name: string; per
 
 function EventList({ title, orgSlug, events }: { title: string; orgSlug: string; events: EventSummary[] }) {
   if (!events.length) return null;
-  return <section><h2 className="section-title">{title}</h2>
-    <ul className="rows">{events.map((event) => <li key={event.id}>
-      <Link className="row-link" href={`/orgs/${orgSlug}/events/${event.slug}`}>
-        <span><strong>{event.name}</strong><small>{summary(event)}</small></span>
-        <Tag tone={event.status === "open" ? "good" : undefined}>{STATUS[event.status]}</Tag>
-      </Link>
-    </li>)}</ul>
-  </section>;
-}
-
-/** "9 Jan · 25 people", and for a finished event how many agreed to meet. */
-function summary(event: EventSummary) {
-  const people = event.people ? `${event.people} ${event.people === 1 ? "person" : "people"}` : "Nobody added yet";
-  const met = event.status === "closed" && event.agreed ? `, ${event.agreed} agreed to meet` : "";
-  return [event.starts_at && formatDay(event.starts_at, event.time_zone), people + met].filter(Boolean).join(" · ");
+  return <section><h2 className="section-title">{title}</h2><EventRows events={events} href={(event) => `/orgs/${orgSlug}/events/${event.slug}`} /></section>;
 }

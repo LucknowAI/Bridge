@@ -6,6 +6,7 @@
  * page around it says what the person is signing in to.
  */
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BRAND } from "@match-maker/brand";
@@ -101,6 +102,7 @@ export default function SignIn({ returnTo, intro, emailLabel = "E-mail", problem
       <h1>You are not on the list</h1>
       <p>{address ? <><strong>{address}</strong> is not on the attendee list.</> : "This account is not on the attendee list."} Try another e-mail you may have used, or ask the event organiser to add you.</p>
       <button type="button" className="btn" onClick={() => { setStep("e-mail"); setEmail(""); setError(""); }}>Try again</button>
+      <p className="door-foot"><Link href="/join">{BRAND.runYourEvent}</Link></p>
     </>;
   }
 

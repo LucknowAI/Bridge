@@ -11,6 +11,7 @@ export * as loginChallenges from "./repositories/login-challenges";
 export * as matches from "./repositories/matches";
 export * as communities from "./repositories/communities";
 export * as events from "./repositories/events";
+export * as keepers from "./repositories/keepers";
 export * as matchingJobs from "./repositories/matching-jobs";
 export * as housekeeping from "./repositories/housekeeping";
 export * as audit from "./repositories/audit";

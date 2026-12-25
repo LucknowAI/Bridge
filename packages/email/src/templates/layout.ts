@@ -47,6 +47,13 @@ export const emailButton = (label: string, href: string) =>
 export const emailNote = (text: string) =>
   `<div style="font-size:13px;color:${color.muted};margin-top:24px;">${escapeHtml(text)}</div>`;
 
+/** Under an attendee's e-mail: many of them run events themselves. */
+export interface RunYourEvent { label: string; href: string }
+export const emailRunYourEvent = (input: RunYourEvent | undefined) => input
+  ? `<div style="font-size:13px;color:${color.muted};margin-top:16px;padding-top:16px;border-top:1px solid ${color.border};">Running an event yourself? <a href="${escapeHtml(input.href)}" style="color:${color.primary};font-weight:700;">${escapeHtml(input.label)}</a></div>`
+  : "";
+export const textRunYourEvent = (input: RunYourEvent | undefined) => input ? ["", `Running an event yourself? ${input.label}: ${input.href}`] : [];
+
 export const emailText = (lines: string[]) => [...lines, "", FOOTER].join("\n");
 
 export function escapeHtml(value: string): string {

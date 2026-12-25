@@ -3,7 +3,7 @@
  * Postgres. Skipped when DATABASE_URL is unset.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { attendees, closePool, events, query } from "@match-maker/db";
+import { attendees, closePool, events, keepers, query } from "@match-maker/db";
 import { eventChoices, startingPath } from "../../apps/web/src/application/use-cases/choose-event";
 import { PostgresEventRepository } from "../../apps/web/src/infrastructure/postgres/event.repo";
 import { migrate } from "../../packages/db/src/migrate";
@@ -36,7 +36,7 @@ describeDb("starting point", () => {
     await closePool();
   });
 
-  const start = async (key: string) => startingPath(await eventChoices(ids[key], new PostgresEventRepository()));
+  const start = async (key: string) => startingPath(await eventChoices(ids[key], { events: new PostgresEventRepository(), keepers }));
 
   it("asks an organiser who also attends which one they are here for", async () => expect(await start("owner")).toBe("/my-events"));
 

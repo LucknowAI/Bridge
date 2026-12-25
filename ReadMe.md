@@ -107,6 +107,8 @@ npm run org:init -- "AI Community" ai-community organizer@example.com "Asha Meno
 | `npm run db:seed` | Upsert demo roster, organization, event, and organizer |
 | `npm run keycloak:wait` | Wait for the configured Keycloak realm to respond |
 | `npm run keycloak:sync` | Bring an existing realm up to date: client secret, Google credentials, the account-linking flow (Google joins an account an e-mail code created), and the site login theme. Run after the first Keycloak start and after upgrades |
+| `npm run keeper -- <add\|reset\|remove> <email>` | Who is on the Bridge team; `reset` when a Keeper lost their authenticator app |
+| `npm run org:init -- <name> <short-name> <owner e-mail>` | Create a community and its owner without a request |
 | `npm run account:disable -- <email>` | Block sign-in and end every session (database and Keycloak); `account:enable` undoes it |
 | `npm run account:revoke-sessions -- <email>` | Sign the person out everywhere without disabling the account |
 | `npm run jobs:failed` | List background matching jobs that failed after every retry, with their last error |

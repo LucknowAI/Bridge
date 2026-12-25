@@ -19,6 +19,17 @@ export interface EventMail {
   eventUrl: string;
 }
 
+/** An e-mail about a community, to its team, to someone asking to join, or to the Bridge team. */
+export interface CommunityMail {
+  about: "team.invited" | "community.ready" | "community.paused" | "join.received" | "join.declined";
+  recipientEmail: string;
+  recipientName: string | null;
+  communityName: string;
+  /** A reason someone gave, or who asked. */
+  words?: string;
+  link: string;
+}
+
 export interface NotificationPort {
   invitation(input: EventMail): Promise<void>;
   /** To someone who has not finished their profile. */
@@ -26,8 +37,7 @@ export interface NotificationPort {
   introRequested(input: NotificationTarget): Promise<void>;
   introAccepted(input: NotificationTarget): Promise<void>;
   locationRequested(input: NotificationTarget): Promise<void>;
-  /** Asks someone to help run a community. */
-  teamInvitation(input: { recipientEmail: string; recipientName: string | null; communityName: string; link: string }): Promise<void>;
+  community(input: CommunityMail): Promise<void>;
   personReported(input: { recipientEmail: string; recipientName: string; eventName: string; link: string }): Promise<void>;
   locationAnswered(input: NotificationTarget & { zone: string | null }): Promise<void>;
 }

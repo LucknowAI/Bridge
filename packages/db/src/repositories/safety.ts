@@ -110,7 +110,8 @@ export async function leaveEvent(eventId: string, attendeeId: string): Promise<{
     const { rows: [rest] } = await client.query<{ elsewhere: boolean }>(
       `select exists (select 1 from event_participants where attendee_id = $1)
            or exists (select 1 from event_organizers where attendee_id = $1)
-           or exists (select 1 from organization_members where attendee_id = $1) as elsewhere`, [attendeeId]);
+           or exists (select 1 from organization_members where attendee_id = $1)
+           or exists (select 1 from bridge_keepers where attendee_id = $1) as elsewhere`, [attendeeId]);
     return { email: person.email, elsewhere: rest!.elsewhere };
   });
 }

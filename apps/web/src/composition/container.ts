@@ -7,6 +7,7 @@ import { PostgresEventRepository } from "../infrastructure/postgres/event.repo";
 import { PostgresAuditLog } from "../infrastructure/postgres/audit.repo";
 import { PostgresLocationRepository } from "../infrastructure/postgres/location.repo";
 import { postgresCommunities } from "../infrastructure/postgres/community.repo";
+import { postgresKeepers } from "../infrastructure/postgres/keeper.repo";
 import { PostgresSafetyRepository } from "../infrastructure/postgres/safety.repo";
 import { KeycloakAccountDirectory } from "../infrastructure/identity/account-directory";
 import { PostgresMatchQueue } from "../infrastructure/postgres/match-queue.repo";
@@ -45,6 +46,7 @@ function buildContainer() {
     audit: new PostgresAuditLog(),
     locations: new PostgresLocationRepository(),
     communities: postgresCommunities,
+    keepers: postgresKeepers,
     safety: new PostgresSafetyRepository(),
     accounts: new KeycloakAccountDirectory(),
     notifications: new RealtimeNotifier(),
