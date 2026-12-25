@@ -118,8 +118,9 @@ temp/
 *.swp
 *.swo
 *~
-# Local Claude Code settings and agents; never pushed.
-.claude/
+# Local Claude Code files stay out of git; the shared project skills are committed.
+.claude/*
+!.claude/skills/
 
 # OS files
 .DS_Store

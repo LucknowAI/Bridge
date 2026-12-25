@@ -4,10 +4,19 @@ import { clientIp } from "./session";
 
 const limiter = new PostgresRateLimiter();
 
-/** Per-IP limits for the sign-in endpoints, shared by every web replica. */
+/**
+ * Per-IP limits for the sign-in endpoints, shared by every web replica.
+ *
+ * Everyone at a venue shares one Wi-Fi address, so these must let a whole
+ * event sign in within a few minutes. What protects one person is elsewhere:
+ * each address gets a few codes per window, and each code a few attempts.
+ * `otpUnknown` counts only addresses that are not registered, which is what
+ * someone guessing the roster produces and a real crowd does not.
+ */
 export const IP_LIMITS = {
-  otpRequest: { limit: 10, windowSeconds: 15 * 60 },
-  otpVerify: { limit: 30, windowSeconds: 15 * 60 },
+  otpRequest: { limit: 1500, windowSeconds: 15 * 60 },
+  otpVerify: { limit: 3000, windowSeconds: 15 * 60 },
+  otpUnknown: { limit: 150, windowSeconds: 15 * 60 },
 } as const;
 
 /**
@@ -19,7 +28,18 @@ export async function limitByIp(request: Request, scope: keyof typeof IP_LIMITS)
   const ip = clientIp(request);
   if (!ip) return null;
   const { limit, windowSeconds } = IP_LIMITS[scope];
-  if (await limiter.consume(`ip:${scope}:${ip}`, limit, windowSeconds)) return null;
+  return await limiter.consume(`ip:${scope}:${ip}`, limit, windowSeconds) ? null : tooMany(windowSeconds);
+}
+
+/** Refuses a caller that has already asked for too many unregistered addresses, before the roster is read. */
+export async function refuseGuessing(request: Request): Promise<NextResponse | null> {
+  const ip = clientIp(request);
+  if (!ip) return null;
+  const { limit, windowSeconds } = IP_LIMITS.otpUnknown;
+  return await limiter.isSpent(`ip:otpUnknown:${ip}`, limit, windowSeconds) ? tooMany(windowSeconds) : null;
+}
+
+function tooMany(windowSeconds: number): NextResponse {
   return NextResponse.json(
     { error: "Too many sign-in attempts from this network. Please wait a few minutes and try again." },
     { status: 429, headers: { "Retry-After": String(windowSeconds) } }
