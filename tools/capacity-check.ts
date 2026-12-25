@@ -107,7 +107,7 @@ export async function runCapacityCheck(options: { attendees: number; searches: n
         eventId, attendeeId, designation: "Engineer", domain: DOMAINS[i % DOMAINS.length],
         aboutMe: `Works on ${pick(i, 1)} and ${pick(i, 2)} for ${pick(i, 3)} teams`, selfDescription: null,
         yearsOfExperience: (i % 15) + 1, mostImpressiveBuild: null, intent: intents[i % intents.length],
-        interests: [pick(i, 4), pick(i, 5)], venueZone: null,
+        interests: [pick(i, 4), pick(i, 5)],
       });
     }
 
@@ -141,8 +141,7 @@ export async function runCapacityCheck(options: { attendees: number; searches: n
         const i = next++;
         const begin = Date.now();
         try {
-          await searchParticipants({ eventId, participantId: ids[i % ids.length], query: `${pick(i, 6)} ${pick(i, 7)}`, eventIntents: intents },
-            { pipeline: container.pipeline, participants: container.participants });
+          await searchParticipants({ eventId, participantId: ids[i % ids.length], query: `${pick(i, 6)} ${pick(i, 7)}` }, { pipeline: container.pipeline });
         } catch {
           failures++;
         }

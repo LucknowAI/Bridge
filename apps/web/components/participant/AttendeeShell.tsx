@@ -13,11 +13,11 @@ const TABS = [
 
 export type AttendeeTab = (typeof TABS)[number]["key"];
 
-/** Header and tabs around every signed-in attendee page. A closed event has nothing to search or edit. */
+/** Header and tabs around every signed-in attendee page. A closed event has nothing to search or edit. Without `active` there are no tabs: the first questions come before anything else. */
 export default function AttendeeShell({ eventSlug, eventName, active, closed = false, waiting = 0, children }: {
   eventSlug: string;
   eventName: string;
-  active: AttendeeTab;
+  active?: AttendeeTab;
   closed?: boolean;
   /** Requests waiting for this person's answer. */
   waiting?: number;
@@ -30,9 +30,9 @@ export default function AttendeeShell({ eventSlug, eventName, active, closed = f
       <Link className="shell-event" href="/my-events" title="Your events">{eventName}</Link>
       <SignOutButton />
     </header>
-    <Tabs label="Event" tabs={tabs.map((tab) => ({
+    {active && <Tabs label="Event" tabs={tabs.map((tab) => ({
       href: `/e/${eventSlug}/${tab.key}`, label: tab.label, icon: tab.icon, current: tab.key === active, count: tab.key === "connections" ? waiting : 0,
-    }))} />
+    }))} />}
     <main>{children}</main>
   </div>;
 }

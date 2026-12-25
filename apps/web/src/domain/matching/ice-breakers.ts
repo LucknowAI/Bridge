@@ -1,7 +1,7 @@
 import { areIntentsMutuallyCompatible, Intent } from "../participant/intent";
 import type { ParticipantProfile } from "../participant/participant.entity";
 
-type Person = Pick<ParticipantProfile, "designation" | "domain" | "interests" | "intent" | "mostImpressiveBuild" | "selfDescription">;
+type Person = Pick<ParticipantProfile, "designation" | "domain" | "interests" | "intent" | "mostImpressiveBuild">;
 
 /** Pairs worth naming: what the viewer wants, then what the other person wants. */
 const INTENT_OPENERS: Partial<Record<Intent, Partial<Record<Intent, string>>>> = {
@@ -36,10 +36,9 @@ export function commonGround(viewer: Person, other: Person): string[] {
 export function iceBreaker(viewer: Person, other: Person): string {
   const intent = areIntentsMutuallyCompatible(viewer.intent, other.intent) && INTENT_OPENERS[viewer.intent]?.[other.intent];
   if (intent) return intent;
-  if (other.mostImpressiveBuild?.trim()) return `Ask about what they built: “${shorten(other.mostImpressiveBuild)}”`;
+  if (other.mostImpressiveBuild?.trim()) return `Ask about “${shorten(other.mostImpressiveBuild)}”`;
   const [topic] = commonGround(viewer, other);
   if (topic) return `You both care about ${topic}. Ask what got them into it.`;
-  if (other.selfDescription?.trim()) return `Ask about what they are doing now: “${shorten(other.selfDescription)}”`;
   if (other.interests[0]?.trim()) return `Ask what they are exploring in ${other.interests[0].trim()}.`;
   if (other.designation?.trim()) return `Ask what they are working on as ${article(other.designation.trim())}.`;
   return "Ask what brought them to this event.";

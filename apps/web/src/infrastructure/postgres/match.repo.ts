@@ -17,10 +17,10 @@ interface MatchRow {
   most_impressive_build: string | null;
   intent: string;
   interests: string[] | null;
-  venue_zone: string | null;
   visible: boolean;
   linkedin_url: string | null;
   github_url: string | null;
+  portfolio_url: string | null;
   score: number;
   score_breakdown: Record<string, number>;
   mutual_interest: boolean;
@@ -63,13 +63,8 @@ export class PostgresMatchRepository implements MatchRepository {
   async listForParticipant(eventId: string, participantId: string, limit = 50): Promise<MatchCandidate[]> {
     const { rows } = await query<MatchRow>(
       `select p.event_id, a.id as attendee_id, a.name,
-              coalesce(p.designation, a.designation) as designation,
-              coalesce(p.domain, a.domain) as domain,
-              coalesce(p.about_me, a.about_me) as about_me,
-              coalesce(p.self_description, a.self_description) as self_description,
-              coalesce(p.years_of_experience, a.years_of_experience) as years_of_experience,
-              coalesce(p.most_impressive_build, a.most_impressive_build) as most_impressive_build,
-              p.intent, p.interests, p.venue_zone, p.visible, p.linkedin_url, p.github_url,
+              p.designation, p.domain, p.about_me, p.self_description, p.years_of_experience, p.most_impressive_build,
+              p.intent, p.interests, p.visible, p.linkedin_url, p.github_url, p.portfolio_url,
               m.score, m.score_breakdown, m.mutual_interest, m.match_reason
          from event_matches m
          join event_participants p on p.event_id = m.event_id and p.attendee_id = m.candidate_id
@@ -91,10 +86,10 @@ export class PostgresMatchRepository implements MatchRepository {
         mostImpressiveBuild: row.most_impressive_build,
         intent: Object.values(Intent).includes(row.intent as Intent) ? row.intent as Intent : Intent.NETWORKING,
         interests: row.interests ?? [],
-        venueZone: row.venue_zone,
         visible: row.visible,
         linkedinUrl: row.linkedin_url,
         githubUrl: row.github_url,
+        portfolioUrl: row.portfolio_url,
       },
       score: Number(row.score),
       scoreBreakdown: row.score_breakdown ?? {},

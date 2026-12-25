@@ -26,13 +26,14 @@ The code works only on this machine, and never for real attendees. Do not test w
 | P1 | Sign in from the first page and land in your own event |
 | P2 | An address that is not on the list is told so, and what to do |
 | P3 | A wrong code is refused, and the right one still works |
-| P4 | First profile: every question can be answered before the event, and a missing answer is pointed out without losing the rest |
+| P4 | First visit: five questions, all answerable before the event. Everything missing is pointed out at once, and nothing typed is lost |
+| P4a | Links are optional. A wrong LinkedIn, GitHub or portfolio address is refused |
 | P5 | People to meet: each card says what they came for, what you share, and how to start |
-| P6 | Search in your own words, with filters, and with no result |
+| P6 | Search in your own words, from an example, and with no result |
 | P7 | Ask to meet. The card then shows that you are waiting |
 | P8 | Someone asks you: accept, and decline |
 | P9 | E-mail and phone stay hidden until their owner shares them |
-| P10 | Ask where someone is, and answer |
+| P10 | Ask where someone is, and answer. Only the person who asked sees it, for 15 minutes |
 | P11 | Hide your profile, and disappear from other people's lists |
 | P12 | Switch between two events, and sign out |
 
@@ -42,7 +43,7 @@ The code works only on this machine, and never for real attendees. Do not test w
 | --- | --- |
 | B1 | Create an event, and be told the next step |
 | B2 | Add people from Excel and from CSV. A bad file is explained |
-| B3 | Choose what people can come for, the places, and the questions |
+| B3 | Choose what people can come for, and the places |
 | B4 | Find one person in a long list |
 | B5 | Remove someone, see them lose access, and let them back in |
 | B6 | Invitations cannot be sent by accident |

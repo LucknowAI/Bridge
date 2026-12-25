@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { boundedList, boundedText, LIMITS, ValidationError } from "@/src/domain/shared/validation";
+import { boundedList, boundedText, LIMITS, ValidationError, type ValidationErrors } from "@/src/domain/shared/validation";
+import { fieldChoice, OTHER_FIELD } from "@/src/domain/participant/profile-questions";
 import { validateProfile, type ParticipantProfileInput } from "@/src/domain/participant/participant.entity";
 import { Intent } from "@/src/domain/participant/intent";
 import { createEvent, updateEvent } from "@/src/application/use-cases/manage-event";
@@ -50,8 +51,8 @@ describe("boundedList", () => {
 describe("validateProfile", () => {
   const input = (overrides: Partial<ParticipantProfileInput> = {}): ParticipantProfileInput => ({
     eventId: "event", attendeeId: "attendee", designation: "Engineer", domain: "AI", aboutMe: "I build things",
-    selfDescription: null, yearsOfExperience: 3, mostImpressiveBuild: null, intent: Intent.NETWORKING,
-    interests: ["rag", " rag ", ""], venueZone: null, ...overrides,
+    selfDescription: null, yearsOfExperience: 3, mostImpressiveBuild: "Teaching after work", intent: Intent.NETWORKING,
+    interests: ["rag", " rag ", ""], ...overrides,
   });
 
   it("accepts a filled profile and cleans the interests", () => {
@@ -60,11 +61,37 @@ describe("validateProfile", () => {
 
   it.each([
     ["designation", { designation: " " }],
+    ["domain", { domain: null }],
+    ["mostImpressiveBuild", { mostImpressiveBuild: "" }],
+    ["interests", { interests: [" "] }],
     ["aboutMe", { aboutMe: "x".repeat(LIMITS.aboutMe + 1) }],
     ["yearsOfExperience", { yearsOfExperience: 81 }],
     ["interests", { interests: Array.from({ length: LIMITS.interestCount + 1 }, (_, i) => `topic ${i}`) }],
   ] as const)("names the %s field when it is invalid", async (field, overrides) => {
     expect((await rejection(() => validateProfile(input(overrides)))).field).toBe(field);
+  });
+});
+
+describe("the five questions", () => {
+  it("leaves the longer introduction optional", () => {
+    const profile = validateProfile({ eventId: "e", attendeeId: "a", designation: "Teacher", domain: "Education", aboutMe: " ", mostImpressiveBuild: "Evening classes", intent: Intent.NETWORKING, interests: ["AI"] });
+    expect(profile).toMatchObject({ aboutMe: null, selfDescription: null, yearsOfExperience: null });
+  });
+
+  it("reports every missing answer together", () => {
+    const empty = { eventId: "e", attendeeId: "a", designation: "", domain: null, aboutMe: null, mostImpressiveBuild: null, intent: "" as Intent, interests: [] };
+    try {
+      validateProfile(empty);
+      expect.unreachable();
+    } catch (error) {
+      expect((error as ValidationErrors).errors.map((item) => item.field)).toEqual(["intent", "designation", "domain", "interests", "mostImpressiveBuild"]);
+    }
+  });
+
+  it("selects the listed field, or keeps another one as text", () => {
+    expect(fieldChoice("education")).toEqual({ choice: "Education", other: "" });
+    expect(fieldChoice("Game design")).toEqual({ choice: OTHER_FIELD, other: "Game design" });
+    expect(fieldChoice(null)).toEqual({ choice: "", other: "" });
   });
 });
 

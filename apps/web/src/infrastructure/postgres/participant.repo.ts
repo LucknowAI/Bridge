@@ -1,5 +1,5 @@
 import { matchingJobs, query, transaction } from "@match-maker/db";
-import { lexicalTsQuery, type SearchFilters } from "../../domain/matching/search-query";
+import { lexicalTsQuery } from "../../domain/matching/search-query";
 import type { ParticipantRepository } from "../../application/ports/participant-repository";
 import { Intent } from "../../domain/participant/intent";
 import type { ParticipantProfile, ParticipantProfileInput } from "../../domain/participant/participant.entity";
@@ -18,28 +18,29 @@ interface ProfileRow {
   most_impressive_build: string | null;
   intent: string;
   interests: string[] | null;
-  venue_zone: string | null;
   visible: boolean;
   linkedin_url: string | null;
   github_url: string | null;
+  portfolio_url: string | null;
   share_email?: boolean;
   share_phone?: boolean;
   embedding: string | number[] | null;
   profile_updated_at?: Date | null;
-  profile_form_version?: number;
   profile_revision?: number;
   embedding_model?: string | null;
 }
 
+/**
+ * What the person saved. Until their first save the roster's details stand
+ * in, so the questions come pre-filled; afterwards an answer they cleared
+ * stays cleared.
+ */
+const OWN_COLUMNS = ["designation", "domain", "about_me", "self_description", "years_of_experience", "most_impressive_build"]
+  .map((column) => `case when p.profile_updated_at is null then coalesce(p.${column}, a.${column}) else p.${column} end as ${column}`).join(",\n  ");
 const PROFILE_COLUMNS = `p.event_id, a.id as attendee_id, a.name,
-  coalesce(p.designation, a.designation) as designation,
-  coalesce(p.domain, a.domain) as domain,
-  coalesce(p.about_me, a.about_me) as about_me,
-  coalesce(p.self_description, a.self_description) as self_description,
-  coalesce(p.years_of_experience, a.years_of_experience) as years_of_experience,
-  coalesce(p.most_impressive_build, a.most_impressive_build) as most_impressive_build,
+  ${OWN_COLUMNS},
   p.intent, p.interests,
-  p.venue_zone, p.visible, p.linkedin_url, p.github_url, p.embedding::text as embedding, p.profile_updated_at, p.profile_form_version, p.profile_revision::int as profile_revision, p.embedding_model`;
+  p.visible, p.linkedin_url, p.github_url, p.portfolio_url, p.embedding::text as embedding, p.profile_updated_at, p.profile_revision::int as profile_revision, p.embedding_model`;
 const PROFILE_FROM = `from event_participants p
   join registered_attendees a on a.id = p.attendee_id`;
 /**
@@ -47,8 +48,8 @@ const PROFILE_FROM = `from event_participants p
  * join), visible, named, and with a saved event profile. Every results path —
  * fresh retrieval, cached ids, saved matches — applies this same rule.
  */
-/** Profile text searched when no embeddings are available. */
-const SEARCH_DOCUMENT = `to_tsvector('simple', concat_ws(' ', a.name, p.designation, p.domain, p.about_me,
+/** Profile text searched when no embeddings are available, with what they came for. */
+const SEARCH_DOCUMENT = `to_tsvector('simple', concat_ws(' ', a.name, replace(p.intent, '_', ' '), p.designation, p.domain, p.about_me,
   p.self_description, p.most_impressive_build, array_to_string(p.interests, ' ')))`;
 
 export const ELIGIBLE_CANDIDATE = `p.visible = true and a.name is not null and p.profile_updated_at is not null and p.revoked_at is null`;
@@ -64,9 +65,9 @@ export class PostgresParticipantRepository implements ParticipantRepository {
   }
 
   async rosterLinks(attendeeId: string) {
-    const { rows } = await query<{ linkedin_url: string | null; github_url: string | null }>(
-      `select linkedin_url, github_url from registered_attendees where id = $1`, [attendeeId]);
-    return { linkedinUrl: rows[0]?.linkedin_url ?? null, githubUrl: rows[0]?.github_url ?? null };
+    const { rows } = await query<Pick<ProfileRow, "linkedin_url" | "github_url" | "portfolio_url">>(
+      `select linkedin_url, github_url, portfolio_url from registered_attendees where id = $1`, [attendeeId]);
+    return { linkedinUrl: rows[0]?.linkedin_url ?? null, githubUrl: rows[0]?.github_url ?? null, portfolioUrl: rows[0]?.portfolio_url ?? null };
   }
 
   /**
@@ -80,16 +81,16 @@ export class PostgresParticipantRepository implements ParticipantRepository {
            intent = $3, interests = $4,
            about_me = $5, designation = $6, domain = $7,
            self_description = $8, years_of_experience = $9,
-           most_impressive_build = $10, profile_form_version = $11, visible = coalesce($12, visible),
-           linkedin_url = $13, github_url = $14,
+           most_impressive_build = $10, visible = coalesce($11, visible),
+           linkedin_url = $12, github_url = $13, portfolio_url = $14,
            share_email = coalesce($15, share_email), share_phone = coalesce($16, share_phone),
            embedding = null, profile_updated_at = now(), updated_at = now(), profile_revision = profile_revision + 1
          where event_id = $1 and attendee_id = $2 and revoked_at is null
          returning profile_revision`,
         [input.eventId, input.attendeeId, input.intent, input.interests,
-          input.aboutMe, input.designation, input.domain, input.selfDescription,
-          input.yearsOfExperience, input.mostImpressiveBuild, input.formVersion ?? 0, input.visible ?? null,
-          input.linkedinUrl ?? null, input.githubUrl ?? null, input.shareEmail ?? null, input.sharePhone ?? null]
+          input.aboutMe, input.designation, input.domain, input.selfDescription ?? null,
+          input.yearsOfExperience ?? null, input.mostImpressiveBuild, input.visible ?? null,
+          input.linkedinUrl ?? null, input.githubUrl ?? null, input.portfolioUrl ?? null, input.shareEmail ?? null, input.sharePhone ?? null]
       );
       if (!updated) throw new Error("This attendee is not on the event roster");
       await matchingJobs.enqueue(input.eventId, input.attendeeId, "embed", { revision: Number(updated.profile_revision) }, client);
@@ -109,7 +110,6 @@ export class PostgresParticipantRepository implements ParticipantRepository {
     excludeAttendeeId: string | null;
     embedding?: number[] | null;
     terms?: string[];
-    filters?: SearchFilters;
     welcomedIntents?: string[] | null;
     /** The model that produced `embedding`; only candidates embedded by it are ranked by vector. */
     embeddingModel?: string | null;
@@ -121,17 +121,15 @@ export class PostgresParticipantRepository implements ParticipantRepository {
     const { rows } = await query<ProfileRow>(
       `select ${PROFILE_COLUMNS} ${PROFILE_FROM}
         where p.event_id = $1 and ($2::uuid is null or a.id <> $2::uuid) and ${ELIGIBLE_CANDIDATE}
-          and ($5::text is null or p.intent = $5)
-          and ($6::text is null or lower(p.domain) = lower($6))
-          and ($7::text is null or ${SEARCH_DOCUMENT} @@ to_tsquery('simple', $7))
-          and ($9::text[] is null or p.intent = any($9::text[]))
-        order by case when $3::vector is not null and p.embedding is not null and p.embedding_model is not distinct from $8 then 0 else 1 end,
-                 case when p.embedding_model is not distinct from $8 then p.embedding <=> $3::vector end nulls last,
-                 case when $7::text is null then 0 else ts_rank(${SEARCH_DOCUMENT}, to_tsquery('simple', $7)) end desc,
+          and ($5::text is null or ${SEARCH_DOCUMENT} @@ to_tsquery('simple', $5))
+          and ($7::text[] is null or p.intent = any($7::text[]))
+        order by case when $3::vector is not null and p.embedding is not null and p.embedding_model is not distinct from $6 then 0 else 1 end,
+                 case when p.embedding_model is not distinct from $6 then p.embedding <=> $3::vector end nulls last,
+                 case when $5::text is null then 0 else ts_rank(${SEARCH_DOCUMENT}, to_tsquery('simple', $5)) end desc,
                  a.name asc
         limit $4`,
       [input.eventId, input.excludeAttendeeId, vector, Math.max(1, Math.min(100, input.limit ?? 50)),
-        input.filters?.intent ?? null, input.filters?.domain ?? null, tsQuery, input.embeddingModel ?? null, input.welcomedIntents ?? null]
+        tsQuery, input.embeddingModel ?? null, input.welcomedIntents ?? null]
     );
     return rows.map(mapProfile);
   }
@@ -139,17 +137,6 @@ export class PostgresParticipantRepository implements ParticipantRepository {
   async corpusRevision(eventId: string): Promise<number> {
     const { rows } = await query<{ corpus_revision: string }>(`select corpus_revision from events where id = $1`, [eventId]);
     return Number(rows[0]?.corpus_revision ?? 0);
-  }
-
-  async listDomains(eventId: string): Promise<string[]> {
-    const { rows } = await query<{ domain: string }>(
-      // One entry per domain ignoring case, preferring a capitalised spelling.
-      `select (array_agg(trim(p.domain) order by trim(p.domain) = lower(trim(p.domain)), trim(p.domain)))[1] as domain ${PROFILE_FROM}
-        where p.event_id = $1 and ${ELIGIBLE_CANDIDATE} and coalesce(trim(p.domain), '') <> ''
-        group by lower(trim(p.domain)) order by 1`,
-      [eventId]
-    );
-    return rows.map((row) => row.domain.trim());
   }
 
   async findCandidatesByIds(eventId: string, ids: string[]): Promise<ParticipantProfile[]> {
@@ -178,15 +165,6 @@ export class PostgresParticipantRepository implements ParticipantRepository {
         where event_id = $1 and attendee_id = $2`,
       [eventId, attendeeId, toVector(embedding), model]
     );
-  }
-
-  async shareVenueZone(eventId: string, attendeeId: string, zone: string): Promise<void> {
-    const { rowCount } = await query(
-      `update event_participants set venue_zone = $3, location_updated_at = now(), updated_at = now()
-        where event_id = $1 and attendee_id = $2`,
-      [eventId, attendeeId, zone]
-    );
-    if (!rowCount) throw new Error("You are not registered for this event");
   }
 
   async hasEventAccess(eventId: string, attendeeId: string): Promise<boolean> {
@@ -218,14 +196,13 @@ function mapProfile(row: ProfileRow): ParticipantProfile {
     mostImpressiveBuild: row.most_impressive_build,
     intent,
     interests: Array.isArray(row.interests) ? row.interests : [],
-    venueZone: row.venue_zone,
     visible: row.visible,
     linkedinUrl: row.linkedin_url,
     githubUrl: row.github_url,
+    portfolioUrl: row.portfolio_url,
     shareEmail: row.share_email ?? false,
     sharePhone: row.share_phone ?? false,
     profileComplete: Boolean(row.profile_updated_at),
-    formVersion: row.profile_form_version ?? 0,
     revision: row.profile_revision ?? 0,
     embeddingModel: row.embedding_model ?? null,
     profileRevision: row.profile_updated_at ? new Date(row.profile_updated_at).toISOString() : null,

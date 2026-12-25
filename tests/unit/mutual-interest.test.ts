@@ -8,7 +8,7 @@ import type { ParticipantProfile } from "@/src/domain/participant/participant.en
 const person = (attendeeId: string, overrides: Partial<ParticipantProfile> = {}): ParticipantProfile => ({
   eventId: "event", attendeeId, name: attendeeId, designation: null, domain: null, aboutMe: null,
   selfDescription: null, yearsOfExperience: null, mostImpressiveBuild: null,
-  intent: Intent.NETWORKING, interests: [], venueZone: null, visible: true, profileComplete: true, embedding: null, ...overrides,
+  intent: Intent.NETWORKING, interests: [], visible: true, profileComplete: true, embedding: null, ...overrides,
 });
 
 const stage = new ScoreStage(defaultScorers());

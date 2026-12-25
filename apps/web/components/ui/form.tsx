@@ -57,6 +57,8 @@ export function TextField({ label, name, state, defaultValue, hint, required, mu
   min?: number;
   max?: number;
   placeholder?: string;
+  autoComplete?: string;
+  inputMode?: "url";
   readOnly?: boolean;
 }) {
   const { error, props } = fieldAria(name, state, hint);
@@ -68,19 +70,54 @@ export function TextField({ label, name, state, defaultValue, hint, required, mu
   </FieldShell>;
 }
 
-export function SelectField({ label, name, state, defaultValue, hint, required, options, placeholder }: FieldProps & {
+export function SelectField({ label, name, state, defaultValue, hint, required, options, placeholder, onChoose }: FieldProps & {
   options: Array<{ value: string; label: string }>;
   placeholder?: string;
+  onChoose?: (value: string) => void;
 }) {
   const { error, props } = fieldAria(name, state, hint);
   const value = state.values[name] ?? String(defaultValue ?? "");
   return <FieldShell label={label} name={name} hint={hint} error={error} required={required}>
     {/* React resets a select to its first default after a rejected save; a new key keeps the choice. */}
-    <select {...props} key={value} defaultValue={value} required={required}>
+    <select {...props} key={value} defaultValue={value} required={required} onChange={(event) => onChoose?.(event.target.value)}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
   </FieldShell>;
+}
+
+/**
+ * Pick one (radio) or several (checkbox) of a short list, as large round
+ * buttons. Several are sent as `name.choice`, so each keeps its tick after a
+ * rejected save.
+ */
+export function ChoiceField({ legend, name, state, options, selected, multiple, hint, onChoose }: {
+  legend: string;
+  name: string;
+  state: FormState;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  selected: readonly string[];
+  multiple?: boolean;
+  hint?: string;
+  onChoose?: (value: string) => void;
+}) {
+  const error = state.fieldErrors[name];
+  const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ") || undefined;
+  const isOn = (value: string) => {
+    if (multiple) return state.values[`${name}.submitted`] ? state.values[`${name}.${value}`] === "on" : selected.includes(value);
+    return state.values[name] !== undefined ? state.values[name] === value : selected.includes(value);
+  };
+  return <fieldset className="choices" aria-describedby={describedBy}>
+    <legend>{legend}</legend>
+    {multiple && <input type="hidden" name={`${name}.submitted`} value="1" />}
+    {options.map(({ value, label }) => <label key={value} className="choice">
+      <input key={String(isOn(value))} type={multiple ? "checkbox" : "radio"} name={multiple ? `${name}.${value}` : name} value={multiple ? "on" : value}
+        defaultChecked={isOn(value)} aria-invalid={error ? true : undefined} onChange={() => onChoose?.(value)} />
+      {label}
+    </label>)}
+    {hint && <small id={`${name}-hint`} className="field-hint">{hint}</small>}
+    {error && <small id={`${name}-error`} className="field-error">{error}</small>}
+  </fieldset>;
 }
 
 /** A small form (one button, maybe one control) that shows its own error inline. */

@@ -1,17 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { MatchingPipeline } from "@/src/domain/matching/pipeline";
 import {
-  lexicalRelevance, lexicalTsQuery, matchesFilters, normalizeFilters, queryRelevance, queryTerms, searchScore,
+  lexicalRelevance, lexicalTsQuery, queryRelevance, queryTerms, searchScore,
 } from "@/src/domain/matching/search-query";
 import type { ParticipantRepository } from "@/src/application/ports/participant-repository";
 import { Intent } from "@/src/domain/participant/intent";
 import type { ParticipantProfile } from "@/src/domain/participant/participant.entity";
-import { ValidationError } from "@/src/domain/shared/validation";
 
 const profile = (attendeeId: string, overrides: Partial<ParticipantProfile> = {}): ParticipantProfile => ({
   eventId: "event", attendeeId, name: attendeeId, designation: null, domain: null, aboutMe: null,
   selfDescription: null, yearsOfExperience: null, mostImpressiveBuild: null,
-  intent: Intent.NETWORKING, interests: [], venueZone: null, visible: true, profileComplete: true, embedding: null, ...overrides,
+  intent: Intent.NETWORKING, interests: [], visible: true, profileComplete: true, embedding: null, ...overrides,
 });
 
 const designer = profile("designer", { designation: "Product Designer", domain: "Design", aboutMe: "Designing climate tools", interests: ["climate"] });
@@ -53,25 +52,6 @@ describe("query terms and relevance", () => {
   });
 });
 
-describe("search filters", () => {
-  const allowed = { intents: ["NETWORKING", "HIRING"], domains: ["AI", "Design"] };
-
-  it("accepts the event's intents and present domains, matching case", () => {
-    expect(normalizeFilters({ intent: "HIRING", domain: "ai" }, allowed)).toEqual({ intent: "HIRING", domain: "AI" });
-    expect(normalizeFilters({}, allowed)).toEqual({ intent: null, domain: null });
-  });
-
-  it("rejects values outside the catalog", () => {
-    expect(() => normalizeFilters({ intent: "INVESTING" }, allowed)).toThrow(ValidationError);
-    expect(() => normalizeFilters({ domain: "Biotech" }, allowed)).toThrow(/Choose a domain/);
-  });
-
-  it("checks a profile against the filters", () => {
-    expect(matchesFilters(founder, { intent: Intent.HIRING, domain: "ai" })).toBe(true);
-    expect(matchesFilters(engineer, { intent: Intent.HIRING, domain: null })).toBe(false);
-  });
-});
-
 function searchPipeline(candidates: ParticipantProfile[], viewer: ParticipantProfile, cached: string[] | null = null) {
   const participants = {
     findProfile: vi.fn(async () => viewer),
@@ -89,8 +69,8 @@ function searchPipeline(candidates: ParticipantProfile[], viewer: ParticipantPro
   return { pipeline, participants, cache, matches };
 }
 
-const search = (pipeline: MatchingPipeline, query: string, filters = { intent: null, domain: null }) =>
-  pipeline.run({ eventId: "event", participantId: "viewer", mode: "search", query, filters }).then((ranked) => ranked.map((c) => c.participant.attendeeId));
+const search = (pipeline: MatchingPipeline, query: string) =>
+  pipeline.run({ eventId: "event", participantId: "viewer", mode: "search", query }).then((ranked) => ranked.map((c) => c.participant.attendeeId));
 
 describe("search pipeline", () => {
   const viewer = profile("viewer", { domain: "AI", interests: ["search"] });
@@ -116,24 +96,24 @@ describe("search pipeline", () => {
     expect(participants.listCandidates).toHaveBeenCalledWith(expect.objectContaining({ welcomedIntents: null }));
   });
 
-  it("passes words and filters to retrieval, and keeps the searcher's profile for compatibility", async () => {
+  it("passes the words to retrieval and saves nothing", async () => {
     const { pipeline, participants, matches } = searchPipeline([engineer], viewer);
-    await search(pipeline, "RAG engineers", { intent: null, domain: "AI" });
-    expect(participants.listCandidates).toHaveBeenCalledWith(expect.objectContaining({ terms: ["rag", "engineers"], filters: { intent: null, domain: "AI" } }));
+    await search(pipeline, "RAG engineers");
+    expect(participants.listCandidates).toHaveBeenCalledWith(expect.objectContaining({ terms: ["rag", "engineers"] }));
     expect(matches.save).not.toHaveBeenCalled();
   });
 
-  it("applies filters to cache hits too", async () => {
+  it("reuses a shared result instead of asking the database again", async () => {
     const { pipeline, participants } = searchPipeline([designer, engineer, founder], viewer, ["designer", "engineer", "founder"]);
-    expect(await search(pipeline, "search", { intent: Intent.HIRING, domain: null })).toEqual(["founder"]);
+    expect(await search(pipeline, "search")).toHaveLength(3);
     expect(participants.listCandidates).not.toHaveBeenCalled();
   });
 
-  it("keys the shared cache by query and filters", async () => {
+  it("keys the shared result by the words, ignoring case and spaces", async () => {
     const { pipeline, cache } = searchPipeline([engineer], viewer);
     await search(pipeline, "search");
     await search(pipeline, "  SEARCH ");
-    await search(pipeline, "search", { intent: null, domain: "AI" });
+    await search(pipeline, "design");
     const keys = cache.set.mock.calls.map((call) => call[0]);
     expect(keys[0]).toBe(keys[1]);
     expect(keys[2]).not.toBe(keys[0]);

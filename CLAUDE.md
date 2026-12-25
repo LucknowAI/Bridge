@@ -39,6 +39,16 @@ npm run test:e2e       # playwright, needs the stack running
 npm run db:migrate
 ```
 
+## How to build
+
+Build like a senior engineer.
+
+- **Modular**: one job per file, small parts that are reused. Page → use case → repository; no business rules in pages.
+- **Easy to change**: wording, colours, choices and limits live in one place each, never repeated in pages. Look and name: `packages/brand`. Questions and choices: `apps/web/src/domain/participant/profile-questions.ts`. Limits: `apps/web/src/domain/shared/validation.ts`.
+- **Simple first**: remove what is no longer used in the same change. Do not add an option nobody asked for.
+- **Tested every time**: each feature ships with unit or integration tests, and a browser test when a person clicks through it. Then use it in the running app, on phone and desktop size, before calling it done.
+- **Holds up on event day**: up to 500 people at once, often on one Wi-Fi. Prepare heavy work in the background and keep database calls per page few.
+
 ## Rules
 
 - **Branches**: work on `feature/<name>` or `fix/<name>` cut from `develop`. Pull requests target `develop`, which is the UAT/SIT branch. `main` is production (a push to it deploys) and changes only through a release pull request from `develop`.

@@ -11,6 +11,7 @@ interface RequestRow {
   created_at: Date;
   expires_at: Date;
   zone_expires_at: Date | null;
+  answered_at: Date | null;
 }
 
 export class PostgresLocationRepository implements LocationRepository {
@@ -53,7 +54,7 @@ export class PostgresLocationRepository implements LocationRepository {
 
   async forParticipant(eventId: string, participantId: string): Promise<LocationRequestView[]> {
     const { rows } = await query<RequestRow>(
-      `select distinct on (intro_id, requester_id) id, intro_id, requester_id, status, zone, created_at, expires_at, zone_expires_at
+      `select distinct on (intro_id, requester_id) id, intro_id, requester_id, status, zone, created_at, expires_at, zone_expires_at, answered_at
          from location_requests
         where event_id = $1 and (requester_id = $2 or recipient_id = $2)
         order by intro_id, requester_id, created_at desc`,
@@ -71,6 +72,7 @@ export class PostgresLocationRepository implements LocationRepository {
         zone: outgoing && status === "answered" ? row.zone : null,
         createdAt: row.created_at,
         zoneExpiresAt: row.zone_expires_at,
+        answeredAt: row.answered_at,
       };
     });
   }

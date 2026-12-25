@@ -9,7 +9,7 @@ import type { ParticipantProfile } from "@/src/domain/participant/participant.en
 
 const person = (attendeeId: string, profileRevision = "r1"): ParticipantProfile => ({
   eventId: "event", attendeeId, name: attendeeId, designation: null, domain: "AI", aboutMe: null, selfDescription: null,
-  yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], venueZone: null, visible: true,
+  yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], visible: true,
   profileComplete: true, embedding: null, profileRevision,
 });
 const candidate = (profile: ParticipantProfile, score: number): MatchCandidate => ({ participant: profile, score, scoreBreakdown: {}, mutualInterest: false, reason: null });

@@ -1,6 +1,4 @@
-import { Intent } from "../participant/intent";
 import { profileText, type ParticipantProfile } from "../participant/participant.entity";
-import { ValidationError } from "../shared/validation";
 import { cosineSimilarity } from "./scorers/scorer";
 
 /**
@@ -8,13 +6,6 @@ import { cosineSimilarity } from "./scorers/scorer";
  * profile decides who is compatible. The two are scored separately and then
  * combined, so the same query ranks differently for different people.
  */
-export interface SearchFilters {
-  intent: Intent | null;
-  /** One of the domains present among the event's participants. */
-  domain: string | null;
-}
-
-export const NO_FILTERS: SearchFilters = { intent: null, domain: null };
 
 /** Share of the final search score that comes from the query; the rest is personal compatibility. */
 export const QUERY_WEIGHT = 0.6;
@@ -30,27 +21,6 @@ const STOPWORDS = new Set([
 export function queryTerms(query: string): string[] {
   const words = query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   return [...new Set(words.filter((word) => word.length > 1 && !STOPWORDS.has(word)))].slice(0, MAX_TERMS);
-}
-
-/** Validates filters against what the event offers; unknown values are rejected, not ignored. */
-export function normalizeFilters(
-  raw: { intent?: string | null; domain?: string | null },
-  allowed: { intents: string[]; domains: string[] }
-): SearchFilters {
-  const intent = raw.intent?.trim() || null;
-  if (intent && (!allowed.intents.includes(intent) || !Object.values(Intent).includes(intent as Intent))) {
-    throw new ValidationError("intent", "Choose an intent offered by this event");
-  }
-  const wanted = raw.domain?.trim().toLowerCase() || null;
-  const domain = wanted ? allowed.domains.find((value) => value.toLowerCase() === wanted) ?? null : null;
-  if (wanted && !domain) throw new ValidationError("domain", "Choose a domain from the list");
-  return { intent: intent as Intent | null, domain };
-}
-
-export function matchesFilters(profile: ParticipantProfile, filters: SearchFilters): boolean {
-  if (filters.intent && profile.intent !== filters.intent) return false;
-  if (filters.domain && profile.domain?.toLowerCase() !== filters.domain.toLowerCase()) return false;
-  return true;
 }
 
 /**

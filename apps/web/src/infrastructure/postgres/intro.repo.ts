@@ -114,13 +114,12 @@ export class PostgresIntroRepository implements IntroRepository {
   }
 
   async getRevealedContacts(eventId: string, participantId: string) {
-    const { rows } = await query<IntroRow & { contact_id: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; contact_venue_zone: string | null; my_email: boolean; my_phone: boolean }>(
+    const { rows } = await query<IntroRow & { contact_id: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; my_email: boolean; my_phone: boolean }>(
       `select ${INTRO_COLUMNS_R}, c.id as contact_id, c.name as contact_name,
               case when cp.share_email or theirs.email then c.email end as contact_email,
               case when cp.share_phone or theirs.phone then c.phone end as contact_phone,
               coalesce(me.share_email or mine.email, false) as my_email,
-              coalesce(me.share_phone or mine.phone, false) as my_phone,
-              case when cp.location_updated_at > now() - interval '15 minutes' then cp.venue_zone else null end as contact_venue_zone
+              coalesce(me.share_phone or mine.phone, false) as my_phone
          from intro_requests r
          join registered_attendees c on c.id = case when r.requester_id = $2 then r.recipient_id else r.requester_id end
          left join event_participants cp on cp.event_id = r.event_id and cp.attendee_id = c.id
@@ -141,7 +140,6 @@ export class PostgresIntroRepository implements IntroRepository {
         name: row.contact_name ?? "Participant",
         email: row.contact_email,
         phone: row.contact_phone,
-        venueZone: row.contact_venue_zone,
       },
       mine: { email: row.my_email, phone: row.my_phone },
     }));

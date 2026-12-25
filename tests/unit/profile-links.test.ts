@@ -18,6 +18,13 @@ describe("profile links", () => {
     expect(parseProfileLink("githubUrl", "https://github.com/asha/repo")).toBeNull();
   });
 
+  it.each([
+    ["asha.dev", "https://asha.dev/"], ["http://www.asha.co.in/work?x=1", "http://www.asha.co.in/work?x=1"], ["https://behance.net/asha", "https://behance.net/asha"],
+  ])("accepts the portfolio %s", (value, url) => expect(parseProfileLink("portfolioUrl", value)).toBe(url));
+
+  it.each(["javascript:alert(1)", "data:text/html,hi", "https://user:pass@evil.example", "http://127.0.0.1/admin", "localhost:3000", "my site", "n/a", `a.dev/${"x".repeat(400)}`])(
+    "rejects the portfolio %s", (value) => expect(parseProfileLink("portfolioUrl", value)).toBeNull());
+
   it("lets an empty field through and names the field otherwise", () => {
     expect(validateProfileLink("linkedinUrl", "  ")).toBeNull();
     expect(() => validateProfileLink("linkedinUrl", "https://x.com/a")).toThrow(/LinkedIn profile/);

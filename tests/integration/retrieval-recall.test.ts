@@ -40,7 +40,7 @@ describeDb("retrieval recall", () => {
       await participants.saveProfile({
         eventId, attendeeId: ids[key], designation: "Engineer", domain: "AI", aboutMe: key === "seeker" ? "New to the field" : "Mentors engineers",
         selfDescription: null, yearsOfExperience: null, mostImpressiveBuild: null,
-        intent: key === "seeker" ? Intent.SEEKING_MENTOR : Intent.MENTORING, interests: [], venueZone: null,
+        intent: key === "seeker" ? Intent.SEEKING_MENTOR : Intent.MENTORING, interests: [],
       });
       // Every mentor sits right next to the viewer; the seeker has no vector at all.
       if (key.startsWith("mentor")) await participants.setEmbedding(eventId, ids[key], VECTOR, embeddings.id);
@@ -55,11 +55,6 @@ describeDb("retrieval recall", () => {
 
   it("finds the only compatible person beyond the nearest neighbours", async () => {
     const ranked = await pipeline.run({ eventId, participantId: ids.viewer, mode: "profile" });
-    expect(ranked.map((candidate) => candidate.participant.attendeeId)).toEqual([ids.seeker]);
-  });
-
-  it("lets search reach them by what they came for", async () => {
-    const ranked = await pipeline.run({ eventId, participantId: ids.viewer, mode: "search", query: "mentors engineers", filters: { intent: Intent.SEEKING_MENTOR, domain: null } });
     expect(ranked.map((candidate) => candidate.participant.attendeeId)).toEqual([ids.seeker]);
   });
 });

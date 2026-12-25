@@ -15,7 +15,7 @@ export interface IntroRepository {
   /** Accepted connections with the details their owners share; `mine` is what the participant shares with them. */
   getRevealedContacts(eventId: string, participantId: string): Promise<Array<{
     intro: IntroRequest;
-    contact: { id: string; name: string; email: string | null; phone: string | null; venueZone: string | null };
+    contact: { id: string; name: string; email: string | null; phone: string | null };
     mine: Record<ContactKind, boolean>;
   }>>;
   /** Shares the person's own e-mail or phone with the other side of one connection. */

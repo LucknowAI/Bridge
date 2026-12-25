@@ -72,7 +72,7 @@ nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 24px; }
 .detail-list dt { flex: 0 0 84px; color: var(--muted); font-size: 14px; }
 .detail-list dd { margin: 0; overflow-wrap: anywhere; }
 .card-section { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
-.card-section h3 { margin: 0 0 10px; font-size: 16px; }
+.card-section > .action-form { margin-top: 10px; }
 .button-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .section-title { margin: 32px 0 0; font-size: 18px; }
 
@@ -106,6 +106,7 @@ nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 24px; }
 .form-section { display: grid; gap: 18px; margin: 0; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .form-section legend { float: left; width: 100%; padding: 0; font: 800 20px/1.2 var(--font-body), system-ui, sans-serif; }
 .form-section legend + * { clear: both; }
+.form-section > p { margin: 0; }
 .field { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .field label { font-weight: 600; font-size: 14px; }
 .field :where(input:not([type="checkbox"]), select, textarea) {
@@ -142,9 +143,26 @@ nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 24px; }
 
 .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 20px; margin: 0; padding: 0; border: 0; }
 .checks legend { padding: 0; font-weight: 600; font-size: 14px; }
-.question { display: grid; grid-template-columns: 1fr; gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--border); }
-.question-switches { display: flex; gap: 24px; }
-@media (min-width: 720px) { .question { grid-template-columns: 1fr auto; align-items: end; } }
+
+/* A short list to pick from, as round buttons */
+.choices { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choices legend { padding: 0 0 8px; font-weight: 600; font-size: 14px; }
+.choices small { flex-basis: 100%; }
+.choice {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 16px;
+  border: 1px solid var(--control); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+}
+.choice input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.choice:hover { background: var(--surface-2); }
+.choice:has(input:checked) { border-color: var(--primary); background: var(--tint); color: var(--on-tint); }
+.choice:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+.choice input:focus-visible { outline: none; }
+.choices:has([aria-invalid]) .choice { border-color: var(--danger); }
+.questions { gap: 28px; }
+.questions .field label, .questions .choices legend { font-weight: 700; font-size: 16px; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
+.result-count { margin: 20px 0 0; }
+.question-box { display: grid; gap: 12px; margin-bottom: 14px; padding: 14px; border: 1px solid var(--tint-border); border-radius: var(--radius-control); background: var(--tint); }
 
 /* Organizer */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 24px 0 0; }
@@ -184,6 +202,8 @@ nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 24px; }
   .shell main { padding-left: 0 !important; padding-right: 0 !important; }
   .upload-form .btn { margin-top: 0; }
   .form-actions .btn, .upload-form .btn, .card-foot .action-form, .card-foot .btn { width: 100%; }
+  .card-foot .button-row { width: 100%; flex-wrap: nowrap; }
+  .card-foot .button-row .action-form { flex: 1; width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

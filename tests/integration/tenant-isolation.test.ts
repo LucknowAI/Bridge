@@ -30,7 +30,7 @@ describeDb("event isolation", () => {
 
   const profile = (eventId: string, key: string, aboutMe: string) => participants.saveProfile({
     eventId, attendeeId: ids[key], designation: "Engineer", domain: "AI", aboutMe, selfDescription: null,
-    yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], venueZone: null,
+    yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [],
   });
 
   beforeAll(async () => {
@@ -65,6 +65,17 @@ describeDb("event isolation", () => {
     expect(await participants.hasEventAccess(event.b, ids.sam)).toBe(true);
     expect(await participants.findProfile(event.b, ids.ann)).toBeNull();
     expect((await participants.findProfile(event.b, ids.sam))!.aboutMe).toBe("Event B profile of sam");
+  });
+
+  it("starts from the registration details, then keeps only what the person saved", async () => {
+    await query(`update registered_attendees set about_me = 'From the sheet', designation = 'From the sheet' where id = $1`, [ids.cy]);
+    await query(`update event_participants set profile_updated_at = null, about_me = null where event_id = $1 and attendee_id = $2`, [event.b, ids.cy]);
+    expect((await participants.findProfile(event.b, ids.cy))!.aboutMe).toBe("From the sheet");
+    await participants.saveProfile({
+      eventId: event.b, attendeeId: ids.cy, designation: "Engineer", domain: "AI", aboutMe: null, mostImpressiveBuild: "profile tools", intent: Intent.NETWORKING, interests: ["AI"],
+    });
+    expect((await participants.findProfile(event.b, ids.cy))!.aboutMe).toBeNull();
+    expect((await participants.findCandidatesByIds(event.b, [ids.cy]))[0].aboutMe).toBeNull();
   });
 
   it("retrieves candidates and stored matches from one event only", async () => {

@@ -23,7 +23,7 @@ describeDb("durable matching jobs", () => {
 
   const save = (key: string, aboutMe: string) => participants.saveProfile({
     eventId, attendeeId: ids[key], designation: "Engineer", domain: "AI", aboutMe, selfDescription: null,
-    yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [], venueZone: null,
+    yearsOfExperience: null, mostImpressiveBuild: null, intent: Intent.NETWORKING, interests: [],
   });
   const jobsOf = async (key: string) => (await query<{ id: number; job_type: string; status: string; revision: string; attempts: number; last_error: string | null }>(
     `select id::int, job_type, status, revision, attempts, last_error from matching_jobs where event_id = $1 and participant_id = $2 order by id`,
