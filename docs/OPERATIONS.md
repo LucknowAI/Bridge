@@ -224,7 +224,7 @@ aws ecs update-service --cluster match-maker-prod-cluster --service match-maker-
 
 | Secret | How | Effect |
 | --- | --- | --- |
-| Session secret | `terraform apply -replace=random_password.session_secret_b -var session_secret_active=b`, then redeploy web. Next time replace `random_password.session_secret` and set `a`. | Nobody is signed out: cookies sealed with the old secret are still read (`SESSION_SECRET_PREVIOUS`) until they expire (7 days). Do not rotate again within those 7 days. |
+| Session secret | `terraform apply -replace=random_password.session_secret_b -var session_secret_active=b`, then redeploy web. Next time replace `random_password.session_secret` and set `a`. | Nobody is signed out: cookies sealed with the old secret are still read (`SESSION_SECRET_PREVIOUS`) until they expire (7 days). Do not rotate again within those 7 days. After a second rotation Bridge Keepers set up their authenticator app again: `npm run keeper -- reset <email>` for each. |
 | OTP pepper | `terraform apply -replace=random_password.otp_pepper`, redeploy web. | Codes e-mailed in the last 10 minutes stop working; people request a new one. |
 | Database runtime password | `terraform apply -replace=random_password.db_runtime`, run the migrate task (sets the new password), redeploy web and worker. | Old tasks keep their open connections until replaced. |
 | Keycloak client secret | `terraform apply -replace=random_password.keycloak_client_secret`, then `npm run keycloak:sync` against production Keycloak from an address in `keycloak_admin_cidrs`, then redeploy web. | Google sign-in fails between the apply and the sync; do it in a quiet hour. |
@@ -267,4 +267,6 @@ subnets with the command overridden:
 - [ ] Rollback rehearsed on staging.
 - [ ] Database restore rehearsed on staging and `db:verify` passed.
 - [ ] Every alarm in this file seen once in the console, and the dashboard opened.
-- [ ] The first community and its owner created (`npm run org:init`).
+- [ ] At least two Bridge Keepers added (`npm run keeper -- add <email>`), each with an authenticator app set up.
+- [ ] `contactEmail` set in `packages/brand/src/config.ts`, and the Privacy Policy and Terms read by a lawyer.
+- [ ] The first community invited from the Keepers' pages.

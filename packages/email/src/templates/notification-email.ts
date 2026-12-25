@@ -1,4 +1,4 @@
-import { emailButton, emailHeading, emailNote, emailPage, emailText, escapeHtml } from "./layout";
+import { emailButton, emailHeading, emailNote, emailPage, emailRunYourEvent, emailText, escapeHtml, textRunYourEvent, type RunYourEvent } from "./layout";
 
 /** One piece of news, with one thing to do next. */
 export interface NotificationEmailInput {
@@ -13,6 +13,7 @@ export interface NotificationEmailInput {
   link: string;
   /** Small print under the button. */
   note: string;
+  runYourEvent?: RunYourEvent;
 }
 
 export function renderNotificationEmail(input: NotificationEmailInput): { subject: string; html: string; text: string } {
@@ -20,7 +21,7 @@ export function renderNotificationEmail(input: NotificationEmailInput): { subjec
   const hello = input.recipientName ? `Hi ${input.recipientName},` : "Hi,";
   return {
     subject,
-    text: emailText([hello, "", line, ...(quote ? ["", `“${quote}”`] : []), "", `${action}: ${link}`, "", note]),
+    text: emailText([hello, "", line, ...(quote ? ["", `“${quote}”`] : []), "", `${action}: ${link}`, "", note, ...textRunYourEvent(input.runYourEvent)]),
     html: emailPage({
       title: subject,
       preview: line,
@@ -28,7 +29,7 @@ export function renderNotificationEmail(input: NotificationEmailInput): { subjec
 <p>${escapeHtml(hello)}</p>
 <p>${escapeHtml(line)}</p>
 ${quote ? `<p>“${escapeHtml(quote)}”</p>\n` : ""}${emailButton(action, link)}
-${emailNote(note)}`,
+${emailNote(note)}${emailRunYourEvent(input.runYourEvent)}`,
     }),
   };
 }

@@ -1,4 +1,6 @@
 import { isGoogleSignInEnabled } from "@match-maker/auth";
+import { BRAND } from "@match-maker/brand";
+import Link from "next/link";
 import SignIn from "@/components/SignIn";
 import Brand from "@/components/ui/Brand";
 import { postLoginPath } from "@/lib/safe-return-to";
@@ -29,6 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       problem={error && !notOnList ? PROBLEMS[error] ?? "Sign-in failed. Please try again." : undefined}
       intro={<><h1>Sign in</h1><p>Use the e-mail you registered for the event with.</p></>}>
       <p className="door-foot">Not registered yet? Ask the event organiser to add you.</p>
+      <p><Link href="/join">{BRAND.runYourEvent}</Link></p>
     </SignIn>
   </main>;
 }

@@ -1,4 +1,4 @@
-import { attendees, communities, events, outbox, query } from "../src/index";
+import { attendees, communities, events, keepers, outbox, query } from "../src/index";
 import { whenAndWhere } from "../../../apps/web/src/domain/shared/event-schedule";
 import { getContainer } from "../../../apps/web/src/composition/container";
 
@@ -7,8 +7,8 @@ import { getContainer } from "../../../apps/web/src/composition/container";
  * message reflects the current state; an interaction that no longer exists
  * is closed without sending. Failures retry with backoff (see outbox.fail).
  */
-export async function processNotification(onlyEventId: string | null = null): Promise<boolean> {
-  const item = await outbox.claim(onlyEventId);
+export async function processNotification(only: string | null = null): Promise<boolean> {
+  const item = await outbox.claim(only);
   if (!item) return false;
   try {
     const delivered = await deliver(item);
@@ -21,15 +21,41 @@ export async function processNotification(onlyEventId: string | null = null): Pr
   return true;
 }
 
+/** Where each e-mail about a community leads. */
+const COMMUNITY_MAIL = {
+  "team.invited": (slug: string) => `/orgs/${slug}/events`,
+  "community.ready": (slug: string) => `/orgs/${slug}/events`,
+  "community.paused": () => "/",
+  "join.received": (id: string) => `/keepers/requests/${id}`,
+  "join.declined": () => "/join",
+} as const;
+
+async function deliverCommunityMail(item: outbox.OutboxItem & { kind: keyof typeof COMMUNITY_MAIL }, base: string): Promise<boolean> {
+  const { notifications } = getContainer();
+  if (item.kind === "join.received" || item.kind === "join.declined") {
+    const request = await keepers.findRequest(item.subject_id);
+    if (!request || request.status !== (item.kind === "join.received" ? "new" : "declined")) return false;
+    const keeper = item.kind === "join.received" ? await attendees.findById(item.recipient_id) : null;
+    if (item.kind === "join.received" && !keeper?.email) return false;
+    await notifications.community({
+      about: item.kind, communityName: request.community, link: base + COMMUNITY_MAIL[item.kind](request.id),
+      ...(keeper ? { recipientEmail: keeper.email!, recipientName: keeper.name, words: request.name } : { recipientEmail: request.email, recipientName: request.name, words: request.reason ?? "" }),
+    });
+    return true;
+  }
+  const [community, person] = await Promise.all([communities.basics(item.subject_id), attendees.findById(item.recipient_id)]);
+  if (!community || !person?.email) return false;
+  await notifications.community({
+    about: item.kind, communityName: community.name, words: community.paused_reason ?? undefined,
+    recipientEmail: person.email, recipientName: person.name, link: base + COMMUNITY_MAIL[item.kind](community.slug),
+  });
+  return true;
+}
+
 async function deliver(item: outbox.OutboxItem): Promise<boolean> {
   const { notifications } = getContainer();
   const base = (process.env.APP_BASE_URL || "").replace(/\/$/, "");
-  if (item.kind === "team.invited") {
-    const [community, member] = await Promise.all([communities.basics(item.subject_id), communities.member(item.subject_id, item.recipient_id)]);
-    if (!community || !member) return false;
-    await notifications.teamInvitation({ recipientEmail: member.email, recipientName: member.name, communityName: community.name, link: `${base}/orgs/${community.slug}/events` });
-    return true;
-  }
+  if (item.kind in COMMUNITY_MAIL) return deliverCommunityMail(item as outbox.OutboxItem & { kind: keyof typeof COMMUNITY_MAIL }, base);
 
   if (!item.event_id) return false;
   const [event, recipient] = await Promise.all([events.basics(item.event_id), attendees.findById(item.recipient_id)]);

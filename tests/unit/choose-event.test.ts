@@ -3,7 +3,7 @@ import { startingPath, type EventChoices } from "@/src/application/use-cases/cho
 import type { AttendedEvent } from "@/src/application/ports/event-repository";
 
 const event = (slug: string, status: AttendedEvent["status"] = "open") => ({ slug, status, name: slug }) as AttendedEvent;
-const choices = (given: Partial<EventChoices>): EventChoices => ({ communities: [], open: [], others: [], ...given });
+const choices = (given: Partial<EventChoices>): EventChoices => ({ communities: [], keeper: false, open: [], others: [], ...given });
 const community = { slug: "acme", name: "Acme" };
 
 describe("where someone goes after signing in", () => {
@@ -15,6 +15,11 @@ describe("where someone goes after signing in", () => {
   it("asks when there are several, or when an organiser is also attending", () => {
     expect(startingPath(choices({ open: [event("a"), event("b")] }))).toBe("/my-events");
     expect(startingPath(choices({ open: [event("a")], communities: [community] }))).toBe("/my-events");
+  });
+
+  it("sends a Bridge Keeper to their pages, or asks when they have another place", () => {
+    expect(startingPath(choices({ keeper: true }))).toBe("/keepers");
+    expect(startingPath(choices({ keeper: true, open: [event("a")] }))).toBe("/my-events");
   });
 
   it("falls back to finished or coming events, then to nowhere", () => {

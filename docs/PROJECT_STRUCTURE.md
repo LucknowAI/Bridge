@@ -56,6 +56,7 @@ Upstash Redis can provide the shared retrieval cache when configured. The Postgr
 ## Product routes
 
 - After signing in, someone with one live event goes straight to it; with several, `/my-events` asks which one. The rule is in `use-cases/choose-event.ts`.
+- Organisers ask to join at `/join`. The Bridge team works at `/keepers`, behind a code from an authenticator app; members are added on the server with `npm run keeper`.
 - Participants enter through `/e/[eventSlug]` (which signs them in), answer five questions on `/profile`, then use `/matches`, `/search`, and `/connections`.
 - Organizers use `/orgs/[orgSlug]/events` to create events and open the event overview, attendees, results and settings pages; `/orgs/[orgSlug]/community` holds the community's details and team. An open event finishes by itself 7 days after it ends.
 - Event membership is checked before a rostered participant can claim an account. Intro contact details are revealed after acceptance.

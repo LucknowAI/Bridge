@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "../../lib/session";
 import { getContainer } from "../composition/container";
+import { secondStepHolds } from "../domain/shared/keeper-session";
 import { eventAllows, type EventAction } from "../domain/shared/event-lifecycle";
 import { organizerCan, type OrganizerAction } from "../domain/shared/organizer-permissions";
 
@@ -49,4 +50,18 @@ export async function requireOrganizationMember(orgSlug: string, returnPath?: st
   const isMember = member !== null;
   if (!isMember && !(options.allowEventOrganizers && (await container.events.listForOrganization(orgSlug, session.attendeeId)).length)) notFound();
   return { session, organization, container, isMember, role: member?.role ?? null };
+}
+
+/**
+ * Pages of the Bridge team. For everyone else they do not exist; a Keeper who
+ * has not passed the second step in the last hours is asked for it first.
+ */
+export async function requireKeeper() {
+  const session = await getSession();
+  if (!session) redirect("/login?returnTo=%2Fkeepers");
+  const container = getContainer();
+  const keeper = await container.keepers.find(session.attendeeId);
+  if (!keeper) notFound();
+  if (!secondStepHolds(session.keeperAt, keeper.confirmed_at)) redirect("/keepers/code");
+  return { session, container, keeperId: session.attendeeId };
 }

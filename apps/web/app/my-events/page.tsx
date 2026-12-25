@@ -1,9 +1,10 @@
+import { BRAND } from "@match-maker/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import Brand from "@/components/ui/Brand";
 import SignOutButton from "@/components/ui/SignOutButton";
 import { getSession } from "@/lib/session";
-import { communityPath, eventChoices, eventPath } from "@/src/application/use-cases/choose-event";
+import { communityPath, eventChoices, eventPath, KEEPERS_PATH } from "@/src/application/use-cases/choose-event";
 import { getContainer } from "@/src/composition/container";
 import { whenAndWhere } from "@/src/domain/shared/event-schedule";
 
@@ -16,10 +17,11 @@ const STATUS = { open: "Open", closed: "Finished", draft: "Not open yet" } as co
 export default async function MyEventsPage({ searchParams }: { searchParams: Promise<{ go?: string; left?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login?returnTo=%2Fmy-events");
-  const { communities, open, others } = await eventChoices(session.attendeeId, getContainer().events);
+  const { communities, keeper, open, others } = await eventChoices(session.attendeeId, getContainer());
   const places = [
     ...open.map((event) => ({ path: eventPath(event.slug), name: event.name, detail: whenAndWhere(event) || "Open now" })),
     ...communities.map((community) => ({ path: communityPath(community.slug), name: community.name, detail: "You run events here" })),
+    ...(keeper ? [{ path: KEEPERS_PATH, name: `${BRAND.name} Keepers`, detail: "Look after every community" }] : []),
   ];
   // Only a place on this person's own list is followed.
   const { go, left } = await searchParams;
@@ -46,6 +48,10 @@ export default async function MyEventsPage({ searchParams }: { searchParams: Pro
         <ul className="rows">{others.map((event) => <li key={event.slug}>
           <Link className="row-link" href={eventPath(event.slug)}><strong>{event.name}</strong><span className="tag">{STATUS[event.status]}</span></Link>
         </li>)}</ul>
+      </section>}
+      {!communities.length && <section className="panel run-card">
+        <div><h2>Running an event yourself?</h2><p className="lede">Help your attendees meet the right people.</p></div>
+        <Link className="btn btn-secondary" href="/join">{BRAND.runYourEvent}</Link>
       </section>}
     </main>
   </div>;

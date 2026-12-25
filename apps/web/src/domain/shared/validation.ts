@@ -6,6 +6,7 @@ export const LIMITS = {
   personName: 120,
   communityName: 120,
   city: 80,
+  nextEvent: 500,
   designation: 120,
   domain: 120,
   aboutMe: 1000,

@@ -25,6 +25,7 @@
     "db:simulate": "tsx tools/simulate-event.ts",
     "worker": "tsx packages/db/workers/worker.ts",
     "org:init": "tsx tools/bootstrap-organization.ts",
+    "keeper": "tsx tools/manage-keeper.ts",
     "docker:up": "docker compose up -d --build",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f web",

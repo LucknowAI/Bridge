@@ -20,7 +20,7 @@ npm-workspace monorepo run by Turborepo. Node 22 (`.nvmrc`). Next.js 15 and Reac
 | `packages/db` | Pool, migrations, repositories, seed, workers |
 | `packages/brand` | Name, themes and icon. The one place to change the look |
 | `packages/auth`, `packages/email` | Keycloak/OIDC and login e-mail |
-| `tools/` | CLIs: first community, Keycloak sync, account and job management |
+| `tools/` | CLIs: Bridge Keepers, first community, Keycloak sync, account and job management |
 | `tests/unit`, `tests/integration`, `tests/e2e` | Vitest and Playwright |
 | `infra/`, `keycloak/` | Docker images, Terraform, realm config |
 | `.claude/skills/` | Project workflow skills: grill-me, build-feature, check-ui, update-context |

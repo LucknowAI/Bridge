@@ -33,6 +33,8 @@ export async function sweepExpired(): Promise<SweepResult> {
   await query(`delete from cache_locks where expires_at < now()`);
   await query(`delete from model_usage where created_at < now() - make_interval(days => $1)`, [USAGE_RETENTION_DAYS]);
   await query(`delete from notification_outbox where status = 'sent' and sent_at < now() - make_interval(days => $1)`, [SENT_RETENTION_DAYS]);
+  // A request to join nobody confirmed is dropped after a day, a declined one after a year.
+  await query(`delete from join_requests where (status = 'unconfirmed' and created_at < now() - interval '1 day') or (status = 'declined' and decided_at < now() - interval '1 year')`);
   // Venue locations are only meaningful during the event day.
   await query(`delete from location_requests where created_at < now() - interval '1 day'`);
   const audits = await query(`delete from audit_events where created_at < now() - make_interval(days => $1)`, [AUDIT_RETENTION_DAYS]);

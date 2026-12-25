@@ -44,9 +44,9 @@ describeDb("community team", () => {
   });
 
   it("e-mails them, and knows when they have come", async () => {
-    const invite = vi.spyOn(getContainer().notifications, "teamInvitation").mockResolvedValue(undefined);
-    for (let i = 0; i < 200 && !invite.mock.calls.length; i++) await processNotification();
-    expect(invite).toHaveBeenCalledWith(expect.objectContaining({ recipientEmail: email("helper"), communityName: ORG, link: expect.stringContaining(`/orgs/${ORG}/events`) }));
+    const invite = vi.spyOn(getContainer().notifications, "community").mockResolvedValue(undefined);
+    while (await processNotification(communityId)) { /* until its own mail is sent */ }
+    expect(invite).toHaveBeenCalledWith(expect.objectContaining({ about: "team.invited", recipientEmail: email("helper"), communityName: ORG, link: expect.stringContaining(`/orgs/${ORG}/events`) }));
     invite.mockRestore();
     await attendees.noteSignIn(helper);
     expect(await communities.member(communityId, helper)).toMatchObject({ signed_in: true });

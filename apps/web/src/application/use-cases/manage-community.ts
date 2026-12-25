@@ -14,8 +14,8 @@ const roleOf = async ({ community, actorId }: By, { communities }: Dependencies)
 export interface CommunityForm { name: string; city: string; website: string }
 
 /** What is known about a community, checked the same way when it joins and when it changes. */
-export function communityDetails(form: CommunityForm, options: { websiteRequired?: boolean } = {}) {
-  return checkAll({
+export function communityChecks(form: CommunityForm, options: { websiteRequired?: boolean } = {}) {
+  return {
     name: () => boundedText(form.name, "name", "Community or company", LIMITS.communityName, { required: true, min: 2 })!,
     city: () => boundedText(form.city, "city", "City", LIMITS.city, { required: true })!,
     website: () => {
@@ -24,12 +24,12 @@ export function communityDetails(form: CommunityForm, options: { websiteRequired
       if (!url) throw new ValidationError("website", "Enter a web address, for example your-community.org");
       return url;
     },
-  });
+  };
 }
 
 export async function updateCommunity(input: By & { form: CommunityForm }, dependencies: Dependencies): Promise<void> {
   if (!canManageTeam(await roleOf(input, dependencies))) throw new Error("Only owners and admins can change this");
-  await dependencies.communities.update(input.community.id, communityDetails(input.form));
+  await dependencies.communities.update(input.community.id, checkAll(communityChecks(input.form)));
   await dependencies.audit?.record({ actorId: input.actorId, action: "community.updated", details: { communityId: input.community.id } });
 }
 
