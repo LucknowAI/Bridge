@@ -1,6 +1,6 @@
 import { query, transaction } from "../client";
 
-export type NotificationKind = "intro.requested" | "intro.accepted" | "location.requested" | "location.answered" | "report.created" | "invitation" | "reminder";
+export type NotificationKind = "intro.requested" | "intro.accepted" | "location.requested" | "location.answered" | "report.created" | "invitation" | "reminder" | "team.invited";
 
 export interface OutboxItem {
   id: number;
@@ -22,7 +22,7 @@ export const SENT_RETENTION_DAYS = 30;
  * ignored, so the same notification is never queued twice.
  */
 export async function enqueue(
-  item: { eventId: string; recipientId: string; kind: NotificationKind; subjectId: string; dedupeKey: string },
+  item: { eventId: string | null; recipientId: string; kind: NotificationKind; subjectId: string; dedupeKey: string },
   client: { query: typeof query } = { query }
 ): Promise<void> {
   await client.query(

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({
-  findByEmail: vi.fn(), findByPhone: vi.fn(), canReturnToPath: vi.fn(),
+  findByEmail: vi.fn(), noteSignIn: vi.fn(), findByPhone: vi.fn(), canReturnToPath: vi.fn(),
   issueChallenge: vi.fn(), sendLoginEmail: vi.fn(), verifyCode: vi.fn(),
   ensureUser: vi.fn(), setSession: vi.fn(), exchangeCodeForTokens: vi.fn(),
   verifyIdToken: vi.fn(), unsealOAuthState: vi.fn(), sealSession: vi.fn(),
@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@match-maker/db", () => ({
-  attendees: { findByEmail: mocks.findByEmail, findByPhone: mocks.findByPhone },
+  attendees: { findByEmail: mocks.findByEmail, findByPhone: mocks.findByPhone, noteSignIn: mocks.noteSignIn },
 }));
 vi.mock("@/lib/session", () => ({
   canReturnToPath: mocks.canReturnToPath, clientIp: () => "127.0.0.1", setSession: mocks.setSession,

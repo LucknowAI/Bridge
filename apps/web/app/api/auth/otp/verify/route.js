@@ -63,6 +63,7 @@ export async function POST(request) {
     // Google login for the same address resolve to the same `sub`.
     const subject = await ensureUser(attendee.email, attendee.name);
 
+    await attendees.noteSignIn(attendee.id);
     await setSession({
       sub: subject,
       email: attendee.email,

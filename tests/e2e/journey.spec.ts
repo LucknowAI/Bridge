@@ -201,6 +201,7 @@ test.describe("organizer to meeting", () => {
     await organizer.goto(`/orgs/${ORG}/events/${SLUG}`);
     await organizer.getByRole("link", { name: "Read" }).click();
     await expect(organizer.locator("article")).toContainText("She kept calling after I said no.");
+    await expect(organizer.locator("main")).not.toContainText(people.alice.name);
     await organizer.getByRole("button", { name: "Mark as handled" }).click();
     await expect(organizer.getByText("Handled", { exact: true })).toBeVisible();
   });

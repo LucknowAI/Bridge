@@ -7,7 +7,7 @@ export class PostgresSafetyRepository implements SafetyRepository {
   }
   async reports(eventId: string) {
     return (await safety.reports(eventId)).map((row) => ({
-      id: row.id, message: row.message, createdAt: row.created_at, handled: Boolean(row.handled_at), reporterName: row.reporter_name,
+      id: row.id, message: row.message, createdAt: row.created_at, handled: Boolean(row.handled_at),
       reported: { id: row.reported_id, name: row.reported_name ?? "Participant", removed: row.removed },
     }));
   }

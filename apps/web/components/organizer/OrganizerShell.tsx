@@ -11,12 +11,19 @@ const TABS = [
   { key: "/settings", label: "Settings", icon: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></> },
 ] as const;
 
-/** Header around every organizer page; the tabs appear inside one event. */
-export default function OrganizerShell({ orgSlug, orgName, eventSlug, active, children }: {
+const COMMUNITY_TABS = [
+  { key: "events", label: "Events", icon: <><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
+  { key: "community", label: "Community", icon: <><path d="M4 20V10l8-6 8 6v10" /><path d="M9 20v-6h6v6" /></> },
+] as const;
+
+/** Header and tabs around every organiser page: those of one event, or of the community. */
+export default function OrganizerShell({ orgSlug, orgName, eventSlug, active, tab, children }: {
   orgSlug: string;
   orgName: string;
   eventSlug?: string;
   active?: (typeof TABS)[number]["key"];
+  /** On a page of the community, not of one event. */
+  tab?: (typeof COMMUNITY_TABS)[number]["key"];
   children: ReactNode;
 }) {
   return <div className="shell shell-wide">
@@ -28,6 +35,7 @@ export default function OrganizerShell({ orgSlug, orgName, eventSlug, active, ch
     {eventSlug && <Tabs label="Event" tabs={TABS.map((tab) => ({
       href: `/orgs/${orgSlug}/events/${eventSlug}${tab.key}`, label: tab.label, icon: tab.icon, current: tab.key === active,
     }))} />}
+    {tab && <Tabs label="Community" tabs={COMMUNITY_TABS.map((item) => ({ href: `/orgs/${orgSlug}/${item.key}`, label: item.label, icon: item.icon, current: item.key === tab }))} />}
     <main>{children}</main>
   </div>;
 }

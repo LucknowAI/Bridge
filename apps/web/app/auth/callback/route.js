@@ -122,6 +122,7 @@ async function handleAuthorizationCode(request, code, state, origin) {
 }
 
 async function redirectWithSession(origin, path, session) {
+  await attendees.noteSignIn(session.attendeeId);
   const config = getSessionConfig();
   const response = redirectTo(origin, path);
   response.cookies.set(

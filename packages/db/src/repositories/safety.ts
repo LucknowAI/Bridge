@@ -57,20 +57,18 @@ export interface Report {
   message: string;
   created_at: Date;
   handled_at: Date | null;
-  reporter_name: string | null;
   reported_id: string;
   reported_name: string | null;
   /** The organiser already removed this person. */
   removed: boolean;
 }
 
-/** An event's reports, those still to handle first. */
+/** An event's reports, those still to handle first. Who reported is kept back: it is never shown to the organiser. */
 export async function reports(eventId: string): Promise<Report[]> {
   const { rows } = await query<Report>(
-    `select r.id, r.message, r.created_at, r.handled_at, a.name as reporter_name, r.reported_id, b.name as reported_name,
+    `select r.id, r.message, r.created_at, r.handled_at, r.reported_id, b.name as reported_name,
             coalesce(p.revoked_at is not null, true) as removed
        from reports r
-       left join registered_attendees a on a.id = r.reporter_id
        join registered_attendees b on b.id = r.reported_id
        left join event_participants p on p.event_id = r.event_id and p.attendee_id = r.reported_id
       where r.event_id = $1

@@ -4,6 +4,8 @@
  */
 export const LIMITS = {
   personName: 120,
+  communityName: 120,
+  city: 80,
   designation: 120,
   domain: 120,
   aboutMe: 1000,
@@ -79,6 +81,13 @@ export function boundedText(
   }
   if (text.length > max) throw new ValidationError(field, `${label} must be ${max} characters or fewer`);
   return text;
+}
+
+/** An address in the form it is stored and compared in. */
+export function emailAddress(value: string): string {
+  const email = value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new ValidationError("email", "Write the whole e-mail address");
+  return email;
 }
 
 /** Shortened at a word, with an ellipsis, so text from elsewhere fits a form that has a limit. */

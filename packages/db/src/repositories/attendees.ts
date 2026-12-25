@@ -71,6 +71,11 @@ export async function accountState(id: string): Promise<{ disabled_at: Date | nu
   return rows[0] ?? null;
 }
 
+/** Remembers the latest sign-in, whatever way it happened. */
+export async function noteSignIn(id: string): Promise<void> {
+  await query(`update registered_attendees set last_signed_in_at = now() where id = $1`, [id]);
+}
+
 /** Disables or re-enables an account; disabling also ends its sessions. Returns false when unknown. */
 export async function setDisabled(email: string, disabled: boolean): Promise<boolean> {
   const { rowCount } = await query(

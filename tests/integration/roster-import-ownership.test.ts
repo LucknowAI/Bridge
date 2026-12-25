@@ -62,7 +62,9 @@ describeDb("organizer roles and roster import ownership", () => {
     expect(await events.organizerRoles(eventA, ids.helper)).toEqual({ event: "organizer", organization: "organizer" });
     expect(await events.isOrganizer(eventA2, ids.admin)).toBe(true);
     expect(await events.isOrganizer(eventA, ids.admin)).toBe(true);
-    expect(await events.isOrganizer(eventA2, ids.member)).toBe(false);
+    // Someone who helps run the community sees all of its events, and no other community's.
+    expect(await events.isOrganizer(eventA2, ids.member)).toBe(true);
+    expect(await events.isOrganizer(eventB, ids.member)).toBe(false);
     expect(await events.isOrganizer(eventB, ids.admin)).toBe(false);
   });
 
@@ -81,7 +83,8 @@ describeDb("organizer roles and roster import ownership", () => {
   it("lists only the events a viewer may open", async () => {
     const slugs = async (viewer: string) => (await events.listForOrganization(ORG_A, viewer)).map((event) => event.slug).sort();
     expect(await slugs(ids.admin)).toEqual([`${ORG_A}-one`, `${ORG_A}-two`]);
-    expect(await slugs(ids.member)).toEqual([`${ORG_A}-one`]);
+    expect(await slugs(ids.member)).toEqual([`${ORG_A}-one`, `${ORG_A}-two`]);
+    expect(await slugs(ids.shared)).toEqual([]);
   });
 
   it("never replaces an existing person's details from another organization's sheet", async () => {

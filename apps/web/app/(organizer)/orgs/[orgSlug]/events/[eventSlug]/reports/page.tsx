@@ -16,11 +16,11 @@ export default async function ReportsPage({ params }: { params: Promise<{ orgSlu
   return <OrganizerShell orgSlug={orgSlug} orgName={event.organization_name} eventSlug={eventSlug} active="">
     <BackLink href={base}>Overview</BackLink>
     <h1>Reports</h1>
-    <p className="lede">Talk to both people before you decide. The person who was reported is not told.</p>
+    <p className="lede">We do not say who reported, and the person who was reported is not told. Look into it calmly before you decide.</p>
     {!reports.length && <p className="empty-state">Nobody has reported anyone.</p>}
     <div className="card-list">{reports.map((report) => <article key={report.id} className="card">
       <h2>{report.reported.name}</h2>
-      <p className="card-role">Reported by {report.reporterName ?? "someone who has left"}, {formatWhen(report.createdAt, event.time_zone)}</p>
+      <p className="card-role">Reported {formatWhen(report.createdAt, event.time_zone)}</p>
       <p className="card-about">“{report.message}”</p>
       <div className="button-row card-about">
         {report.reported.removed

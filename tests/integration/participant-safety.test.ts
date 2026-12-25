@@ -86,7 +86,9 @@ describeDb("hiding, reporting and leaving", () => {
 
   it("tells the event's managers once, and lets them mark it handled", async () => {
     const [report] = await safety.reports(eventId);
-    expect(report).toMatchObject({ message: "He kept following me.", reporterName: "Safety ann", reported: { id: ids.bo, removed: false }, handled: false });
+    // The organiser is never told who reported.
+    expect(JSON.stringify(report)).not.toContain("ann");
+    expect(report).toMatchObject({ message: "He kept following me.", reported: { id: ids.bo, removed: false }, handled: false });
     const { rows } = await query<{ recipient_id: string }>(`select recipient_id from notification_outbox where kind = 'report.created' and event_id = $1`, [eventId]);
     expect(rows.map((row) => row.recipient_id)).toEqual([ids.owner]);
     expect(await safety.markHandled(otherEvent, report.id)).toBe(false);
@@ -106,8 +108,7 @@ describeDb("hiding, reporting and leaving", () => {
     const accounts = { erase: async (address: string) => { await attendees.erase(address); } };
     expect(await leaveEvent({ eventId, attendeeId: ids.ann }, { safety, accounts })).toEqual({ accountErased: true });
     expect(await attendees.findByEmail(email("ann"))).toBeNull();
-    // What she reported stays, without her name.
-    expect((await safety.reports(eventId))[0].reporterName).toBeNull();
+    expect(await safety.reports(eventId)).toHaveLength(1);
     const row = (key: string) => ({
       name: key, email: email(key), phone: null, about_me: null, designation: null, domain: null, self_description: null, years_of_experience: null, most_impressive_build: null,
     });

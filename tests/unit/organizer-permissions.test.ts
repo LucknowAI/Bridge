@@ -7,7 +7,7 @@ type Row = [string, OrganizerRole | null, OrganizerRole | null, OrganizerAction[
 const POLICY: Row[] = [
   ["organization owner", null, "owner", ACTIONS],
   ["organization admin", null, "admin", ACTIONS],
-  ["organization organizer without an event role", null, "organizer", []],
+  ["organization organizer without an event role", null, "organizer", ["view", "invite"]],
   ["event owner", "owner", "organizer", ACTIONS],
   ["event admin", "admin", null, ACTIONS],
   ["event organizer", "organizer", "organizer", ["view", "invite"]],

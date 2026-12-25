@@ -42,7 +42,7 @@ describe("the brand", () => {
     const mails = [
       renderLoginEmail({ name: "A", code: "123456", magicLinkUrl: "https://x.test", expiresInMinutes: 10 }),
       renderInvitationEmail({ name: "A", eventName: "E", organizationName: "O", eventUrl: "https://x.test" }),
-      renderNotificationEmail({ recipientName: "A", eventName: "E", subject: "S", line: "L", action: "Go", link: "https://x.test" }),
+      renderNotificationEmail({ recipientName: "A", subject: "S", line: "L", action: "Go", link: "https://x.test", note: "N" }),
     ];
     const known = new Set([...Object.values(theme.light), ...Object.values(theme.icon)]);
     for (const drawn of [iconSvg(theme), ...mails.map((mail) => mail.html)]) {

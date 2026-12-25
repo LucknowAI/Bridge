@@ -26,6 +26,8 @@ export interface NotificationPort {
   introRequested(input: NotificationTarget): Promise<void>;
   introAccepted(input: NotificationTarget): Promise<void>;
   locationRequested(input: NotificationTarget): Promise<void>;
+  /** Asks someone to help run a community. */
+  teamInvitation(input: { recipientEmail: string; recipientName: string | null; communityName: string; link: string }): Promise<void>;
   personReported(input: { recipientEmail: string; recipientName: string; eventName: string; link: string }): Promise<void>;
   locationAnswered(input: NotificationTarget & { zone: string | null }): Promise<void>;
 }
