@@ -1,4 +1,21 @@
-# Mr. Bridge project structure
+# Bridge project structure
+
+How matching works, step by step, is in [BRIDGE_ENGINE_PIPELINE.md](BRIDGE_ENGINE_PIPELINE.md).
+
+```mermaid
+flowchart LR
+    B[Browser] --> W[Web app: Next.js]
+    W --> D[(PostgreSQL with pgvector)]
+    W --> K[Keycloak: accounts and Google sign-in]
+    W --> G[Gemini: search]
+    D --> Q[Worker: vectors, lists, e-mail]
+    Q --> D
+    Q --> G
+    Q --> R[Resend: e-mail]
+    W --> R
+```
+
+One request: page or action in `app` → use case in `application` → rule in `domain` → a port, whose adapter in `infrastructure` talks to the database or a service.
 
 This repository is an npm-workspace monorepo. The application keeps the existing hexagonal architecture: the domain owns business rules, application use cases depend on ports, infrastructure implements those ports, and the Next.js app is the delivery layer. Docker and AWS deployment wrap this structure without moving those boundaries.
 
@@ -17,18 +34,20 @@ This repository is an npm-workspace monorepo. The application keeps the existing
 │       ├── composition/               # Port-to-adapter dependency injection
 │       └── lib/                       # Auth and spreadsheet import helpers
 ├── packages/
-│   ├── auth/                          # Keycloak OIDC and login challenges
+│   ├── auth/                          # Keycloak OIDC, login codes, sessions, Keepers' second step
+│   ├── brand/                         # Name, colours and icon, in one place
 │   ├── db/                            # PostgreSQL client, migrations, seed, jobs
 │   │   ├── migrations/                # Versioned SQL schema changes
 │   │   ├── src/repositories/          # Shared event, attendee, job repositories
-│   │   └── workers/                   # Embedding and matching queue consumers
-│   └── email/                         # Login e-mail client and templates
+│   │   └── workers/                   # Vectors, lists, e-mail, clean-up
+│   └── email/                         # E-mail client and templates
 ├── infra/
 │   ├── docker/                        # Migration, worker, and Keycloak images
 │   ├── postgres/init/                 # Local Keycloak database initialization
 │   └── terraform/                     # ECS, RDS, network, secrets, monitoring
 ├── keycloak/                          # Realm import configuration
-├── tools/                             # Wait, bootstrap, and roster import CLIs
+├── tools/                             # Accounts, Keepers, jobs, crowd test, checks
+├── tests/                             # unit, integration (database), e2e (browser)
 ├── docs/                              # Product flows and architecture references
 └── docker-compose.yml                 # Local end-to-end service topology
 ```
@@ -49,7 +68,7 @@ Dependency direction remains `app → application → domain`; infrastructure im
 
 ## Runtime topology
 
-Docker Compose starts PostgreSQL with pgvector, Keycloak, a one-shot migration/seed container, the Next.js web container, and an asynchronous worker. Profile changes enqueue embedding and matching jobs in PostgreSQL. The worker drains those jobs so model calls and match computation stay off the request path. In production, Terraform deploys the same web, migration, and worker images to ECS with RDS PostgreSQL.
+Docker Compose starts PostgreSQL with pgvector, Keycloak, a one-shot migration/seed container, the Next.js web container, and an asynchronous worker. Profile changes enqueue embedding and matching jobs in PostgreSQL. The worker runs four vector, four list and two e-mail lanes side by side, so model calls and match computation stay off the request path. Pages and e-mail sign-in go on when Keycloak or the AI service is down. In production, Terraform deploys the same web, migration, and worker images to ECS with RDS PostgreSQL.
 
 Upstash Redis can provide the shared retrieval cache when configured. The PostgreSQL cache adapter keeps local Compose self-contained when Redis credentials are absent. Both choices sit behind the same candidate-cache port.
 
